@@ -446,3 +446,5 @@ header{border-bottom:1.5px solid var(--line)}
 section{border-top:0}
 .hero h1 em,.hero h1 i{font-style:normal;color:var(--cor)}
 ::selection{background:#FFE4DD}
+.skills-home .num,.steps .n,.rate,.simbar b,.plan .p,.kpis b,.wave .n,.skill .num,.how b{font-weight:800;letter-spacing:-.035em}
+.brief h2,.steps .you b,.compare thead th,.sim-result .k,.plan .label,.offer .label,.axis-detail .k,.report thead th{text-transform:none;letter-spacing:0;font-size:13.5px;font-weight:700}
