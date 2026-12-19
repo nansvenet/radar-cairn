@@ -19,51 +19,51 @@ if(["en","es","de","it"].indexOf(l)<0)location.replace("accueil.html");})();</sc
 <meta property="og:image" content="https://nansvenet.github.io/radar-cairn/img/apercu-partage.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Cairn Affinités, le radar de compatibilité entre une équipe et ses candidats">
+<meta property="og:image:alt" content="Cairn Affinités, le radar de compatibilité entre un manager et son équipe">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#F7F4EE">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 38'%3E%3Cellipse cx='17' cy='31' rx='15' ry='6' fill='%2314233B'/%3E%3Cellipse cx='17' cy='19.5' rx='11' ry='5' fill='%2355627A'/%3E%3Cellipse cx='17' cy='9.5' rx='7' ry='4' fill='%232F7FB8'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap">
 <style>
 /* Cairn Affinités · direction : franc, posé, attentif. Univers : sentier balisé, carnet de terrain, relevé.
    Chrome calme (lin, marine, un seul accent bleu) ; la couleur vit dans le radar. Signature : la cote « écart 1,3 ».
    Passes inspirées de unslop par Damir Sokolovsky (@heydamir), CC BY 4.0 — https://github.com/heydamir/unslop */
 :root {
-  --bg: #F7F4EE;
-  --surface: #FDFBF7;
-  --surface-2: #EFE9DF;
-  --ink: #14233B;
-  --text-2: #4A566B;
-  --muted: #646E80;
-  --line: rgba(20,35,59,.10);
-  --line-strong: rgba(20,35,59,.18);
-  --sky: #276D9E;
-  --sky-soft: #E6EEF4;
-  --dir: #14233B;
-  --team: #2F7FB8;
-  --cand: #8A3F7A;
+  --bg: #FFFFFF;
+  --surface: #FFFFFF;
+  --surface-2: #F1F1EE;
+  --ink: #0E1A2B;
+  --text-2: #2A3547;
+  --muted: #5B6577;
+  --line: rgba(14,26,43,.10);
+  --line-strong: rgba(14,26,43,.22);
+  --sky: #2B4BFF;
+  --sky-soft: #E3E8FF;
+  --dir: #FF6A4D;
+  --team: #2B4BFF;
+  --cand: #7A4BD8;
   --ok: #2B7355; --ok-bg: #E3EFE7;
   --warn: #8A5A12; --warn-bg: #F5EAD3;
   --crit: #A63A31; --crit-bg: #F6E2DE;
-  --btn: #14233B; --on-btn: #FDFBF7;
+  --btn: #2B4BFF; --on-btn: #FFFFFF;
   --shadow: 0 1px 2px rgba(20,35,59,.05);
   --shadow-lg: 0 8px 24px rgba(20,35,59,.06);
-  --display: "Newsreader", Georgia, "Times New Roman", serif;
-  --body: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --display: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --r-sm: 6px; --r: 10px; --r-card: 16px; --r-panel: 20px;
-  --on-ink: #FDFBF7;
+  --on-ink: #FFFFFF;
   --glass: var(--bg);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #0B0D14; --surface: #11141C; --surface-2: #1A1E28; --ink: #EEF0F5; --text-2: #A9B0BE; --muted: #8189A0;
     --line: rgba(238,240,245,.08); --line-strong: rgba(238,240,245,.16);
-    --sky: #7DBDE8; --sky-soft: #15273A; --dir: #EDE6D6; --team: #7DBDE8; --cand: #DB94CC;
+    --sky: #8FA2FF; --sky-soft: #161E44; --dir: #FF8C75; --team: #8FA2FF; --cand: #B89CF0;
     --ok: #6CC79B; --ok-bg: #12291F; --warn: #E3B05A; --warn-bg: #2E2410; --crit: #EE8A80; --crit-bg: #361A17;
-    --btn: #EEF0F5; --on-btn: #0B0D14; --on-ink: #0B0D14;
+    --btn: #8FA2FF; --on-btn: #0B0D14; --on-ink: #0B0D14;
     --shadow: none; --shadow-lg: none;
     color-scheme: dark;
   }
@@ -97,7 +97,7 @@ body.accueil .wrap { padding-left: max(24px, env(safe-area-inset-left, 0px)); pa
 
 /* Type */
 h1, h2, h3 { margin: 0; text-wrap: balance; }
-h1 { font-family: var(--display); font-weight: 400; font-size: clamp(32px, 6vw, 40px); line-height: 1.12; letter-spacing: -.02em; }
+h1 { font-family: var(--display); font-weight: 800; font-size: clamp(34px, 6vw, 46px); line-height: 1.02; letter-spacing: -.035em; }
 h2 { font-family: var(--body); font-size: 20px; font-weight: 500; line-height: 1.3; }
 h3 { font-family: var(--body); font-size: 16px; font-weight: 500; line-height: 1.35; }
 p { margin: 0; }
@@ -232,7 +232,7 @@ textarea.code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-siz
 .kpis { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .kpis > div { padding: 20px 24px 20px 0; display: flex; flex-direction: column; gap: 4px; }
 .kpis > div + div { padding-left: 24px; border-left: 1px solid var(--line); }
-.kpis b { font-family: var(--display); font-weight: 400; font-size: 44px; line-height: 1; font-variant-numeric: tabular-nums; }
+.kpis b { font-family: var(--display); font-weight: 800; letter-spacing: -.03em; font-size: 44px; line-height: 1; font-variant-numeric: tabular-nums; }
 .kpis span { font-size: 14px; color: var(--text-2); line-height: 1.4; }
 @media (max-width: 600px) { .kpis { grid-template-columns: 1fr; } .kpis > div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); } .kpis b { font-size: 36px; } }
 .bloc { display: flex; flex-direction: column; gap: 24px; padding-top: 48px; scroll-margin-top: 80px; }
@@ -313,8 +313,8 @@ textarea.code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-siz
 
 /* Pages du rapport (toujours sur papier clair) */
 .doc-page { background: #FDFBF7; color: #14233B; border-radius: var(--r-card); border: 1px solid var(--line); box-shadow: var(--shadow-lg); padding: 32px 32px 20px; display: flex; flex-direction: column; gap: 20px;
-  --ink: #14233B; --text-2: #4A566B; --muted: #646E80; --line: rgba(20,35,59,.10); --line-strong: rgba(20,35,59,.18); --surface: #FDFBF7; --surface-2: #F3EEE6; --sky: #276D9E; --sky-soft: #E6EEF4;
-  --dir: #14233B; --team: #2F7FB8; --cand: #8A3F7A; --ok: #2B7355; --ok-bg: #E3EFE7; --warn: #8A5A12; --warn-bg: #F5EAD3; --crit: #A63A31; --crit-bg: #F6E2DE; }
+  --ink: #0E1A2B; --text-2: #2A3547; --muted: #5B6577; --line: rgba(14,26,43,.10); --line-strong: rgba(14,26,43,.22); --surface: #FFFFFF; --surface-2: #F3EEE6; --sky: #2B4BFF; --sky-soft: #E3E8FF;
+  --dir: #FF6A4D; --team: #2B4BFF; --cand: #7A4BD8; --ok: #2B7355; --ok-bg: #E3EFE7; --warn: #8A5A12; --warn-bg: #F5EAD3; --crit: #A63A31; --crit-bg: #F6E2DE; }
 .doc-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); }
 .doc-brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; color: var(--ink); }
 .doc-body { display: flex; flex-direction: column; gap: 16px; }
@@ -1882,7 +1882,7 @@ body.cabinet .lang-wrap { display: none; }
   /* Image à partager (1080 × 1350, format conseillé pour LinkedIn et Instagram). */
   function imageProfil(prenom, prof) {
     var W = 1080, H = 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-    var g = cv.getContext("2d"), SANS = '"Instrument Sans", system-ui, sans-serif', SERIF = '"Newsreader", Georgia, serif';
+    var g = cv.getContext("2d"), SANS = '"Inter", system-ui, sans-serif', SERIF = '"Inter", system-ui, sans-serif';
     var INK = "#14233B", MUT = "#646E80", LIN = "rgba(20,35,59,.12)", CAND = "#8A3F7A";
     function txt(s, x, y, font, col, al) { g.font = font; g.fillStyle = col; g.textAlign = al || "left"; g.fillText(s, x, y); }
     g.fillStyle = "#F7F4EE"; g.fillRect(0, 0, W, H);
