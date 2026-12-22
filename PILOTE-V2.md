@@ -46,3 +46,20 @@ Le manager peut estimer la moyenne sur les sept thèmes avant de transmettre ses
 L’étiquette « Angle mort possible » requiert deux écarts d’au moins un point sur un même thème, entre le manager et l’équipe, puis entre la prévision et l’équipe. Un désaccord d’au moins un point prévu à 0,5 point près est marqué « Décalage anticipé ». Ces repères expérimentaux n’évaluent ni la valeur ni la performance individuelle du manager.
 
 Rejouer les tests ci-dessus et node tests/parcours.cjs pour contrôler le chemin avec et sans prévisions. Le dernier test utilise un DOM simulé.
+
+## V2.2 • Rapport de direction
+
+Ouvrir test.html#exemple-direction pour la démonstration Atelier Morel. Depuis un espace entreprise, le rapport exploite les réponses groupées disponibles. Le comité de direction est inclus. Une équipe devient comparable dès trois réponses de collaborateurs et une réponse du responsable. Une alerte sur le socle peut être connue dès trois réponses même lorsque le responsable attend encore. Les alertes et les écarts sont comptés séparément et peuvent concerner une même équipe.
+
+La priorité proposée suit cet ordre de discussion, sans pondération financière ni classement des personnes.
+
+1. Socle sous 3 de moyenne sur une question.
+2. Écart absolu d’au moins un point sur un thème.
+3. Perceptions dispersées ou désaccords masqués.
+4. Écart à surveiller, à partir de 0,5 point.
+5. Collecte à compléter.
+6. Moyennes proches.
+
+À priorité égale, le plus grand écart disponible est présenté en premier. Les repères de temps et les indicateurs métier sont des propositions éditoriales. Le rapport affiche le changement de plus grande amplitude par équipe sur les deux dernières campagnes comparables consécutives. Les données de prévision, les noms de répondants et les réponses individuelles sont exclus. Les liens personnels de gestion restent séparés de la synthèse. Désactiver les en-têtes et pieds de page du navigateur avant impression pour ne pas inclure l’adresse du rapport. Ne pas redistribuer le lien de direction.
+
+Le serveur et le navigateur doivent être mis à jour ensemble pour recevoir les écarts antérieurs. Les données de démonstration sont fictives. Pour les tests, exécuter node tests/direction.cjs et node tests/audit.cjs depuis la racine. Générer la démonstration autonome avec node tests/apercu.cjs Cairn_Rapport_Dirigeant.html --direction.

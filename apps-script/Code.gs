@@ -258,7 +258,8 @@ function vueEntreprise_(c) {
   var equipes=radars.map(function(r){
     var n=numero_(r.id,campagnes), rep=reponsesDe_(CairnV2.campagne(r.id,n),toutes);
     var o=CairnV2.carte({equipe:r.equipe,prenom:r.prenom,type:r.type,campagne:n,
-      nEquipe:rep.equipe.length,managerARepondu:!!rep.manager},rep,MIN_EQUIPE);
+      nEquipe:rep.equipe.length,managerARepondu:!!rep.manager},rep,MIN_EQUIPE,
+      n>1?reponsesDe_(CairnV2.campagne(r.id,n-1),toutes):null);
     if (r.type==="direction") o.lienEquipe=lienEquipe_(r,n);
     if (r.type === "direction") { o.cleManager = r.cle; o.id = r.id; dir = o; }
     return o;
@@ -310,11 +311,13 @@ var CairnV2 = (function () {
     return {equipeScores:scores(p.equipe),axes:p.manager?analyse(p.manager,p.equipe):null,
       vigilance:p.equipe.some(function(row){return row.slice(28).some(function(v){return v<=2;});})};
   }
-  function carte(o,p,min) {
+  function carte(o,p,min,avant) {
     var b=bilan(p,min);
     if(b.equipeScores){
       o.alerte=b.equipeScores.socle.some(function(v){return v<3;});
       o.ecarts=b.axes?b.axes.map(function(a){return a.d;}):null;
+      if(b.axes && avant && avant.manager && avant.equipe.length>=min)
+        o.precedents=analyse(avant.manager,avant.equipe).map(function(a){return a.d;});
       o.nuance=!!b.axes && b.axes.some(function(a){return a.partage||a.detail;});
     }
     return o;

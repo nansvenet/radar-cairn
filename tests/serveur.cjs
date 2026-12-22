@@ -32,6 +32,7 @@ for(let campagne=1;campagne<=2;campagne++){
    assert.equal(stats().nEquipe,j)
    assert.equal(!!stats().equipeScores,j>=3)
    assert.equal(!!card().ecarts,j>=3)
+   assert.equal(!!card().precedents,j>=3 && campagne===2)
  }
  assert.equal(card().ecarts[0],0)
  assert.equal(stats().axes[0].prevu,campagne===1?1:undefined)

@@ -6,6 +6,7 @@ assert(gs.endsWith(moteur))
 for(let file of ['test.html','index.html','accueil.html'])for(let m of fs.readFileSync(file,'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g))new Function(m[1])
 const app={},mem={},noop=()=>'',context={app,DEMO:true,$$:()=>[],$:()=>({}),localStorage:{setItem:(k,v)=>mem[k]=JSON.parse(v)},BASE:'',esc:String,haut:noop,feedbackHtml:noop,blocPartage:noop,brancherFeedback:noop,store:(k,v)=>v===undefined?structuredClone(mem[k]):mem[k]=structuredClone(v)}
 vm.runInNewContext([moteur,fs.readFileSync('ateliers.js','utf8'),cut(html,'var AXES','var CFG'),cut(html,'var Demo','function mailsDemo'),cut(html,'function position','function feedbackHtml'),cut(gs,'function scores_','function reponsesDe_')].join('\n'),context)
+vm.runInNewContext(fs.readFileSync('direction.js','utf8'),context)
 const {Demo,rapport,AXES,scores_}=context
 const cases=['Accord','Décalage fort','Polarisation','Difficulté isolée','Difficulté collective','Annulation interne','Seuil 0,50','Sous le seuil','Inversion des rôles','Terrain variable']
 let seed=22122026
@@ -46,7 +47,11 @@ assert(!(alert&&align))
 let arr=tot[c];arr[1]++;arr[2]+=+align;arr[3]+=+net;arr[4]+=+watch;arr[5]+=+alert;arr[6]+=+(align&&alert)
 lines.push([n,r.prenom,cases[c],[3,4].includes(c)?'Droit erreur':[0,9].includes(c)?'ensemble':AXES[a].court,...[m,...e].map(v=>'R'+v.join('')),Math.max(...d).toFixed(2),+net,+watch,+alert,h.match(/<h1>(.*?)<\/h1>/)[1]].join(';'))
 }
-let card=Demo.entreprise(org);assert(card.equipes.every(t=>t.ecarts.length===7&&t.nEquipe===4));assert.equal(mem['cairn-demo'].rep.length,10)
+let card=Demo.entreprise(org);
+const vue=context.Direction.render(card,false)
+assert(vue.includes("2 / 3") && !vue.includes(org.cle) && !vue.includes(card.direction.cleManager))
+assert(!/NaN|undefined/.test(vue))
+assert(card.equipes.every(t=>t.ecarts.length===7&&t.nEquipe===4));assert.equal(mem['cairn-demo'].rep.length,10)
 }
 console.table(tot);console.log({pre,checks,links});fs.writeFileSync('simulations.csv','\ufeff'+lines.join('\n'))
 const idx=fs.readFileSync('index.html','utf8'),alt={CairnV2:context.CairnV2}

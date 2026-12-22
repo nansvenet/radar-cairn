@@ -31,11 +31,13 @@ var CairnV2 = (function () {
     return {equipeScores:scores(p.equipe),axes:p.manager?analyse(p.manager,p.equipe):null,
       vigilance:p.equipe.some(function(row){return row.slice(28).some(function(v){return v<=2;});})};
   }
-  function carte(o,p,min) {
+  function carte(o,p,min,avant) {
     var b=bilan(p,min);
     if(b.equipeScores){
       o.alerte=b.equipeScores.socle.some(function(v){return v<3;});
       o.ecarts=b.axes?b.axes.map(function(a){return a.d;}):null;
+      if(b.axes && avant && avant.manager && avant.equipe.length>=min)
+        o.precedents=analyse(avant.manager,avant.equipe).map(function(a){return a.d;});
       o.nuance=!!b.axes && b.axes.some(function(a){return a.partage||a.detail;});
     }
     return o;

@@ -110,6 +110,7 @@ input:focus { outline: none; border-color: var(--cob); }
 .reperes small{color:#c8d6ff;font-weight:650}.reperes strong{display:block;font-size:clamp(16px,4vw,25px);line-height:1.2;margin:7px 0;overflow-wrap:anywhere}.reperes span{font-size:13px;line-height:1.35;display:block}
 .focus,.prediction{border-radius:14px;padding:16px;margin:12px 0;background:#eaf0ff}.focus{background:#ffe9df;color:#43251e}.focus a{color:#1836ae;font-weight:700}.gap:focus{outline:2px solid #2548eb}.miroir h2{margin-bottom:14px}
 </style>
+<link rel="stylesheet" href="direction.css">
 </head>
 <body>
 <div id="demo" class="demo" hidden>Démo locale • Utilisez des données fictives uniquement • les réponses restent sur cet appareil et aucun e-mail n'est envoyé.</div>
@@ -123,7 +124,7 @@ input:focus { outline: none; border-color: var(--cob); }
 <main id="app" aria-live="polite"><div class="spin"></div></main>
 <p class="foot">Cairn Affinités · <a href="accueil.html">Accueil</a> · <a href="questions.html">Questions</a></p>
 
-<script src="moteur.js"></script><script src="ateliers.js"></script><script src="config.js"></script>
+<script src="moteur.js"></script><script src="direction.js"></script><script src="ateliers.js"></script><script src="config.js"></script>
 <script>
 (function () {
 "use strict";
@@ -298,7 +299,8 @@ var Demo = (function () {
         var r = d.radars[k]; if (r.ent !== e.id) return;
         var p=reps(d,CairnV2.campagne(r.id,r.campagne));
         var o=CairnV2.carte({equipe:r.equipe,prenom:r.prenom,type:r.type,campagne:r.campagne||1,
-          nEquipe:p.equipe.length,managerARepondu:!!p.manager},p,MIN);
+          nEquipe:p.equipe.length,managerARepondu:!!p.manager},p,MIN,
+          r.campagne>1?reps(d,CairnV2.campagne(r.id,r.campagne-1)):null);
         if(r.type==="direction")o.lienEquipe=lienE(r);
         if (r.type === "direction") { o.id = r.id; o.cleManager = r.cle; dir = o; } else eqs.push(o);
       });
@@ -332,6 +334,7 @@ function accueil() {
     '<p class="eyebrow">Radar de compatibilité · offert sur une équipe</p>' +
     "<h1>Votre équipe vit-elle le travail comme vous ?</h1>" +
     '<p class="lead">Vous et votre équipe répondez séparément. Le radar montre où vos visions s\'écartent, et quels ateliers lancer.</p>' +
+    '<a class="btn ink" href="#exemple-direction">Voir le rapport dirigeant · 7 équipes</a>' +
     '<div class="card fog"><h3>Explorer un rapport fictif</h3><p>Sans inscription · 4 cas à comparer</p><div class="row"><a class="btn" href="#exemple-angle">Angle mort</a><a class="btn ghost" href="#exemple-partage">Avis partagés</a><a class="btn ghost" href="#exemple-detail">Écarts cachés</a><a class="btn ghost" href="#exemple-socle">Climat fragile</a></div></div>' +
     '<button class="mode" id="m-eq"><span class="k">Le plus simple</span><h3>Je teste sur mon équipe</h3><p class="small">2 minutes pour créer, 10 minutes par personne pour répondre. Vos liens sont disponibles à la création.</p></button>' +
     '<button class="mode b" id="m-ent"><span class="k">Dirigeant</span><h3>Je déploie dans mon entreprise</h3><p class="small">Chaque manager reçoit son propre radar. Vous voyez la carte de l\'entreprise, eux gardent le détail de leur équipe.</p></button>' +
@@ -726,52 +729,30 @@ function brancherFeedback(id, cle) {
 }
 
 /* ---------- Dirigeant ---------- */
-function couleurEcart(v) {
-  if (v == null) return "background:#F1F1EE;color:#8A92A0";
-  if (v >= 1) return "background:#FF6A4D;color:#fff";
-  if (v >= 0.5) return "background:#FFC9BC;color:#0E1A2B";
-  return "background:#E9EDFF;color:#2B4BFF";
-}
-function dirigeant(id, cle) {
-  chargement();
-  api("entreprise", { id: id, cle: cle }).then(function (r) {
-    haut();
-    var tous = (r.direction ? [r.direction] : []).concat(r.equipes);
-    var prets = tous.filter(function (o) { return o.ecarts; });
-    var alertes = tous.filter(function (o) { return o.alerte; });
-    var h = '<div class="st"><p class="eyebrow">Espace entreprise · ' + esc(r.entreprise) + "</p>" +
-      "<h1>La carte de votre entreprise</h1>" +
-      '<p class="lead">' + prets.length + " équipe" + (prets.length > 1 ? "s" : "") + " sur " + tous.length + (prets.length > 1 ? " ont" : " a") + " assez de réponses. Vous voyez la taille des écarts, pas les réponses : chaque manager garde le détail de son équipe.</p>";
-    if (r.direction) {
-      var d = r.direction;
-      h += '<div class="card cob st-s"><h3>Le radar Direction</h3><p>Vous y répondez comme dirigeant ; vos managers et votre comité y répondent comme équipe. ' +
-        d.nEquipe + " réponse" + (d.nEquipe > 1 ? "s" : "") + " pour l'instant.</p>" +
-        '<div class="row"><a class="btn cor" href="#m-' + d.id + "-" + d.cleManager + '">' + (d.managerARepondu ? "Voir mon rapport Direction" : "Répondre comme dirigeant") + "</a></div>" +
-        '<p class="small">Lien à donner à votre comité : <span style="word-break:break-all;color:#fff">' + esc(d.lienEquipe) + "</span></p></div>";
+function afficherDirection(r,id,cle){
+  haut();
+  var h=Direction.render(r,!id);
+  if(id){
+    var d=r.direction;
+    h+='<div class="gestion card st-s"><h2>Gestion des campagnes</h2>';
+    if(d){
+      h+='<a class="btn" href="#m-'+esc(d.id)+'-'+esc(d.cleManager)+'">'+(d.managerARepondu?"Mon rapport Direction":"Répondre comme dirigeant")+'</a>'+
+      '<p class="small">Lien pour votre comité · campagne '+d.campagne+'</p><p style="overflow-wrap:anywhere">'+esc(d.lienEquipe)+'</p>';
     }
-    if (alertes.length) h += '<div class="card st-s" style="border-color:#FF6A4D"><p><b>Socle à surveiller dans ' + alertes.length + " équipe" + (alertes.length > 1 ? "s" : "") + " :</b> " + alertes.map(function (o) { return esc(o.equipe); }).join(", ") + ".</p><p class=\"small\">Respect, droit à l'erreur, solidarité ou équité des règles y sont moins bien vécus. Le manager concerné voit le détail.</p></div>";
-    h += "<h2>Écarts manager / équipe</h2><div>";
-    tous.forEach(function (o) {
-      var c;
-      if (!o.ecarts) c = '<p class="small">' + (o.nEquipe>=r.min ? "Le manager n'a pas encore répondu." : "Pas encore assez de réponses (" + o.nEquipe + " sur " + r.min + ").") + "</p>";
-      else {
-        var nets = [], surv = [];
-        o.ecarts.forEach(function (v, i) { if (CairnV2.niveau(v)===2) nets.push(AXES[i].court); else if (CairnV2.niveau(v)===1) surv.push(AXES[i].court); });
-        c = '<div class="row" style="gap:6px">' + nets.map(function (n) { return '<span class="pill cor">' + esc(n) + "</span>"; }).join("") +
-          surv.map(function (n) { return '<span class="pill cob">' + esc(n) + "</span>"; }).join("") +
-          (!nets.length && !surv.length ? '<span class="pill ok">Moyennes proches</span>' : "") + "</div>";
-      }
-      h += '<div class="gap"><h3>' + esc(o.equipe) + "</h3>" + c + (o.nuance?"<p>Des pratiques méritent un échange.</p>":"") + "</div>";
-    });
-    h += '</div><div class="legend" style="font-weight:500"><span><i style="background:#FF6A4D"></i>Écart net</span><span><i style="background:#C9D2FF"></i>À surveiller</span></div>' +
-      "<h2>Avancement</h2><div>";
-    tous.forEach(function (o) {
-      h += '<div class="gap"><div class="hd"><h3>' + esc(o.equipe) + '</h3><span class="pill ' + (o.ecarts ? "ok" : "") + '">' + o.nEquipe + " / " + r.min + "</span></div>" +
-        '<p class="small">' + esc(o.prenom) + " · " + (o.managerARepondu ? "a répondu" : "n'a pas encore répondu") + "</p></div>";
-    });
-    h += '</div><p class="small">Pour relancer une équipe, passez par son manager.</p>' + mailsDemo(id) + "</div>";
-    app.innerHTML = h;
-  }).catch(function (e) { erreur(e.message); });
+    h+='<button class="btn ghost" id="recharger">Actualiser les résultats</button><details><summary>Responsables et participation</summary>'+
+      r.equipes.map(function(o){return '<p>'+esc(o.equipe)+' · '+esc(o.prenom)+(o.managerARepondu?' · a répondu':' · en attente')+'</p>';}).join("")+
+      '</details>'+mailsDemo(id)+'</div>';
+  }
+  app.innerHTML=h;
+  Direction.bind(app,r);
+  if(id)$("#recharger").onclick=function(){dirigeant(id,cle);};
+}
+function dirigeant(id,cle){
+  chargement();
+  var hash=location.hash;
+  api("entreprise",{id:id,cle:cle}).then(function(r){
+    if(location.hash===hash)afficherDirection(r,id,cle);
+  }).catch(function(e){if(location.hash===hash)erreur(e.message);});
 }
 
 /* ================= Routage ================= */
@@ -779,6 +760,7 @@ function route() {
   document.getElementById("demo").hidden = !DEMO;
   var h = location.hash.replace(/^#/, ""), m;
   if (!h) return accueil();
+  if (h==="exemple-direction") return afficherDirection(Direction.exemple());
   if (h === "equipe") return creerEquipe();
   if (h === "entreprise") return creerEntreprise();
   if ((m=h.match(/^exemple-(socle|detail|partage|angle)$/))) return exemple(m[1]);
