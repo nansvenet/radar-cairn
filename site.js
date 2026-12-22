@@ -44,7 +44,8 @@ CAIRN.radar = function (svg, opts) {
     var label = b.textContent;
     b.addEventListener("click", function () {
       var done = function () { b.textContent = "Copié"; setTimeout(function () { b.textContent = label; }, 1800); };
-      if (navigator.clipboard) navigator.clipboard.writeText(b.getAttribute("data-copy")).then(done, done); else done();
+      if (navigator.clipboard) navigator.clipboard.writeText(b.getAttribute("data-copy")).then(done, manual); else manual();
+      function manual(){window.prompt("Copiez cette adresse",b.getAttribute("data-copy"));}
     });
   });
 

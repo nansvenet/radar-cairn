@@ -104,10 +104,12 @@ input:focus { outline: none; border-color: var(--cob); }
 .spin { width: 28px; height: 28px; border: 3px solid var(--fog); border-top-color: var(--cob); border-radius: 50%; animation: sp 0.8s linear infinite; margin: 40px auto; }
 @keyframes sp { to { transform: rotate(360deg); } }
 @media (min-width: 640px) { main { padding-top: 44px; } }
+.btn.cor{color:#0e1a2b}.fiche{margin:12px 0;background:white;color:#132542;border:1px solid #dae1ed;padding:14px;border-radius:14px}.fiche summary{font-weight:bold;cursor:pointer;color:#203dbd}.fiche ol{padding-left:22px}.fiche li{margin:10px 0}.gap .hd{flex-wrap:wrap}
+@media print{body:has(.papier) *{visibility:hidden}.papier,.papier *{visibility:visible!important}.papier{position:absolute;inset:0 auto auto 0;width:100%;border:0}.printKit{display:none}body:has(.papier) .gap:not(:has(.papier)),body:has(.papier) .card:not(:has(.papier)){display:none}}
 </style>
 </head>
 <body>
-<div id="demo" class="demo" hidden>Mode démonstration : les réponses restent sur cet appareil et aucun e-mail n'est envoyé.</div>
+<div id="demo" class="demo" hidden>Démo locale • Utilisez des données fictives uniquement • les réponses restent sur cet appareil et aucun e-mail n'est envoyé.</div>
 <div class="top"><div class="in">
   <a class="logo" href="accueil.html" aria-label="Cairn Affinités, accueil">
     <svg width="26" height="29" viewBox="0 0 34 38" aria-hidden="true"><ellipse cx="17" cy="31" rx="15" ry="6" fill="#0E1A2B"/><ellipse cx="17" cy="19.5" rx="11" ry="5" fill="#2B4BFF"/><ellipse cx="17" cy="9.5" rx="7" ry="4" fill="#FF6A4D"/></svg>
@@ -118,7 +120,7 @@ input:focus { outline: none; border-color: var(--cob); }
 <main id="app" aria-live="polite"><div class="spin"></div></main>
 <p class="foot">Cairn Affinités · <a href="accueil.html">Accueil</a> · <a href="questions.html">Questions</a></p>
 
-<script src="config.js"></script>
+<script src="moteur.js"></script><script src="ateliers.js"></script><script src="config.js"></script>
 <script>
 (function () {
 "use strict";
@@ -204,7 +206,10 @@ function erreur(msg) {
 /* ================= Serveur ================= */
 function api(action, data) {
   data = Object.assign({ action: action }, data || {});
-  if (DEMO) return new Promise(function (ok, ko) { setTimeout(function () { try { ok(Demo[action](data)); } catch (e) { ko(e); } }, 250); });
+  if (DEMO) {
+    var execute=function(){return Demo[action](data);};
+    return navigator.locks?navigator.locks.request("cairn-demo",execute):Promise.resolve().then(execute);
+  }
   return fetch(CFG.api, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(data) })
     .then(function (r) { return r.json(); })
     .then(function (j) { if (!j.ok) throw new Error(j.erreur || "Erreur"); return j; });
@@ -214,18 +219,11 @@ function api(action, data) {
 var Demo = (function () {
   var MIN = 3;
   function db() { return store("cairn-demo") || { ent: {}, radars: {}, rep: [], ret: [] }; }
-  function save(d) { store("cairn-demo", d); }
+  function save(d) { localStorage.setItem("cairn-demo",JSON.stringify(d)); }
   function id() { var a = "abcdefghijkmnpqrstuvwxyz23456789", s = ""; for (var i = 0; i < 8; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
   function mail(to, sujet, liens) { var l = store("cairn-demo-mails") || []; l.unshift({ to: to, sujet: sujet, liens: liens }); store("cairn-demo-mails", l.slice(0, 20)); }
   function lienM(r) { return BASE + "#m-" + r.id + "-" + r.cle; }
-  function lienE(r) { return BASE + "#r-" + r.id; }
-  function scores(l) {
-    if (!l.length) return null;
-    var t = [], s = [];
-    for (var a = 0; a < 7; a++) { var x = 0; l.forEach(function (v) { for (var q = 0; q < 4; q++) x += v[a * 4 + q]; }); t.push(Math.round(x / (l.length * 4) * 100) / 100); }
-    for (var k = 0; k < 4; k++) { var y = 0; l.forEach(function (v) { y += v[28 + k]; }); s.push(Math.round(y / l.length * 100) / 100); }
-    return { themes: t, socle: s };
-  }
+  function lienE(r) { return BASE + "#r-" + r.id + CairnV2.suffixe(r.campagne); }
   function reps(d, rid) {
     var r = d.rep.filter(function (x) { return x.rid === rid; });
     var m = r.filter(function (x) { return x.role === "m"; }), e = r.filter(function (x) { return x.role === "e"; });
@@ -248,27 +246,57 @@ var Demo = (function () {
       eqs.forEach(function (r) { mail(r.email, c.prenom + " vous invite à faire le radar de votre équipe", [["Lien pour votre équipe", lienE(r)], ["Votre lien personnel", lienM(r)], ["Radar de direction", lienE(dir)]]); });
       return { ok: true, id: e.id, cle: e.cle };
     },
-    info: function (c) { var r = db().radars[c.id]; if (!r) throw new Error("Radar introuvable"); return { ok: true, prenom: r.prenom, entreprise: r.entreprise, equipe: r.equipe, type: r.type }; },
+    info: function (c) { var r = db().radars[c.id]; if (!r) throw new Error("Radar introuvable"); CairnV2.verifier(c,r.campagne||1); return { ok: true, prenom: r.prenom, entreprise: r.entreprise, equipe: r.equipe, type: r.type }; },
     repondre: function (c) {
       var d = db(), r = d.radars[c.id]; if (!r) throw new Error("Radar introuvable");
       if (!/^[1-5]{32}$/.test(c.reponses)) throw new Error("Réponses incomplètes");
       if (c.role === "m" && c.cle !== r.cle) throw new Error("Lien personnel invalide");
-      d.rep.push({ rid: r.id, role: c.role === "m" ? "m" : "e", a: c.reponses }); save(d); return { ok: true };
+      CairnV2.verifier(c,r.campagne||1);
+      var rid=CairnV2.campagne(r.id,r.campagne);
+      if(c.envoi && d.rep.some(function(x){return x.rid===rid && x.envoi===c.envoi;}))return {ok:true};
+      if(c.role==="m" && reps(d,rid).manager)throw new Error("Réponse manager déjà reçue.");
+      d.rep.push({ rid: rid, envoi:c.envoi, role: c.role === "m" ? "m" : "e", a: c.reponses }); save(d); return { ok: true };
     },
     resultats: function (c) {
       var d = db(), r = d.radars[c.id]; if (!r || r.cle !== c.cle) throw new Error("Lien personnel invalide");
-      var p = reps(d, r.id), n = p.equipe.length;
-      return { ok: true, prenom: r.prenom, entreprise: r.entreprise, equipe: r.equipe, type: r.type, lienEquipe: lienE(r), managerARepondu: !!p.manager, nEquipe: n, min: MIN,
-        manager: p.manager ? scores([p.manager]) : null, equipeScores: n >= MIN ? scores(p.equipe) : null };
+      var n=r.campagne||1, p=reps(d,CairnV2.campagne(r.id,n));
+      return Object.assign({ok:true,prenom:r.prenom,entreprise:r.entreprise,equipe:r.equipe,type:r.type,
+        lienEquipe:lienE(r),managerARepondu:!!p.manager,nEquipe:p.equipe.length,min:MIN,
+        manager:p.manager?CairnV2.scores([p.manager]):null},
+        CairnV2.periode(p,n>1?reps(d,CairnV2.campagne(r.id,n-1)):null,n,MIN));
+    },
+    simuler: function(c){
+      var d=db(),r=d.radars[c.id];
+      if(!r || r.cle!==c.cle)throw new Error("Lien personnel invalide");
+      var n=r.campagne||1,rid=CairnV2.campagne(c.id,n),p=reps(d,rid);
+      CairnV2.verifier(c,n);
+      if(!p.manager || p.equipe.length>=3) throw new Error("Actualisez le rapport.");
+      for(var i=p.equipe.length;i<4;i++){
+        var row=p.manager.slice();
+        row.fill(n===1?(i<2?1:5):3,0,4);
+        row.fill(4,28);
+        d.rep.push({rid:rid,role:"e",a:row.join(""),simulation:true});
+      }
+      save(d);return {ok:true};
+    },
+    relancer: function(c){
+      var d=db(), r=d.radars[c.id];
+      if(!r || r.cle!==c.cle)throw new Error("Lien personnel invalide");
+      var n=r.campagne||1,p=reps(d,CairnV2.campagne(r.id,n));
+      CairnV2.verifier(c,n);
+      if(!p.manager || p.equipe.length<MIN)throw new Error("Mesure incomplète");
+      r.campagne=n+1;save(d);
+      return {ok:true,campagne:n+1,lienEquipe:lienE(r)};
     },
     entreprise: function (c) {
       var d = db(), e = d.ent[c.id]; if (!e || e.cle !== c.cle) throw new Error("Lien personnel invalide");
       var dir = null, eqs = [];
       Object.keys(d.radars).forEach(function (k) {
         var r = d.radars[k]; if (r.ent !== e.id) return;
-        var p = reps(d, r.id), n = p.equipe.length, eq = n >= MIN ? scores(p.equipe) : null, m = p.manager ? scores([p.manager]) : null;
-        var o = { equipe: r.equipe, prenom: r.prenom, type: r.type, nEquipe: n, managerARepondu: !!p.manager, lienEquipe: lienE(r) };
-        if (eq) { o.ecarts = m ? eq.themes.map(function (v, i) { return Math.round(Math.abs(v - m.themes[i]) * 10) / 10; }) : null; o.socle = eq.socle; }
+        var p=reps(d,CairnV2.campagne(r.id,r.campagne));
+        var o=CairnV2.carte({equipe:r.equipe,prenom:r.prenom,type:r.type,campagne:r.campagne||1,
+          nEquipe:p.equipe.length,managerARepondu:!!p.manager},p,MIN);
+        if(r.type==="direction")o.lienEquipe=lienE(r);
         if (r.type === "direction") { o.id = r.id; o.cleManager = r.cle; dir = o; } else eqs.push(o);
       });
       return { ok: true, entreprise: e.entreprise, prenom: e.prenom, min: MIN, direction: dir, equipes: eqs };
@@ -277,9 +305,16 @@ var Demo = (function () {
   };
 })();
 
-function mailsDemo() {
+function mailsDemo(id) {
   if (!DEMO) return "";
-  var l = (store("cairn-demo-mails") || []).slice(0, 4);
+  var db=store("cairn-demo");
+  if(!db || !id)return "";
+  var l=(store("cairn-demo-mails")||[]).filter(function(m){
+    return m.liens.some(function(x){
+      var parts=x[1].split("#").pop().split("-");
+      return parts[1]===id || (db.radars[parts[1]]||{}).ent===id;
+    });
+  });
   if (!l.length) return "";
   return '<div class="st-s"><p class="small"><b>Démo :</b> voici les e-mails qui seraient envoyés.</p>' + l.map(function (m) {
     return '<div class="mail"><b>À ' + esc(m.to) + "</b> · " + esc(m.sujet) + "<br>" + m.liens.map(function (x) { return esc(x[0]) + ' : <a href="' + esc(x[1]) + '">' + esc(x[1]) + "</a>"; }).join("<br>") + "</div>";
@@ -293,11 +328,17 @@ function accueil() {
     '<div class="st">' +
     '<p class="eyebrow">Radar de compatibilité · offert sur une équipe</p>' +
     "<h1>Votre équipe vit-elle le travail comme vous ?</h1>" +
-    '<p class="lead">Vous répondez, votre équipe répond, de façon anonyme. Le radar montre où vos visions s\'écartent, et quels ateliers lancer.</p>' +
-    '<button class="mode" id="m-eq"><span class="k">Le plus simple</span><h3>Je teste sur mon équipe</h3><p class="small">2 minutes pour créer, 10 minutes par personne pour répondre. Vous recevez vos liens par e-mail.</p></button>' +
+    '<p class="lead">Vous et votre équipe répondez séparément. Le radar montre où vos visions s\'écartent, et quels ateliers lancer.</p>' +
+    '<div class="card fog"><h3>Explorer un rapport fictif</h3><p>Sans inscription · 3 cas à comparer</p><div class="row"><a class="btn" href="#exemple-partage">Avis partagés</a><a class="btn ghost" href="#exemple-detail">Écarts cachés</a><a class="btn ghost" href="#exemple-socle">Climat fragile</a></div></div>' +
+    '<button class="mode" id="m-eq"><span class="k">Le plus simple</span><h3>Je teste sur mon équipe</h3><p class="small">2 minutes pour créer, 10 minutes par personne pour répondre. Vos liens sont disponibles à la création.</p></button>' +
     '<button class="mode b" id="m-ent"><span class="k">Dirigeant</span><h3>Je déploie dans mon entreprise</h3><p class="small">Chaque manager reçoit son propre radar. Vous voyez la carte de l\'entreprise, eux gardent le détail de leur équipe.</p></button>' +
-    '<div class="card fog st-s"><p><b>Ce qui reste privé.</b> Personne ne voit les réponses individuelles. Les résultats d\'une équipe s\'affichent à partir de 3 réponses. Aucune question sur l\'âge, l\'ancienneté ou le poste.</p></div>' +
+    '<div class="card fog st-s"><p><b>Ce qui reste privé.</b> Les rapports regroupent les réponses. Les résultats d\'une équipe s\'affichent à partir de 3 réponses. Aucune question sur l\'âge, l\'ancienneté ou le poste.</p></div>' +
     "</div>";
+  if(DEMO)$("#m-eq").querySelector("h3").textContent="Tester avec une équipe fictive";
+  if(DEMO)$("#m-ent").querySelector("h3").textContent="Simuler une entreprise";
+  var dernier=store("cairn-moi");
+  if(dernier && /^[a-z0-9]+$/.test(dernier.id) && /^[a-z0-9]+$/.test(dernier.cle) && DEMO)
+    app.querySelector(".st").insertAdjacentHTML("beforeend",'<a class="btn ghost" href="#m-'+dernier.id+'-'+dernier.cle+'">Reprendre ma dernière simulation</a>');
   $("#m-eq").onclick = function () { aller("#equipe"); };
   $("#m-ent").onclick = function () { aller("#entreprise"); };
 }
@@ -305,28 +346,36 @@ function accueil() {
 function champsCommuns(fonction) {
   return '<label class="f">Votre prénom<input type="text" id="prenom" autocomplete="given-name" maxlength="40"></label>' +
     '<label class="f">Votre entreprise<input type="text" id="entreprise" autocomplete="organization" maxlength="80"></label>' +
-    '<label class="f">Votre e-mail <span class="o">pour recevoir vos liens</span><input type="email" id="email" autocomplete="email" inputmode="email" maxlength="120"></label>' +
+    '<label class="f">Votre e-mail <span class="o">utilisez une adresse fictive en démo</span><input type="email" id="email" autocomplete="email" inputmode="email" maxlength="120"></label>' +
     '<div class="st-s"><p class="f" style="font-weight:600">Taille de l\'entreprise</p>' + chips("effectif", EFFECTIFS) + "</div>" +
     '<div class="st-s"><p style="font-weight:600">Secteur</p>' + chips("secteur", SECTEURS) + "</div>" +
     (fonction ? '<div class="st-s"><p style="font-weight:600">Vous êtes</p>' + chips("fonction", FONCTIONS) + "</div>" : "") +
-    '<label class="chk"><input type="checkbox" id="rgpd"><span>J\'accepte que Cairn Affinités conserve ces informations pour m\'envoyer mes liens et mes résultats, et me recontacter si je le demande. Rien n\'est revendu.</span></label>';
+    (DEMO?'<label class="chk"><input type="checkbox" id="rgpd"><span>Je teste avec des informations fictives sur cet appareil.</span></label>':
+    '<label class="chk"><input type="checkbox" id="rgpd"><span>J\'accepte que Cairn Affinités conserve ces informations pour m\'envoyer mes liens et mes résultats, et me recontacter si je le demande. Rien n\'est revendu.</span></label>');
 }
 function lireCommuns() {
   var v = { prenom: $("#prenom").value.trim(), entreprise: $("#entreprise").value.trim(), email: $("#email").value.trim(),
     effectif: lireChips("effectif"), secteur: lireChips("secteur"), fonction: lireChips("fonction"), consentement: $("#rgpd").checked };
   if (!v.prenom || !v.entreprise) return { err: "Indiquez votre prénom et votre entreprise." };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)) return { err: "Vérifiez votre adresse e-mail." };
-  if (!v.consentement) return { err: "Cochez la case pour qu'on puisse vous envoyer vos liens." };
+  if (!v.consentement) return { err: "Cochez la case avant de poursuivre." };
   return v;
 }
 
+function identiteDemo(){
+  if(!DEMO)return;
+  $("#prenom").value="Lou";
+  $("#entreprise").value="Atelier Morel";
+  $("#email").value="lou@example.com";
+}
 function creerEquipe() {
   app.innerHTML = '<div class="st"><a class="btn lien" href="#">← Retour</a>' +
     '<p class="eyebrow">Étape 1 sur 2</p><h2>Créez le radar de votre équipe</h2>' +
-    '<p class="small">2 minutes. Vous recevrez deux liens : un pour votre équipe, un pour vous.</p>' +
+    '<p class="small">Deux liens seront créés : un pour votre équipe, un pour vous.</p>' +
     '<label class="f">Nom de l\'équipe <span class="o">facultatif</span><input type="text" id="equipe" maxlength="60" placeholder="Ex. : Exploitation, Atelier, Commerciaux"></label>' +
     champsCommuns(true) +
     '<p class="err" id="err" hidden></p><button class="btn" id="go">Créer mon radar</button></div>';
+  identiteDemo();
   brancherChips();
   $("#go").onclick = function () {
     var v = lireCommuns(); if (v.err) { $("#err").hidden = false; $("#err").textContent = v.err; return; }
@@ -343,18 +392,25 @@ function creerEquipe() {
 function creerEntreprise() {
   app.innerHTML = '<div class="st"><a class="btn lien" href="#">← Retour</a>' +
     '<p class="eyebrow">Espace entreprise</p><h2>Déployez le radar dans votre entreprise</h2>' +
-    '<p class="small">Chaque manager reçoit son radar par e-mail. Vous répondez avec votre comité au radar « Direction ».</p>' +
+    '<p class="small">Un radar distinct par manager. Vous répondez avec votre comité au radar « Direction ».</p>' +
     champsCommuns(false) +
-    '<div class="st-s"><h3>Vos managers</h3><p class="small">Ils recevront leurs liens par e-mail. Vous verrez l\'avancement et la carte de l\'entreprise, pas le détail de leur équipe.</p><div id="mgs" class="st-s"></div>' +
+    '<div class="st-s"><h3>Vos managers</h3><p class="small">Prévoyez au moins trois répondants pour le comité de direction. Vous verrez l\'avancement et la carte de l\'entreprise, pas le détail de leur équipe.</p><div id="mgs" class="st-s"></div>' +
     '<button type="button" class="btn ghost" id="plus">+ Ajouter un manager</button></div>' +
     '<p class="err" id="err" hidden></p><button class="btn cor" id="go">Créer l\'espace et inviter</button></div>';
   brancherChips();
+  if(DEMO)$("#go").textContent="Créer la simulation";
   function ajout() {
     var d = document.createElement("div"); d.className = "mg";
     d.innerHTML = '<input type="text" class="m-p" placeholder="Prénom" maxlength="40"><input type="email" class="m-e" placeholder="E-mail" inputmode="email" maxlength="120"><input type="text" class="m-q" placeholder="Équipe (facultatif)" maxlength="60">';
     $("#mgs").appendChild(d);
   }
   ajout(); ajout();
+  identiteDemo();
+  if(DEMO)$$(".mg").forEach(function(d,i){
+    d.querySelector(".m-p").value=i?"Eva":"Sam";
+    d.querySelector(".m-e").value="manager"+i+"@example.com";
+    d.querySelector(".m-q").value=i?"Vente":"Production";
+  });
   $("#plus").onclick = ajout;
   $("#go").onclick = function () {
     var v = lireCommuns(); if (v.err) { $("#err").hidden = false; $("#err").textContent = v.err; return; }
@@ -377,7 +433,8 @@ function creerEntreprise() {
 
 /* ---------- Partage ---------- */
 function blocPartage(lien, prenom, equipe) {
-  var msg = "Bonjour à tous, je lance un petit questionnaire anonyme (10 min) pour voir si on vit le travail de la même façon dans l'équipe. Personne ne voit les réponses individuelles. Merci d'y répondre d'ici vendredi : " + lien;
+  if(DEMO)return '<div class="card fog"><h3>Simulation locale</h3><p>Utilisez des données fictives. Ce lien fonctionne seulement dans ce navigateur.</p><a href="'+esc(lien)+'">Voir le questionnaire de l’équipe</a> · <a href="#exemple-partage">Voir un rapport fictif</a></div>';
+  var msg = "Bonjour à tous, je lance un petit questionnaire anonyme (10 min) pour voir si on vit le travail de la même façon dans l'équipe. Les rapports regroupent les réponses. Merci d'y répondre d'ici vendredi : " + lien;
   var h = '<div class="card st"><h3>Envoyez le lien à votre équipe</h3><p class="small">Message prêt à envoyer. Il faut au moins 3 réponses pour voir les résultats.</p>' +
     '<div class="sh">' +
     (navigator.share ? '<button class="btn" id="sh-n" style="grid-column:1/-1">Partager le lien</button>' : "") +
@@ -399,7 +456,7 @@ function blocPartage(lien, prenom, equipe) {
 /* ---------- Questionnaire ---------- */
 function questionnaire(opts) {
   // opts: { titre, intro, role, id, cle, fin }
-  var cleLocale = "cairn-q-" + opts.id + "-" + opts.role;
+  var cleLocale = "cairn-q-" + CairnV2.campagne(opts.id,opts.campagne) + "-" + opts.role;
   var etat = store(cleLocale) || { a: [], p: -1 };
   var pages = AXES.map(function (ax, i) { return { titre: ax.nom, items: ax.q.map(function (q, j) { return { k: i * 4 + j, q: q }; }) }; });
   pages.push({ titre: "Le socle commun", socle: true, items: SOCLE.map(function (s, j) { return { k: 28 + j, s: s }; }) });
@@ -409,8 +466,8 @@ function questionnaire(opts) {
   function intro() {
     haut();
     app.innerHTML = '<div class="st">' + opts.intro +
-      '<div class="row"><span class="pill">32 questions</span><span class="pill">10 minutes</span><span class="pill cob">Anonyme</span></div>' +
-      '<div class="card fog st-s"><p><b>Décrivez ce que vous vivez vraiment</b> depuis six mois, pas ce qui serait idéal. Il n\'y a pas de bonne réponse : aucun des deux côtés n\'est mieux que l\'autre.</p></div>' +
+      '<div class="row"><span class="pill">32 questions</span><span class="pill">10 minutes</span><span class="pill cob">Réponses groupées</span></div>' +
+      '<div class="card fog st-s"><p><b>Décrivez ce que vous vivez vraiment</b> depuis quatre semaines, pas ce qui serait idéal. Il n\'y a pas de bonne réponse : aucun des deux côtés n\'est mieux que l\'autre.</p></div>' +
       '<button class="btn" id="go">' + (faites() ? "Reprendre" : "Commencer") + "</button></div>";
     $("#go").onclick = function () { etat.p = Math.max(0, etat.p); sauver(); page(); };
   }
@@ -450,9 +507,10 @@ function questionnaire(opts) {
       if (etat.p < pages.length - 1) { etat.p++; sauver(); page(); return; }
       var s = ""; for (var i = 0; i < NQ; i++) s += etat.a[i] || 0;
       var b = this; b.disabled = true; b.textContent = "Envoi…";
-      api("repondre", { id: opts.id, cle: opts.cle || "", role: opts.role, reponses: s }).then(function () {
+      if(!etat.envoi){etat.envoi="r"+Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-");sauver();}
+      api("repondre", { id: opts.id, campagne:opts.campagne, envoi:etat.envoi, cle: opts.cle || "", role: opts.role, reponses: s }).then(function () {
         try { localStorage.removeItem(cleLocale); } catch (e) {}
-        store("cairn-fait-" + opts.id + "-" + opts.role, 1);
+        store("cairn-fait-" + CairnV2.campagne(opts.id,opts.campagne) + "-" + opts.role, 1);
         opts.fin();
       }).catch(function (e) { b.disabled = false; b.textContent = "Réessayer"; $("#err").hidden = false; $("#err").textContent = e.message; });
     };
@@ -461,16 +519,16 @@ function questionnaire(opts) {
 }
 
 /* ---------- Membre d'équipe ---------- */
-function repondant(id) {
+function repondant(id,campagne) {
   chargement();
-  api("info", { id: id }).then(function (r) {
-    if (store("cairn-fait-" + id + "-e")) { merci(r, true); return; }
+  api("info", { id: id,campagne:campagne }).then(function (r) {
+    if (store("cairn-fait-" + CairnV2.campagne(id,campagne) + "-e")) { merci(r, true); return; }
     var dir = r.type === "direction";
     questionnaire({
-      id: id, role: "e",
+      id: id, campagne:campagne, role: "e",
       intro: '<p class="eyebrow">' + esc(r.entreprise) + " · " + esc(r.equipe) + "</p>" +
         "<h1>" + (dir ? esc(r.prenom) + " vous demande votre regard sur l'entreprise." : esc(r.prenom) + " veut savoir comment vous vivez le travail dans l'équipe.") + "</h1>" +
-        '<p class="lead">Vos réponses sont anonymes : ' + esc(r.prenom) + " ne voit que des moyennes, à partir de 3 personnes. Pas de nom, pas d'e-mail.</p>",
+        '<p class="lead">Sans nom ni e-mail, ' + esc(r.prenom) + " voit des résultats groupés, à partir de 3 réponses. Les administrateurs techniques ont accès aux données brutes.</p>",
       fin: function () { merci(r, false); }
     });
   }).catch(function (e) { erreur(e.message === "Radar introuvable" ? "Ce lien ne correspond à aucun radar. Vérifiez qu'il est complet, ou demandez-le à nouveau à votre manager." : e.message); });
@@ -487,10 +545,11 @@ function manager(id, cle, nouveau) {
   chargement();
   api("resultats", { id: id, cle: cle }).then(function (r) {
     store("cairn-moi", { id: id, cle: cle });
-    if (nouveau) { pret(r, id, cle); return; }
+    if (!r.campagne) throw new Error("Le serveur doit être mis à jour vers la V2.");
+    if (nouveau && !r.managerARepondu) { pret(r, id, cle); return; }
     if (!r.managerARepondu) {
-      questionnaire({ id: id, cle: cle, role: "m",
-        intro: '<p class="eyebrow">' + esc(r.equipe) + " · votre point de vue</p><h1>À vous, " + esc(r.prenom) + ".</h1>" +
+      questionnaire({ id: id, cle: cle, campagne:r.campagne, role: "m",
+        intro: '<p class="eyebrow">' + esc(r.equipe) + " · campagne " + r.campagne + " · votre point de vue</p><h1>À vous, " + esc(r.prenom) + ".</h1>" +
           '<p class="lead">Répondez comme vous voyez votre équipe aujourd\'hui. Vos réponses seront comparées à celles de l\'équipe.</p>',
         fin: function () { manager(id, cle); } });
       return;
@@ -502,30 +561,35 @@ function manager(id, cle, nouveau) {
 function pret(r, id, cle) {
   haut();
   app.innerHTML = '<div class="st"><p class="eyebrow">Étape 2 sur 2</p><h1>Votre radar est prêt.</h1>' +
-    '<p class="lead">Nous vous avons envoyé vos deux liens par e-mail. Gardez-le.</p>' +
+    '<p class="lead">Conservez votre lien personnel. Transmettez uniquement le lien de votre équipe en collecte réelle.</p>' +
     blocPartage(r.lienEquipe, r.prenom, r.equipe) +
     '<div class="card st-s"><h3>Puis répondez vous-même</h3><p class="small">10 minutes. C\'est ce qui permet de comparer.</p><button class="btn cor" id="moi">Répondre maintenant</button></div>' +
-    mailsDemo() + "</div>";
+    mailsDemo(id) + "</div>";
   $("#moi").onclick = function () { aller("#m-" + id + "-" + cle); };
 }
 function attente(r, id, cle) {
   haut();
   var n = r.nEquipe, reste = Math.max(0, r.min - n);
-  app.innerHTML = '<div class="st"><p class="eyebrow">' + esc(r.equipe) + "</p>" +
+  app.innerHTML = '<div class="st"><p class="eyebrow">' + esc(r.equipe) + ' · Campagne '+r.campagne+"</p>" +
     '<div class="card fog st-s"><p class="big">' + n + '<span style="font-size:24px;color:var(--muted)"> / ' + r.min + "</span></p><p><b>" +
     (n ? n + " réponse" + (n > 1 ? "s" : "") + " de l'équipe." : "Aucune réponse de l'équipe pour l'instant.") + "</b> " +
-    "Encore " + reste + " pour afficher les résultats. C'est ce qui garantit l'anonymat.</p>" +
+    "Encore " + reste + " pour afficher les résultats. Les résultats seront regroupés.</p>" +
     '<div class="prog"><i style="width:' + Math.min(100, n / r.min * 100) + '%"></i></div></div>' +
-    '<p class="small">Vos réponses sont enregistrées. Revenez sur ce lien (il est dans votre e-mail) : le rapport s\'affichera tout seul.</p>' +
+    '<p class="small">Vos réponses sont enregistrées. Revenez sur ce lien : le rapport s\'affichera tout seul.</p>' +
     blocPartage(r.lienEquipe, r.prenom, r.equipe) +
-    '<button class="btn ghost" id="maj">Actualiser</button>' + mailsDemo() + "</div>";
+    (DEMO?'<button class="btn" id="simuler">Compléter avec des réponses fictives</button><p class="small">Simulation à quatre collaborateurs. La première campagne oppose deux groupes sur la décision, les suivantes les rapprochent.</p>':"")+
+    '<button class="btn ghost" id="maj">Actualiser</button>' + "</div>";
+  if(DEMO)$("#simuler").onclick=function(){
+    this.disabled=true;
+    api("simuler",{id:id,cle:cle,campagne:r.campagne}).then(function(){manager(id,cle);}).catch(function(e){erreur(e.message);});
+  };
   $("#maj").onclick = function () { manager(id, cle); };
 }
 
 function position(v, ax) { return v < 2.6 ? ax.g : v > 3.4 ? ax.d : "Entre les deux"; }
 function svgRadar(m, e) {
   var W = 360, cx = 180, cy = 165, R = 112, n = AXES.length;
-  function pt(i, v, rr) { var a = -Math.PI / 2 + i * 2 * Math.PI / n, d = (rr || v / 5 * R); return [cx + d * Math.cos(a), cy + d * Math.sin(a)]; }
+  function pt(i, v, rr) { var a = -Math.PI / 2 + i * 2 * Math.PI / n, d = (rr || (v-1) / 4 * R); return [cx + d * Math.cos(a), cy + d * Math.sin(a)]; }
   var s = '<svg viewBox="-70 0 ' + (W + 140) + ' 330" width="100%" role="img" aria-label="Radar : votre vision et celle de l\'équipe sur 7 thèmes">';
   [1, 2, 3, 4, 5].forEach(function (l) { s += '<polygon fill="none" stroke="#E3E4E0" stroke-width="1" points="' + AXES.map(function (_, i) { return pt(i, l).join(","); }).join(" ") + '"/>'; });
   AXES.forEach(function (ax, i) {
@@ -538,44 +602,65 @@ function svgRadar(m, e) {
   return s + "</svg>";
 }
 
-function rapport(r, id, cle) {
+function rapport(r,id,cle) {
   haut();
-  var m = r.manager.themes, e = r.equipeScores.themes, so = r.equipeScores.socle;
-  var ecarts = AXES.map(function (ax, i) { return { i: i, d: Math.abs(m[i] - e[i]) }; }).sort(function (a, b) { return b.d - a.d; });
-  var nets = ecarts.filter(function (x) { return x.d >= 1; }).length, surv = ecarts.filter(function (x) { return x.d >= 0.5 && x.d < 1; }).length;
-  var alertes = so.map(function (v, i) { return { i: i, v: v }; }).filter(function (x) { return x.v < 3; });
-  var h = '<div class="st"><p class="eyebrow">' + esc(r.entreprise) + " · " + esc(r.equipe) + " · " + r.nEquipe + " réponses</p>" +
-    "<h1>" + (nets ? nets + " écart" + (nets > 1 ? "s nets" : " net") + " entre vous et votre équipe." : surv ? "Peu d'écarts, " + surv + " point" + (surv > 1 ? "s" : "") + " à surveiller." : "Vous vivez le travail de la même façon.") + "</h1>" +
-    '<p class="lead">Le radar ne dit pas qui a raison. Il montre où vous ne vivez pas la même chose, pour en parler avant que ça coince.</p>' +
-    '<div class="card">' + svgRadar(m, e) + '<div class="legend"><span><i style="background:#FF6A4D"></i>Vous</span><span><i style="background:#2B4BFF"></i>Votre équipe (moyenne)</span></div></div>' +
-    "<h2>Vos écarts, du plus grand au plus petit</h2><div>";
-  ecarts.forEach(function (x) {
-    var ax = AXES[x.i], tag = x.d >= 1 ? '<span class="pill cor">Écart net</span>' : x.d >= 0.5 ? '<span class="pill cob">À surveiller</span>' : '<span class="pill ok">Aligné</span>';
-    var pm = (m[x.i] - 1) / 4 * 100, pe = (e[x.i] - 1) / 4 * 100;
-    h += '<div class="gap"><div class="hd"><h3>' + esc(ax.nom) + "</h3>" + tag + "</div>" +
-      '<div class="poles"><span>' + esc(ax.g) + "</span><span>" + esc(ax.d) + "</span></div>" +
-      '<div class="track"><div class="ln"></div><div class="span" style="left:' + Math.min(pm, pe) + "%;width:" + Math.abs(pm - pe) + '%"></div>' +
-      '<div class="dot" style="left:' + pm + '%;background:#FF6A4D" title="Vous"></div><div class="dot" style="left:' + pe + '%;background:#2B4BFF" title="Équipe"></div></div>';
-    if (x.d >= 0.5) {
-      h += '<p class="small">Votre réponse : <b>' + esc(position(m[x.i], ax)) + "</b>. Celle de votre équipe : <b>" + esc(position(e[x.i], ax)) + "</b>." +
-        (THEMA[x.i] ? ' Ateliers conseillés : <a href="accueil.html#ateliers">thématique ' + THEMA[x.i] + " « " + esc(ax.th) + " »</a>." : " Thématique d'ateliers en préparation.") + "</p>";
-    }
-    h += "</div>";
+  var m=r.manager.themes,e=r.equipeScores.themes,so=r.equipeScores.socle;
+  var axes=r.axes.slice().sort(function(a,b){return b.d-a.d;});
+  var alertes=so.map(function(x,i){return x<3?i:-1;}).filter(function(i){return i>=0;});
+  var titre=alertes.length?"Le climat de travail mérite votre attention.":
+    axes.some(function(a){return a.partage;})?"Les perceptions divergent au sein de l’équipe.":
+    axes.some(function(a){return a.detail && a.niveau===0;})?"Des désaccords se compensent dans les moyennes.":
+    axes[0].niveau===2?"Un écart net à explorer sur le thème « "+AXES[axes[0].i].court+" ».":
+    axes[0].niveau===1?"Certaines pratiques méritent une discussion.":
+    r.vigilance?"Prenez le temps de vérifier le climat de travail.":"Les moyennes sont proches sur les sept thèmes.";
+  var h='<div class="st"><p class="eyebrow">'+esc(r.entreprise)+' · '+esc(r.equipe)+' · Campagne '+r.campagne+' · '+r.nEquipe+' réponses</p><h1>'+esc(titre)+'</h1>';
+  if(!id)h+='<a href="#">← Quitter cet exemple fictif</a>';
+  else if(DEMO)h+='<a href="#">← Retour aux simulations</a>';
+  if(alertes.length || r.vigilance){
+    h+='<div class="card fog"><b>'+(alertes.length?"Priorité • "+alertes.map(function(i){return esc(SOCLE_NOMS[i]);}).join(", "):"Point de vigilance")+'</b><p>Proposez un canal confidentiel. Ne cherchez pas à identifier les personnes. Si des faits graves sont évoqués, faites appel à un interlocuteur qualifié avant toute discussion en groupe.</p>';
+    if(alertes.some(function(i){return i===0||i===3;})) h+=Ateliers.fiche("08");
+    if(alertes.some(function(i){return i===1||i===2;})) h+=Ateliers.fiche("09");
+    h+='</div>';
+  } else h+='<p>Les moyennes du socle atteignent au moins 3 sur 5. Gardez un espace de dialogue confidentiel.</p>';
+  h+='<div class="card">'+svgRadar(m,e)+'<div class="legend"><span><i style="background:#FF6A4D"></i>Vous</span><span><i style="background:#2B4BFF"></i>Équipe</span></div></div><h2>Sept pratiques à comparer</h2><p class="small">Sur 5, de gauche à droite. Un écart de 0,5 mérite attention, un point marque un écart net. Ces repères aident à discuter et restent à valider.</p>';
+  if(r.avant)h+='<p>Mesure précédente · '+r.avant.n+' réponses. Vérifiez que le périmètre est comparable.</p>';
+  function fmt(x){return x.toLocaleString("fr-FR",{maximumFractionDigits:3});}
+  axes.forEach(function(a){
+    var i=a.i,ax=AXES[i];
+    var statut=a.niveau===2?"Écart net":a.niveau===1?"À surveiller":"Moyennes proches";
+    h+='<div class="gap"><div class="hd"><h3>'+esc(ax.nom)+'</h3><span class="pill ok">'+statut+'</span></div><div class="poles"><span>1 · '+esc(ax.g)+'</span><span>'+esc(ax.d)+' · 5</span></div><p>Vous <b>'+fmt(m[i])+'</b> · Équipe <b>'+fmt(e[i])+'</b> · Écart '+fmt(a.d)+'</p>';
+    if(r.avant)h+='<p class="small">Avant · Vous '+fmt(r.avant.manager.themes[i])+' · Équipe '+fmt(r.avant.equipe.themes[i])+'</p>';
+    if(a.partage)h+='<p><b>Avis partagés.</b> Demandez dans quelles situations les pratiques varient, sans attribuer les réponses.</p>';
+    if(a.detail)h+='<p><b>Plusieurs réponses divergent.</b> Comparez deux situations concrètes avant de conclure sur ce thème.</p>';
+    h+=Ateliers.fiche(THEMA[i])+'</div>';
   });
-  h += "</div><h2>Le socle commun</h2>";
-  if (alertes.length) {
-    h += '<div class="card st-s" style="border-color:#FF6A4D"><p><b>À traiter en priorité.</b> Votre équipe ne le vit pas assez souvent :</p>' +
-      alertes.map(function (a) { return '<p>· <b>' + esc(SOCLE_NOMS[a.i]) + "</b> <span class=\"small\">(" + a.v.toFixed(1).replace(".", ",") + " sur 5) · thématique " + (a.i === 0 || a.i === 3 ? "08 « Pour tout le monde ? »" : "09 « On peut se tromper ? »") + "</span></p>"; }).join("") +
-      '<p class="small">Ce n\'est pas une question de style. Commencez par là, avant les autres écarts. Si quelqu\'un parle de harcèlement ou de discrimination, ce n\'est plus un atelier : prévenez les RH ou la médecine du travail.</p></div>';
-  } else {
-    h += '<div class="card fog"><p><b>Rien à signaler.</b> Respect, droit à l\'erreur, solidarité et équité des règles sont vécus par votre équipe.</p></div>';
-  }
-  h += '<div class="card cob st-s"><h3>Et maintenant ?</h3><p>Montrez ce radar à votre équipe et choisissez ensemble <b>un seul écart</b> à travailler ce mois-ci. Refaites le radar dans 3 mois avec le même lien.</p></div>' +
-    feedbackHtml(id) + blocPartage(r.lienEquipe, r.prenom, r.equipe) + "</div>";
-  app.innerHTML = h;
-  brancherFeedback(id, cle);
+  if(id)h+='<div class="card fog"><h3>Prochaine mesure</h3><p>À 90 jours, ouvrez une campagne distincte. Gardez votre lien personnel et distribuez le nouveau lien d’équipe. Les anciennes invitations seront closes.</p><button id="suite" class="btn">Ouvrir la campagne suivante</button><p role="status" id="suiteEtat"></p></div>'+(DEMO?"":feedbackHtml(id))+blocPartage(r.lienEquipe,r.prenom,r.equipe);
+  app.innerHTML=h+"</div>";
+  $$(".printKit").forEach(function(b){b.onclick=function(){
+    var kit=b.closest("details");kit.classList.add("papier");
+    window.print();kit.classList.remove("papier");
+  };});
+  if(!id)return;
+  brancherFeedback(id,cle);
+  $("#suite").onclick=function(){
+    if(!confirm("Clore cette campagne et ouvrir la suivante ? Les anciens liens d’équipe ne recevront plus de réponses."))return;
+    var b=this;b.disabled=true;
+    api("relancer",{id:id,cle:cle,campagne:r.campagne}).then(function(){manager(id,cle);})
+      .catch(function(err){b.disabled=false;$("#suiteEtat").textContent=err.message;});
+  };
 }
-
+function exemple(type){
+  var m=Array(32).fill(4),rows=[1,1,5,5].map(function(x){
+    var row=m.slice();
+    if(type==="partage")row.fill(x,0,4);
+    if(type==="socle")row[29]=2;
+    if(type==="detail")row.splice(8,4,5,1,5,1);
+    return row;
+  });
+  if(type==="partage")m.fill(3,0,4);
+  if(type==="detail")m.splice(8,4,1,5,1,5);
+  rapport(Object.assign({manager:CairnV2.scores([m]),entreprise:"Atelier Morel",equipe:"Exemple fictif",nEquipe:4},CairnV2.periode({manager:m,equipe:rows},null,1,3)));
+}
 function feedbackHtml(id) {
   if (store("cairn-retour-" + id)) return '<div class="card fog"><p><b>Merci pour votre retour.</b></p></div>';
   return '<div class="card st" id="fb"><h3>Deux questions rapides</h3>' +
@@ -612,7 +697,7 @@ function dirigeant(id, cle) {
     haut();
     var tous = (r.direction ? [r.direction] : []).concat(r.equipes);
     var prets = tous.filter(function (o) { return o.ecarts; });
-    var alertes = tous.filter(function (o) { return o.socle && o.socle.some(function (v) { return v < 3; }); });
+    var alertes = tous.filter(function (o) { return o.alerte; });
     var h = '<div class="st"><p class="eyebrow">Espace entreprise · ' + esc(r.entreprise) + "</p>" +
       "<h1>La carte de votre entreprise</h1>" +
       '<p class="lead">' + prets.length + " équipe" + (prets.length > 1 ? "s" : "") + " sur " + tous.length + (prets.length > 1 ? " ont" : " a") + " assez de réponses. Vous voyez la taille des écarts, pas les réponses : chaque manager garde le détail de son équipe.</p>";
@@ -627,15 +712,15 @@ function dirigeant(id, cle) {
     h += "<h2>Écarts manager / équipe</h2><div>";
     tous.forEach(function (o) {
       var c;
-      if (!o.ecarts) c = '<p class="small">' + (o.socle ? "Le manager n'a pas encore répondu." : "Pas encore assez de réponses (" + o.nEquipe + " sur " + r.min + ").") + "</p>";
+      if (!o.ecarts) c = '<p class="small">' + (o.nEquipe>=r.min ? "Le manager n'a pas encore répondu." : "Pas encore assez de réponses (" + o.nEquipe + " sur " + r.min + ").") + "</p>";
       else {
         var nets = [], surv = [];
-        o.ecarts.forEach(function (v, i) { if (v >= 1) nets.push(AXES[i].court); else if (v >= 0.5) surv.push(AXES[i].court); });
+        o.ecarts.forEach(function (v, i) { if (CairnV2.niveau(v)===2) nets.push(AXES[i].court); else if (CairnV2.niveau(v)===1) surv.push(AXES[i].court); });
         c = '<div class="row" style="gap:6px">' + nets.map(function (n) { return '<span class="pill cor">' + esc(n) + "</span>"; }).join("") +
           surv.map(function (n) { return '<span class="pill cob">' + esc(n) + "</span>"; }).join("") +
-          (!nets.length && !surv.length ? '<span class="pill ok">Aligné sur les 7 thèmes</span>' : "") + "</div>";
+          (!nets.length && !surv.length ? '<span class="pill ok">Moyennes proches</span>' : "") + "</div>";
       }
-      h += '<div class="gap"><h3>' + esc(o.equipe) + "</h3>" + c + "</div>";
+      h += '<div class="gap"><h3>' + esc(o.equipe) + "</h3>" + c + (o.nuance?"<p>Des pratiques méritent un échange.</p>":"") + "</div>";
     });
     h += '</div><div class="legend" style="font-weight:500"><span><i style="background:#FF6A4D"></i>Écart net</span><span><i style="background:#C9D2FF"></i>À surveiller</span></div>' +
       "<h2>Avancement</h2><div>";
@@ -643,7 +728,7 @@ function dirigeant(id, cle) {
       h += '<div class="gap"><div class="hd"><h3>' + esc(o.equipe) + '</h3><span class="pill ' + (o.ecarts ? "ok" : "") + '">' + o.nEquipe + " / " + r.min + "</span></div>" +
         '<p class="small">' + esc(o.prenom) + " · " + (o.managerARepondu ? "a répondu" : "n'a pas encore répondu") + "</p></div>";
     });
-    h += '</div><p class="small">Pour relancer une équipe, passez par son manager : il a son lien dans son e-mail.</p>' + mailsDemo() + "</div>";
+    h += '</div><p class="small">Pour relancer une équipe, passez par son manager.</p>' + mailsDemo(id) + "</div>";
     app.innerHTML = h;
   }).catch(function (e) { erreur(e.message); });
 }
@@ -655,7 +740,8 @@ function route() {
   if (!h) return accueil();
   if (h === "equipe") return creerEquipe();
   if (h === "entreprise") return creerEntreprise();
-  if ((m = h.match(/^r-([a-z0-9]+)$/))) return repondant(m[1]);
+  if ((m=h.match(/^exemple-(socle|detail|partage)$/))) return exemple(m[1]);
+  if ((m=h.match(/^r-([a-z0-9]+)(?:-([0-9]+))?$/))) return repondant(m[1],Number(m[2]||1));
   if ((m = h.match(/^m-([a-z0-9]+)-([a-z0-9]+)(-nouveau)?$/))) return manager(m[1], m[2], !!m[3]);
   if ((m = h.match(/^d-([a-z0-9]+)-([a-z0-9]+)$/))) return dirigeant(m[1], m[2]);
   accueil();

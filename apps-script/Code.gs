@@ -14,9 +14,10 @@ var MIN_EQUIPE = 3;
 var NB_QUESTIONS = 32; // 7 thèmes × 4 questions + 4 questions de socle
 
 var ONGLETS = {
+  Campagnes: ["radar_id","numero","date","version"],
   Entreprises: ["id", "cle", "date", "entreprise", "prenom", "email", "effectif", "secteur", "fonction", "radar_direction"],
   Radars: ["id", "cle", "date", "type", "entreprise_id", "entreprise", "prenom", "email", "equipe", "effectif", "secteur", "fonction", "consentement"],
-  Reponses: ["radar_id", "role", "date", "reponses"],
+  Reponses: ["radar_id", "role", "date", "reponses", "envoi"],
   Retours: ["radar_id", "date", "utile", "rappel", "telephone"]
 };
 
@@ -39,6 +40,7 @@ function doGet() {
 
 function traiter_(c) {
   switch (c.action) {
+    case "relancer": return relancer_(c);
     case "creerEquipe": return creerEquipe_(c);
     case "creerEntreprise": return creerEntreprise_(c);
     case "info": return info_(c);
@@ -82,7 +84,7 @@ function trouver_(nom, id) {
 function verrou_(fn) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
-  try { return fn(); } finally { lock.releaseLock(); }
+  try { var result=fn(); SpreadsheetApp.flush(); return result; } finally { lock.releaseLock(); }
 }
 
 /* ---------- utilitaires ---------- */
@@ -103,7 +105,7 @@ function echapper_(s) {
   return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; });
 }
 function lienManager_(r) { return SITE + "#m-" + r.id + "-" + r.cle; }
-function lienEquipe_(r) { return SITE + "#r-" + r.id; }
+function lienEquipe_(r,n) { return SITE + "#r-" + r.id + CairnV2.suffixe(n); }
 
 function envoyer_(a, sujet, paragraphes, boutons) {
   var html = '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.55;color:#0E1A2B;max-width:560px">' +
@@ -177,9 +179,27 @@ function creerEntreprise_(c) {
     equipes: equipes.map(function (r) { return { prenom: r.prenom, equipe: r.equipe, lien: lienEquipe_(r) }; }) };
 }
 
+function numero_(id, campagnes) {
+  return (campagnes || lignes_("Campagnes")).reduce(function(n,x){
+    return String(x.radar_id)===String(id)?Math.max(n,Number(x.numero)):n;
+  },1);
+}
+function relancer_(c) {
+  return verrou_(function(){
+    var r=trouver_("Radars",c.id);
+    if(!r || String(c.cle)!==String(r.cle)) throw new Error("Lien personnel invalide");
+    var n=numero_(r.id);
+    CairnV2.verifier(c,n);
+    var p=reponsesDe_(CairnV2.campagne(r.id,n));
+    if(!p.manager || p.equipe.length<MIN_EQUIPE) throw new Error("Mesure incomplète");
+    ajouter_("Campagnes",{radar_id:r.id,numero:n+1,date:new Date(),version:2});
+    return {ok:true,campagne:n+1,lienEquipe:lienEquipe_(r,n+1)};
+  });
+}
 function info_(c) {
   var r = trouver_("Radars", c.id);
   if (!r) throw new Error("Radar introuvable");
+  CairnV2.verifier(c,numero_(r.id));
   return { ok: true, prenom: r.prenom, entreprise: r.entreprise, equipe: r.equipe, type: r.type };
 }
 
@@ -190,30 +210,28 @@ function repondre_(c) {
   if (!new RegExp("^[1-5]{" + NB_QUESTIONS + "}$").test(a)) throw new Error("Réponses incomplètes");
   var role = c.role === "m" ? "m" : "e";
   if (role === "m" && String(c.cle) !== String(r.cle)) throw new Error("Lien personnel invalide");
-  verrou_(function () { ajouter_("Reponses", { radar_id: r.id, role: role, date: new Date(), reponses: "'" + a }); });
+  verrou_(function () {
+    var n=numero_(r.id);
+    CairnV2.verifier(c,n);
+    var rid=CairnV2.campagne(r.id,n);
+    var req=String(c.envoi||"");
+    if(!/^[a-z0-9-]{12,64}$/i.test(req)) throw new Error("Rechargez la page pour envoyer cette réponse.");
+    var previous=lignes_("Reponses").filter(function(x){return String(x.radar_id)===rid && x.role===role;});
+    if(previous.some(function(x){return x.envoi===req;})) return;
+    if(role==="m" && previous.length) throw new Error("Réponse manager déjà reçue. Actualisez le rapport.");
+    var sheet=onglet_("Reponses");
+    if(sheet.getLastColumn()===4) sheet.getRange(1,5).setValue("envoi");
+    ajouter_("Reponses", { radar_id:rid,role:role,date:new Date(),reponses:"'"+a,envoi:req });
+  });
   return { ok: true };
 }
 
 function decoder_(s) { return String(s).replace(/^'/, "").split("").map(Number); }
 
 /* Moyennes par thème (7) et par question de socle (4). */
-function scores_(liste) {
-  if (!liste.length) return null;
-  var themes = [], socle = [];
-  for (var t = 0; t < 7; t++) {
-    var s = 0;
-    liste.forEach(function (a) { for (var q = 0; q < 4; q++) s += a[t * 4 + q]; });
-    themes.push(Math.round(s / (liste.length * 4) * 100) / 100);
-  }
-  for (var k = 0; k < 4; k++) {
-    var u = 0;
-    liste.forEach(function (a) { u += a[28 + k]; });
-    socle.push(Math.round(u / liste.length * 100) / 100);
-  }
-  return { themes: themes, socle: socle };
-}
-function reponsesDe_(id) {
-  var rep = lignes_("Reponses").filter(function (x) { return String(x.radar_id) === String(id); });
+function scores_(rows) { return CairnV2.scores(rows); }
+function reponsesDe_(id, banque) {
+  var rep = (banque || lignes_("Reponses")).filter(function (x) { return String(x.radar_id) === String(id); });
   var m = rep.filter(function (x) { return x.role === "m"; }).map(function (x) { return decoder_(x.reponses); });
   var e = rep.filter(function (x) { return x.role === "e"; }).map(function (x) { return decoder_(x.reponses); });
   return { manager: m.length ? m[m.length - 1] : null, equipe: e };
@@ -222,27 +240,23 @@ function reponsesDe_(id) {
 function resultats_(c) {
   var r = trouver_("Radars", c.id);
   if (!r || String(c.cle) !== String(r.cle)) throw new Error("Lien personnel invalide");
-  var rep = reponsesDe_(r.id), n = rep.equipe.length;
-  return { ok: true, prenom: r.prenom, entreprise: r.entreprise, equipe: r.equipe, type: r.type, lienEquipe: lienEquipe_(r),
-    managerARepondu: !!rep.manager, nEquipe: n, min: MIN_EQUIPE,
-    manager: rep.manager ? scores_([rep.manager]) : null,
-    equipeScores: n >= MIN_EQUIPE ? scores_(rep.equipe) : null };
+  var n=numero_(r.id), rep=reponsesDe_(CairnV2.campagne(r.id,n));
+  var avant=n>1?reponsesDe_(CairnV2.campagne(r.id,n-1)):null;
+  return Object.assign({ok:true,prenom:r.prenom,entreprise:r.entreprise,equipe:r.equipe,type:r.type,
+    lienEquipe:lienEquipe_(r,n),managerARepondu:!!rep.manager,nEquipe:rep.equipe.length,min:MIN_EQUIPE,
+    manager:rep.manager?scores_([rep.manager]):null},CairnV2.periode(rep,avant,n,MIN_EQUIPE));
 }
 
 function vueEntreprise_(c) {
   var ent = trouver_("Entreprises", c.id);
   if (!ent || String(c.cle) !== String(ent.cle)) throw new Error("Lien personnel invalide");
   var radars = lignes_("Radars").filter(function (r) { return String(r.entreprise_id) === String(ent.id); });
-  var dir = null;
-  var equipes = radars.map(function (r) {
-    var rep = reponsesDe_(r.id), n = rep.equipe.length, eq = n >= MIN_EQUIPE ? scores_(rep.equipe) : null;
-    var man = rep.manager ? scores_([rep.manager]) : null;
-    var o = { equipe: r.equipe, prenom: r.prenom, type: r.type, nEquipe: n, managerARepondu: !!rep.manager, lienEquipe: lienEquipe_(r) };
-    if (eq) {
-      // Pour le dirigeant : la taille des écarts par thème (sans dire qui pense quoi) et les alertes de socle.
-      o.ecarts = man ? eq.themes.map(function (v, i) { return Math.round(Math.abs(v - man.themes[i]) * 10) / 10; }) : null;
-      o.socle = eq.socle;
-    }
+  var dir=null, campagnes=lignes_("Campagnes"), toutes=lignes_("Reponses");
+  var equipes=radars.map(function(r){
+    var n=numero_(r.id,campagnes), rep=reponsesDe_(CairnV2.campagne(r.id,n),toutes);
+    var o=CairnV2.carte({equipe:r.equipe,prenom:r.prenom,type:r.type,campagne:n,
+      nEquipe:rep.equipe.length,managerARepondu:!!rep.manager},rep,MIN_EQUIPE);
+    if (r.type==="direction") o.lienEquipe=lienEquipe_(r,n);
     if (r.type === "direction") { o.cleManager = r.cle; o.id = r.id; dir = o; }
     return o;
   });
@@ -258,3 +272,62 @@ function retour_(c) {
   });
   return { ok: true };
 }
+
+// --- moteur généré ---
+// Source commune au radar et aux missions. Copier dans Apps Script via tests/sync.cjs.
+var CairnV2 = (function () {
+  function mean(list) { return list.reduce(function (a,b) { return a+b; },0)/list.length; }
+  function scores(rows) {
+    if (!rows.length) return null;
+    var themes=[], socle=[];
+    for (var i=0;i<7;i++) themes.push(mean(rows.map(function(row){return mean(row.slice(i*4,i*4+4));})));
+    for (var k=28;k<32;k++) socle.push(mean(rows.map(function(row){return row[k];})));
+    return {themes:themes,socle:socle};
+  }
+  // Heuristiques de discussion à calibrer en pilote. Jamais de notes individuelles dans la sortie.
+  function signal(values, gaps) {
+    var m=mean(values);
+    return {
+      partage: mean(values.map(function(x){return (x-m)*(x-m);})) >= 1-1e-10,
+      detail: gaps.filter(function(x){return x>=1.5;}).length>=2
+    };
+  }
+  function niveau(d) { return d>=1 ? 2 : d>=0.5 ? 1 : 0; }
+  function analyse(manager,rows) {
+    var m=scores([manager]), e=scores(rows);
+    return e.themes.map(function(value,i){
+      var k=i*4, diff=Math.abs(value-m.themes[i]);
+      var flags=signal(rows.map(function(row){return mean(row.slice(k,k+4));}),
+        manager.slice(k,k+4).map(function(x,j){return Math.abs(x-mean(rows.map(function(row){return row[k+j];})));}));
+      return {i:i,d:diff,niveau:niveau(diff),partage:flags.partage,detail:flags.detail};
+    });
+  }
+  function bilan(p,min) {
+    if (p.equipe.length<min) return {equipeScores:null};
+    return {equipeScores:scores(p.equipe),axes:p.manager?analyse(p.manager,p.equipe):null,
+      vigilance:p.equipe.some(function(row){return row.slice(28).some(function(v){return v<=2;});})};
+  }
+  function carte(o,p,min) {
+    var b=bilan(p,min);
+    if(b.equipeScores){
+      o.alerte=b.equipeScores.socle.some(function(v){return v<3;});
+      o.ecarts=b.axes?b.axes.map(function(a){return a.d;}):null;
+      o.nuance=!!b.axes && b.axes.some(function(a){return a.partage||a.detail;});
+    }
+    return o;
+  }
+  function campagne(id,n){return n>1?id+'@'+n:id;}
+  function suffixe(n){return n>1?'-'+n:'';}
+  function verifier(c,n){
+    if((c.campagne||1)!==n) throw new Error("Cette campagne est terminée. Demandez le nouveau lien.");
+  }
+  function periode(p,avant,n,min){
+    var b=bilan(p,min);
+    b.campagne=n;
+    if(avant && avant.manager && avant.equipe.length>=min)
+      b.avant={n:avant.equipe.length,manager:scores([avant.manager]),equipe:scores(avant.equipe)};
+    return b;
+  }
+  return {scores:scores,signal:signal,niveau:niveau,analyse:analyse,carte:carte,
+    campagne:campagne,suffixe:suffixe,verifier:verifier,periode:periode};
+})();

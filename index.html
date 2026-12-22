@@ -486,6 +486,7 @@ body.cabinet .lang-wrap { display: none; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 </style>
+<script src="moteur.js"></script>
 <script src="config.js"></script>
 <script src="i18n.js"></script>
 </head>
@@ -738,7 +739,8 @@ body.cabinet .lang-wrap { display: none; }
         out.items.push({ ai: ai, stem: ax.q[j][0], g: ax.q[j][1], d: ax.q[j][2], dm: dm, em: em, gap: Math.abs(dm - em) });
       }
       var dA = mean(dq), eA = mean(eq);
-      out.axes.push({ nom: ax.nom, court: ax.court, g: ax.g, d: ax.d, dm: dA, em: eA, gap: Math.abs(dA - eA), partage: sd(perTeam) >= 1 });
+      var flags=CairnV2.signal(perTeam,out.items.slice(-PER).map(function(x){return x.gap;}));
+      out.axes.push({ nom: ax.nom, court: ax.court, g: ax.g, d: ax.d, dm: dA, em: eA, gap: Math.abs(dA - eA), partage: flags.partage, detail:flags.detail });
     });
     SOCLE.forEach(function (q, j) {
       var k = NSTYLE + j, es = col(E, k);
@@ -765,7 +767,7 @@ body.cabinet .lang-wrap { display: none; }
   }
   function axesEnEcart(an) {
     var s = "";
-    an.axes.forEach(function (a, i) { if (a.gap >= SEUIL_V2) s += i; });
+    an.axes.forEach(function (a, i) { if (a.gap >= SEUIL_V2 || a.partage || a.detail) s += i; });
     return s;
   }
   function nomsAxes(x) { return x.split("").map(function (c) { return AXES[+c].nom; }).join(", "); }
@@ -1087,7 +1089,7 @@ body.cabinet .lang-wrap { display: none; }
       h += '<div class="axis"><div class="axis-head"><h3>' + esc(a.nom) + '</h3>' +
         '<span><span class="pill ' + st[0] + '">' + st[1] + '</span><span class="cote">écart ' + fr(a.gap) + '</span></span></div>' +
         piste(a, [["d", "Direction", a.dm], ["e", "Équipe", a.em]]) +
-        (a.partage ? '<p class="small">L\'équipe elle-même est partagée sur ce thème : la moyenne masque des avis opposés.</p>' : "") +
+        (a.detail ? '<p class="small">Plusieurs questions divergent sur ce thème.</p>' : "") + (a.partage ? '<p class="small">L\'équipe elle-même est partagée sur ce thème : la moyenne masque des avis opposés.</p>' : "") +
         '</div>';
     });
     h += '</section>';
