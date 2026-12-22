@@ -88,3 +88,18 @@ for(let n of [1,2]){
  if(n===1)Demo.relancer({...s,campagne:n})
 }
 console.log("Simulation guidée OK")
+const miroir=Demo.creerEquipe({prenom:'Ali'})
+assert.throws(()=>Demo.repondre({...miroir,role:'e',prevision:'3333333',reponses:'3'.repeat(32)}))
+assert.throws(()=>Demo.repondre({...miroir,role:'m',prevision:'1234567',reponses:'3'.repeat(32)}))
+Demo.repondre({...miroir,role:'m',prevision:'1322222',reponses:'3'.repeat(32)})
+for(let j=0;j<4;j++) {
+ if(j<3)assert(!Demo.resultats(miroir).axes)
+ Demo.repondre({...miroir,role:'e',reponses:'1'.repeat(28)+'4444'})
+}
+const rapportTest=Demo.resultats(miroir)
+assert.equal(rapportTest.axes[0].erreur,0)
+assert.equal(rapportTest.axes[1].erreur,2)
+rapport(rapportTest,miroir.id,miroir.cle)
+assert(app.innerHTML.includes('Décalage anticipé'))
+assert(app.innerHTML.includes('Angle mort possible · Hiérarchie'))
+console.log('Prévisions OK')

@@ -17,7 +17,7 @@ var ONGLETS = {
   Campagnes: ["radar_id","numero","date","version"],
   Entreprises: ["id", "cle", "date", "entreprise", "prenom", "email", "effectif", "secteur", "fonction", "radar_direction"],
   Radars: ["id", "cle", "date", "type", "entreprise_id", "entreprise", "prenom", "email", "equipe", "effectif", "secteur", "fonction", "consentement"],
-  Reponses: ["radar_id", "role", "date", "reponses", "envoi"],
+  Reponses: ["radar_id", "role", "date", "reponses", "envoi", "prevision"],
   Retours: ["radar_id", "date", "utile", "rappel", "telephone"]
 };
 
@@ -219,9 +219,11 @@ function repondre_(c) {
     var previous=lignes_("Reponses").filter(function(x){return String(x.radar_id)===rid && x.role===role;});
     if(previous.some(function(x){return x.envoi===req;})) return;
     if(role==="m" && previous.length) throw new Error("Réponse manager déjà reçue. Actualisez le rapport.");
+    var prev=CairnV2.prediction(role,c.prevision);
     var sheet=onglet_("Reponses");
     if(sheet.getLastColumn()===4) sheet.getRange(1,5).setValue("envoi");
-    ajouter_("Reponses", { radar_id:rid,role:role,date:new Date(),reponses:"'"+a,envoi:req });
+    if(sheet.getLastColumn()===5) sheet.getRange(1,6).setValue("prevision");
+    ajouter_("Reponses", { radar_id:rid,role:role,date:new Date(),reponses:"'"+a,envoi:req,prevision:prev });
   });
   return { ok: true };
 }
@@ -232,9 +234,10 @@ function decoder_(s) { return String(s).replace(/^'/, "").split("").map(Number);
 function scores_(rows) { return CairnV2.scores(rows); }
 function reponsesDe_(id, banque) {
   var rep = (banque || lignes_("Reponses")).filter(function (x) { return String(x.radar_id) === String(id); });
-  var m = rep.filter(function (x) { return x.role === "m"; }).map(function (x) { return decoder_(x.reponses); });
+  var m = rep.filter(function (x) { return x.role === "m"; });
+  var dernier=m[m.length-1];
   var e = rep.filter(function (x) { return x.role === "e"; }).map(function (x) { return decoder_(x.reponses); });
-  return { manager: m.length ? m[m.length - 1] : null, equipe: e };
+  return { manager: dernier?decoder_(dernier.reponses):null, prevision:String(dernier && dernier.prevision || ""), equipe:e };
 }
 
 function resultats_(c) {
@@ -321,13 +324,26 @@ var CairnV2 = (function () {
   function verifier(c,n){
     if((c.campagne||1)!==n) throw new Error("Cette campagne est terminée. Demandez le nouveau lien.");
   }
+  function prediction(role,valeur){
+    if(valeur==null || valeur==="")return "";
+    if(role!=="m" || typeof valeur!=="string" || !/^[1-5]{7}$/.test(valeur))
+      throw new Error("Prévision invalide. Choisissez une valeur par thème ou passez cette étape.");
+    return valeur;
+  }
   function periode(p,avant,n,min){
     var b=bilan(p,min);
     b.campagne=n;
+    if(b.axes && p.prevision){
+      var prev=prediction("m",p.prevision);
+      b.axes.forEach(function(a){
+        a.prevu=Number(prev[a.i]);
+        a.erreur=Math.abs(a.prevu-b.equipeScores.themes[a.i]);
+      });
+    }
     if(avant && avant.manager && avant.equipe.length>=min)
       b.avant={n:avant.equipe.length,manager:scores([avant.manager]),equipe:scores(avant.equipe)};
     return b;
   }
-  return {scores:scores,signal:signal,niveau:niveau,analyse:analyse,carte:carte,
+  return {prediction:prediction,scores:scores,signal:signal,niveau:niveau,analyse:analyse,carte:carte,
     campagne:campagne,suffixe:suffixe,verifier:verifier,periode:periode};
 })();

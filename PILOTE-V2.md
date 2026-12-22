@@ -31,3 +31,18 @@ Le serveur reste désactivé dans config.js. Pour une recette indépendante, uti
 Le serveur conserve la première campagne sous l’identifiant d’origine, les suivantes sous id@numero. La table Campagnes trace les ouvertures suivantes et la colonne envoi de Reponses permet de reconnaître une relance du même envoi. Un identifiant de tentative ne garantit pas une personne unique. La campagne se lance manuellement. Le lien du manager reste stable, le lien d’équipe doit être redistribué après chaque ouverture. Les courriels des campagnes suivantes ne sont pas automatiques. Les administrateurs du stockage ont accès aux données brutes.
 
 Avant une utilisation avec des salariés, vérifier sur appareils indépendants la réception d’e-mails de test, les envois simultanés et les reprises réseau, la clôture des anciens liens, la comparaison des campagnes, l’impression et le rendu mobile. Examiner le risque de réidentification dans les petits groupes et les mises à jour successives. Définir les droits d’accès et la conservation. Le seuil de trois réponses limite l’affichage sans garantir l’anonymat. Les tests Node emploient des services Google simulés et un DOM minimal. Ils ne mesurent ni la charge réelle ni le rendu visuel.
+
+## V2.1 • Radar des angles morts
+
+Ouvrir test.html#exemple-angle pour comparer deux désaccords de même ampleur. Le manager prévoit correctement la réponse en organisation, mais surestime l’autonomie perçue sur la décision. Les quatre rapports fictifs sont accessibles dès l’accueil du test.
+
+Le manager peut estimer la moyenne sur les sept thèmes avant de transmettre ses réponses. Il peut aussi passer cette étape en entier. Chaque estimation est un entier entre 1 et 5. Les salariés conservent leurs 32 questions. La colonne prevision du tableur et le stockage local sont propres à chaque campagne. Le rapport du manager affiche ces données après trois réponses. Elles restent absentes de la carte de direction. Les administrateurs du stockage ont accès aux données brutes.
+
+- Alignement compte les thèmes dont les deux moyennes sont distantes de moins de 0,5 point.
+- Cohésion compte les thèmes avec une dispersion élevée. Un nombre élevé invite à examiner la diversité des expériences.
+- Lucidité compte les prévisions à 0,5 point près, bornes incluses. Sans prévision, elle reste non mesurée.
+- Confiance reprend les indicateurs du socle. Sa priorité prime sur les conclusions de style.
+
+L’étiquette « Angle mort possible » requiert deux écarts d’au moins un point sur un même thème, entre le manager et l’équipe, puis entre la prévision et l’équipe. Un désaccord d’au moins un point prévu à 0,5 point près est marqué « Décalage anticipé ». Ces repères expérimentaux n’évaluent ni la valeur ni la performance individuelle du manager.
+
+Rejouer les tests ci-dessus et node tests/parcours.cjs pour contrôler le chemin avec et sans prévisions. Le dernier test utilise un DOM simulé.

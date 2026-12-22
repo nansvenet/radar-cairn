@@ -45,13 +45,26 @@ var CairnV2 = (function () {
   function verifier(c,n){
     if((c.campagne||1)!==n) throw new Error("Cette campagne est terminée. Demandez le nouveau lien.");
   }
+  function prediction(role,valeur){
+    if(valeur==null || valeur==="")return "";
+    if(role!=="m" || typeof valeur!=="string" || !/^[1-5]{7}$/.test(valeur))
+      throw new Error("Prévision invalide. Choisissez une valeur par thème ou passez cette étape.");
+    return valeur;
+  }
   function periode(p,avant,n,min){
     var b=bilan(p,min);
     b.campagne=n;
+    if(b.axes && p.prevision){
+      var prev=prediction("m",p.prevision);
+      b.axes.forEach(function(a){
+        a.prevu=Number(prev[a.i]);
+        a.erreur=Math.abs(a.prevu-b.equipeScores.themes[a.i]);
+      });
+    }
     if(avant && avant.manager && avant.equipe.length>=min)
       b.avant={n:avant.equipe.length,manager:scores([avant.manager]),equipe:scores(avant.equipe)};
     return b;
   }
-  return {scores:scores,signal:signal,niveau:niveau,analyse:analyse,carte:carte,
+  return {prediction:prediction,scores:scores,signal:signal,niveau:niveau,analyse:analyse,carte:carte,
     campagne:campagne,suffixe:suffixe,verifier:verifier,periode:periode};
 })();

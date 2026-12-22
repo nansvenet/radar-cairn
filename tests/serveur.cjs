@@ -27,12 +27,16 @@ for(let campagne=1;campagne<=2;campagne++){
  for(let j=0;j<5;j++){
    const v={id,campagne,role:j?'e':'m',envoi:'r'+crypto.randomUUID(),reponses}
    if(!j)v.cle=cle
+   if(!j && campagne===1)v.prevision="1234543"
    call('repondre',v);call('repondre',v)
    assert.equal(stats().nEquipe,j)
    assert.equal(!!stats().equipeScores,j>=3)
    assert.equal(!!card().ecarts,j>=3)
  }
  assert.equal(card().ecarts[0],0)
+ assert.equal(stats().axes[0].prevu,campagne===1?1:undefined)
+ assert(!JSON.stringify(card()).includes("prevu"))
+ assert(!JSON.stringify(card()).includes("prevision"))
  if(campagne===1){
    const next=call('relancer',{...key,campagne})
    assert(next.lienEquipe.endsWith('-2'))

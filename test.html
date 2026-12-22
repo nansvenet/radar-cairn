@@ -106,6 +106,9 @@ input:focus { outline: none; border-color: var(--cob); }
 @media (min-width: 640px) { main { padding-top: 44px; } }
 .btn.cor{color:#0e1a2b}.fiche{margin:12px 0;background:white;color:#132542;border:1px solid #dae1ed;padding:14px;border-radius:14px}.fiche summary{font-weight:bold;cursor:pointer;color:#203dbd}.fiche ol{padding-left:22px}.fiche li{margin:10px 0}.gap .hd{flex-wrap:wrap}
 @media print{body:has(.papier) *{visibility:hidden}.papier,.papier *{visibility:visible!important}.papier{position:absolute;inset:0 auto auto 0;width:100%;border:0}.printKit{display:none}body:has(.papier) .gap:not(:has(.papier)),body:has(.papier) .card:not(:has(.papier)){display:none}}
+.reperes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.reperes>div{background:#11264a;color:white;border-radius:16px;padding:clamp(12px,3vw,20px)}
+.reperes small{color:#c8d6ff;font-weight:650}.reperes strong{display:block;font-size:clamp(16px,4vw,25px);line-height:1.2;margin:7px 0;overflow-wrap:anywhere}.reperes span{font-size:13px;line-height:1.35;display:block}
+.focus,.prediction{border-radius:14px;padding:16px;margin:12px 0;background:#eaf0ff}.focus{background:#ffe9df;color:#43251e}.focus a{color:#1836ae;font-weight:700}.gap:focus{outline:2px solid #2548eb}.miroir h2{margin-bottom:14px}
 </style>
 </head>
 <body>
@@ -227,7 +230,7 @@ var Demo = (function () {
   function reps(d, rid) {
     var r = d.rep.filter(function (x) { return x.rid === rid; });
     var m = r.filter(function (x) { return x.role === "m"; }), e = r.filter(function (x) { return x.role === "e"; });
-    return { manager: m.length ? m[m.length - 1].a.split("").map(Number) : null, equipe: e.map(function (x) { return x.a.split("").map(Number); }) };
+    return { prevision:m.length?m[m.length-1].prevision:"", manager: m.length ? m[m.length - 1].a.split("").map(Number) : null, equipe: e.map(function (x) { return x.a.split("").map(Number); }) };
   }
   function radar(d, b) { var r = Object.assign({ id: id(), cle: id() + id() }, b); d.radars[r.id] = r; return r; }
   return {
@@ -255,7 +258,7 @@ var Demo = (function () {
       var rid=CairnV2.campagne(r.id,r.campagne);
       if(c.envoi && d.rep.some(function(x){return x.rid===rid && x.envoi===c.envoi;}))return {ok:true};
       if(c.role==="m" && reps(d,rid).manager)throw new Error("Réponse manager déjà reçue.");
-      d.rep.push({ rid: rid, envoi:c.envoi, role: c.role === "m" ? "m" : "e", a: c.reponses }); save(d); return { ok: true };
+      d.rep.push({ rid: rid, prevision:CairnV2.prediction(c.role,c.prevision), envoi:c.envoi, role: c.role === "m" ? "m" : "e", a: c.reponses }); save(d); return { ok: true };
     },
     resultats: function (c) {
       var d = db(), r = d.radars[c.id]; if (!r || r.cle !== c.cle) throw new Error("Lien personnel invalide");
@@ -329,7 +332,7 @@ function accueil() {
     '<p class="eyebrow">Radar de compatibilité · offert sur une équipe</p>' +
     "<h1>Votre équipe vit-elle le travail comme vous ?</h1>" +
     '<p class="lead">Vous et votre équipe répondez séparément. Le radar montre où vos visions s\'écartent, et quels ateliers lancer.</p>' +
-    '<div class="card fog"><h3>Explorer un rapport fictif</h3><p>Sans inscription · 3 cas à comparer</p><div class="row"><a class="btn" href="#exemple-partage">Avis partagés</a><a class="btn ghost" href="#exemple-detail">Écarts cachés</a><a class="btn ghost" href="#exemple-socle">Climat fragile</a></div></div>' +
+    '<div class="card fog"><h3>Explorer un rapport fictif</h3><p>Sans inscription · 4 cas à comparer</p><div class="row"><a class="btn" href="#exemple-angle">Angle mort</a><a class="btn ghost" href="#exemple-partage">Avis partagés</a><a class="btn ghost" href="#exemple-detail">Écarts cachés</a><a class="btn ghost" href="#exemple-socle">Climat fragile</a></div></div>' +
     '<button class="mode" id="m-eq"><span class="k">Le plus simple</span><h3>Je teste sur mon équipe</h3><p class="small">2 minutes pour créer, 10 minutes par personne pour répondre. Vos liens sont disponibles à la création.</p></button>' +
     '<button class="mode b" id="m-ent"><span class="k">Dirigeant</span><h3>Je déploie dans mon entreprise</h3><p class="small">Chaque manager reçoit son propre radar. Vous voyez la carte de l\'entreprise, eux gardent le détail de leur équipe.</p></button>' +
     '<div class="card fog st-s"><p><b>Ce qui reste privé.</b> Les rapports regroupent les réponses. Les résultats d\'une équipe s\'affichent à partir de 3 réponses. Aucune question sur l\'âge, l\'ancienneté ou le poste.</p></div>' +
@@ -460,22 +463,24 @@ function questionnaire(opts) {
   var etat = store(cleLocale) || { a: [], p: -1 };
   var pages = AXES.map(function (ax, i) { return { titre: ax.nom, items: ax.q.map(function (q, j) { return { k: i * 4 + j, q: q }; }) }; });
   pages.push({ titre: "Le socle commun", socle: true, items: SOCLE.map(function (s, j) { return { k: 28 + j, s: s }; }) });
+  if(opts.role==="m")pages.push({titre:"Que dira votre équipe ?",prediction:true,
+    items:AXES.map(function(ax,i){return {k:32+i,q:[ax.nom,ax.g,ax.d,false]};})});
   function sauver() { store(cleLocale, etat); }
   function faites() { return etat.a.filter(function (x) { return x > 0; }).length; }
 
   function intro() {
     haut();
     app.innerHTML = '<div class="st">' + opts.intro +
-      '<div class="row"><span class="pill">32 questions</span><span class="pill">10 minutes</span><span class="pill cob">Réponses groupées</span></div>' +
+      '<div class="row"><span class="pill">32 questions</span>'+(opts.role==="m"?'<span class="pill">7 prévisions facultatives</span>':'')+'<span class="pill">10 minutes</span><span class="pill cob">Réponses groupées</span></div>' +
       '<div class="card fog st-s"><p><b>Décrivez ce que vous vivez vraiment</b> depuis quatre semaines, pas ce qui serait idéal. Il n\'y a pas de bonne réponse : aucun des deux côtés n\'est mieux que l\'autre.</p></div>' +
       '<button class="btn" id="go">' + (faites() ? "Reprendre" : "Commencer") + "</button></div>";
     $("#go").onclick = function () { etat.p = Math.max(0, etat.p); sauver(); page(); };
   }
   function page() {
     haut();
-    var pg = pages[etat.p], tot = NQ;
+    var pg = pages[etat.p], tot = opts.role==="m"?39:NQ;
     var h = '<div class="st-s"><p class="small">Partie ' + (etat.p + 1) + " sur " + pages.length + '</p><div class="prog"><i id="bar" style="width:' + (faites() / tot * 100).toFixed(0) + '%"></i></div>' +
-      "<h2>" + esc(pg.titre) + "</h2>" + (pg.socle ? '<p class="small">Ici, ce n\'est pas un style : plus c\'est vrai, mieux c\'est.</p>' : "") + "</div><div>";
+      "<h2>" + esc(pg.titre) + "</h2>" + (pg.prediction?'<p>Étape facultative. Prévoyez la moyenne de votre équipe pour chacun des sept thèmes. Le chiffre 3 correspond au milieu. Vous pourrez comparer vos prévisions après trois réponses.</p><p class="small">Les prévisions restent hors de la carte de direction. Elles sont enregistrées avec vos réponses.</p><button class="btn ghost" id="passer">Envoyer sans prévisions</button>':"") + (pg.socle ? '<p class="small">Ici, ce n\'est pas un style : plus c\'est vrai, mieux c\'est.</p>' : "") + "</div><div>";
     pg.items.forEach(function (it) {
       var gauche, droite, inv = false, stem;
       if (pg.socle) { stem = it.s; gauche = "Rarement vrai"; droite = "Presque toujours vrai"; }
@@ -503,16 +508,24 @@ function questionnaire(opts) {
     });
     maj();
     $("#prec").onclick = function () { if (etat.p === 0) { intro(); return; } etat.p--; sauver(); page(); };
+    if(pg.prediction)$("#passer").onclick=function(){envoyer(true);};
     $("#suiv").onclick = function () {
       if (etat.p < pages.length - 1) { etat.p++; sauver(); page(); return; }
+      envoyer(false);
+    };
+    function envoyer(passer){
+      if($("#suiv").disabled && !passer)return;
+      if(pg.prediction)$("#passer").disabled=true;
+      $("#prec").disabled=true;
+      $$(".scale button").forEach(function(b){b.disabled=true;});
       var s = ""; for (var i = 0; i < NQ; i++) s += etat.a[i] || 0;
-      var b = this; b.disabled = true; b.textContent = "Envoi…";
+      var b = $("#suiv"); b.disabled = true; b.textContent = "Envoi…";
       if(!etat.envoi){etat.envoi="r"+Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-");sauver();}
-      api("repondre", { id: opts.id, campagne:opts.campagne, envoi:etat.envoi, cle: opts.cle || "", role: opts.role, reponses: s }).then(function () {
+      api("repondre", { id: opts.id, campagne:opts.campagne, envoi:etat.envoi, prevision:pg.prediction&&!passer?etat.a.slice(32,39).join(""):"", cle: opts.cle || "", role: opts.role, reponses: s }).then(function () {
         try { localStorage.removeItem(cleLocale); } catch (e) {}
         store("cairn-fait-" + CairnV2.campagne(opts.id,opts.campagne) + "-" + opts.role, 1);
         opts.fin();
-      }).catch(function (e) { b.disabled = false; b.textContent = "Réessayer"; $("#err").hidden = false; $("#err").textContent = e.message; });
+      }).catch(function (e) { page(); $("#err").hidden = false; $("#err").textContent = e.message; });
     };
   }
   if (etat.p >= 0 && faites()) page(); else intro();
@@ -602,6 +615,25 @@ function svgRadar(m, e) {
   return s + "</svg>";
 }
 
+function miroir(axes,alerte,vigilance){
+  var prev=axes.filter(function(a){return a.prevu!=null;});
+  var inattendus=prev.filter(function(a){return a.erreur>=1 && a.niveau===2;})
+    .sort(function(a,b){return b.erreur-a.erreur;});
+  function tuile(label,primary,desc){
+    return '<div><small>'+label+'</small><strong>'+primary+'</strong><span>'+desc+'</span></div>';
+  }
+  function compte(fn){return axes.filter(fn).length+" / 7";}
+  var h='<section class="miroir"><h2>Vos quatre repères</h2><div class="reperes">'+
+    tuile("Alignement",compte(function(a){return !a.niveau;}),"moyennes à moins de 0,5 point")+
+    tuile("Cohésion",compte(function(a){return a.partage;}),"thèmes avec des avis partagés")+
+    tuile("Lucidité",prev.length?compte(function(a){return a.erreur<=0.5;}):"Non mesurée",prev.length?"prévisions à 0,5 point près":"aucune prévision recueillie")+
+    tuile("Confiance",alerte?"Prioritaire":vigilance?"À explorer":"À entretenir","respect, équité, erreur et entraide")+'</div>';
+  if(inattendus.length){
+    var a=inattendus[0],ax=AXES[a.i];
+    h+='<div class="focus"><b>Angle mort possible · '+esc(ax.court)+'</b><p>Votre perception et votre prévision sont chacune à au moins un point de la moyenne de l’équipe. '+(alerte||vigilance?"Traitez le climat de travail avant d’aborder ce sujet.":"Demandez à chacun de décrire un exemple récent sans citer de collègue.")+'</p><a href="#axe-'+a.i+'" data-axe="'+a.i+'">Comparer les trois regards ↓</a></div>';
+  }
+  return h+'<p class="small">Ces repères décrivent cette campagne. Une prévision précise de la moyenne peut masquer des expériences opposées. La cohésion indique ici la dispersion des réponses.</p></section>';
+}
 function rapport(r,id,cle) {
   haut();
   var m=r.manager.themes,e=r.equipeScores.themes,so=r.equipeScores.socle;
@@ -622,13 +654,18 @@ function rapport(r,id,cle) {
     if(alertes.some(function(i){return i===1||i===2;})) h+=Ateliers.fiche("09");
     h+='</div>';
   } else h+='<p>Les moyennes du socle atteignent au moins 3 sur 5. Gardez un espace de dialogue confidentiel.</p>';
+  h+=miroir(axes,alertes.length,r.vigilance);
   h+='<div class="card">'+svgRadar(m,e)+'<div class="legend"><span><i style="background:#FF6A4D"></i>Vous</span><span><i style="background:#2B4BFF"></i>Équipe</span></div></div><h2>Sept pratiques à comparer</h2><p class="small">Sur 5, de gauche à droite. Un écart de 0,5 mérite attention, un point marque un écart net. Ces repères aident à discuter et restent à valider.</p>';
   if(r.avant)h+='<p>Mesure précédente · '+r.avant.n+' réponses. Vérifiez que le périmètre est comparable.</p>';
   function fmt(x){return x.toLocaleString("fr-FR",{maximumFractionDigits:3});}
   axes.forEach(function(a){
     var i=a.i,ax=AXES[i];
     var statut=a.niveau===2?"Écart net":a.niveau===1?"À surveiller":"Moyennes proches";
-    h+='<div class="gap"><div class="hd"><h3>'+esc(ax.nom)+'</h3><span class="pill ok">'+statut+'</span></div><div class="poles"><span>1 · '+esc(ax.g)+'</span><span>'+esc(ax.d)+' · 5</span></div><p>Vous <b>'+fmt(m[i])+'</b> · Équipe <b>'+fmt(e[i])+'</b> · Écart '+fmt(a.d)+'</p>';
+    h+='<div class="gap" id="axe-'+i+'"><div class="hd"><h3>'+esc(ax.nom)+'</h3><span class="pill ok">'+statut+'</span></div><div class="poles"><span>1 · '+esc(ax.g)+'</span><span>'+esc(ax.d)+' · 5</span></div><p>Vous <b>'+fmt(m[i])+'</b> · Équipe <b>'+fmt(e[i])+'</b> · Écart '+fmt(a.d)+'</p>';
+    if(a.prevu!=null){
+      h+='<p class="prediction">Votre prévision <b>'+a.prevu+'</b> · Écart à la réponse moyenne '+fmt(a.erreur)+'<br>'+
+        (a.niveau===2 && a.erreur>=1?"Angle mort possible":a.niveau===2 && a.erreur<=0.5?"Décalage anticipé":a.erreur>=1?"Prévision à revoir":"")+'</p>';
+    }
     if(r.avant)h+='<p class="small">Avant · Vous '+fmt(r.avant.manager.themes[i])+' · Équipe '+fmt(r.avant.equipe.themes[i])+'</p>';
     if(a.partage)h+='<p><b>Avis partagés.</b> Demandez dans quelles situations les pratiques varient, sans attribuer les réponses.</p>';
     if(a.detail)h+='<p><b>Plusieurs réponses divergent.</b> Comparez deux situations concrètes avant de conclure sur ce thème.</p>';
@@ -636,6 +673,9 @@ function rapport(r,id,cle) {
   });
   if(id)h+='<div class="card fog"><h3>Prochaine mesure</h3><p>À 90 jours, ouvrez une campagne distincte. Gardez votre lien personnel et distribuez le nouveau lien d’équipe. Les anciennes invitations seront closes.</p><button id="suite" class="btn">Ouvrir la campagne suivante</button><p role="status" id="suiteEtat"></p></div>'+(DEMO?"":feedbackHtml(id))+blocPartage(r.lienEquipe,r.prenom,r.equipe);
   app.innerHTML=h+"</div>";
+  $$("[data-axe]").forEach(function(a){a.onclick=function(ev){
+    ev.preventDefault();var item=$("#axe-"+a.dataset.axe);item.tabIndex=-1;item.focus();item.scrollIntoView();
+  };});
   $$(".printKit").forEach(function(b){b.onclick=function(){
     var kit=b.closest("details");kit.classList.add("papier");
     window.print();kit.classList.remove("papier");
@@ -652,6 +692,7 @@ function rapport(r,id,cle) {
 function exemple(type){
   var m=Array(32).fill(4),rows=[1,1,5,5].map(function(x){
     var row=m.slice();
+    if(type==="angle"){row.fill(2,0,4);row.fill(2,8,12);}
     if(type==="partage")row.fill(x,0,4);
     if(type==="socle")row[29]=2;
     if(type==="detail")row.splice(8,4,5,1,5,1);
@@ -659,7 +700,7 @@ function exemple(type){
   });
   if(type==="partage")m.fill(3,0,4);
   if(type==="detail")m.splice(8,4,1,5,1,5);
-  rapport(Object.assign({manager:CairnV2.scores([m]),entreprise:"Atelier Morel",equipe:"Exemple fictif",nEquipe:4},CairnV2.periode({manager:m,equipe:rows},null,1,3)));
+  rapport(Object.assign({manager:CairnV2.scores([m]),entreprise:"Atelier Morel",equipe:"Exemple fictif",nEquipe:4},CairnV2.periode({manager:m,equipe:rows,prevision:type==="angle"?"4424444":"4444444"},null,1,3)));
 }
 function feedbackHtml(id) {
   if (store("cairn-retour-" + id)) return '<div class="card fog"><p><b>Merci pour votre retour.</b></p></div>';
@@ -740,7 +781,7 @@ function route() {
   if (!h) return accueil();
   if (h === "equipe") return creerEquipe();
   if (h === "entreprise") return creerEntreprise();
-  if ((m=h.match(/^exemple-(socle|detail|partage)$/))) return exemple(m[1]);
+  if ((m=h.match(/^exemple-(socle|detail|partage|angle)$/))) return exemple(m[1]);
   if ((m=h.match(/^r-([a-z0-9]+)(?:-([0-9]+))?$/))) return repondant(m[1],Number(m[2]||1));
   if ((m = h.match(/^m-([a-z0-9]+)-([a-z0-9]+)(-nouveau)?$/))) return manager(m[1], m[2], !!m[3]);
   if ((m = h.match(/^d-([a-z0-9]+)-([a-z0-9]+)$/))) return dirigeant(m[1], m[2]);

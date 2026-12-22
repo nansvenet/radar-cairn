@@ -9,12 +9,13 @@ for(const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInNewContext
 assert(app.innerHTML.includes('Explorer un rapport'))
 const start=app.innerHTML
 let all=''
-for(const type of ['partage','detail','socle']){
+for(const type of ['angle','partage','detail','socle']){
  ctx.location.hash='#exemple-'+type
  route()
  assert(app.innerHTML.includes('Exemple fictif'))
+ if(type==='angle'){assert(app.innerHTML.includes('Angle mort possible · Décision'));assert(app.innerHTML.includes('Décalage anticipé'))}
  all+='<section id="exemple-'+type+'">'+app.innerHTML.replaceAll(/<button class="btn ghost printKit".*?<\/button>/g,'')+'</section>'
 }
 html=html.replace('<div class="spin"></div>',()=>'<noscript>'+start.slice(0,start.indexOf('<button class="mode"'))+'</div>'+all+'</noscript>')
 fs.writeFileSync(process.argv[2]||'Cairn_V2.html',html)
-console.log("Aperçu autonome et 3 rapports OK")
+console.log("Aperçu autonome et 4 rapports OK")
