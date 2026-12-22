@@ -1,181 +1,40 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cairn Affinités · Radar de compatibilité et ateliers pour managers</title>
-<meta name="description" content="Le radar de compatibilité compare la vision du manager et celle de son équipe sur 7 thèmes, puis propose des ateliers clés en main pour réduire chaque écart. Essai offert sur une équipe.">
-<link rel="canonical" href="https://nansvenet.github.io/radar-cairn/accueil.html">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Cairn Affinités">
-<meta property="og:locale" content="fr_FR">
-<meta property="og:url" content="https://nansvenet.github.io/radar-cairn/accueil.html">
-<meta property="og:title" content="Cairn Affinités · Radar de compatibilité et ateliers pour managers">
-<meta property="og:description" content="Le radar de compatibilité compare la vision du manager et celle de son équipe sur 7 thèmes, puis propose des ateliers clés en main pour réduire chaque écart. Essai offert sur une équipe.">
-<meta property="og:image" content="https://nansvenet.github.io/radar-cairn/img/apercu-partage.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Cairn Affinités, le radar de compatibilité entre un manager et son équipe">
-<meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Cairn Affinités","url":"https://nansvenet.github.io/radar-cairn/accueil.html","logo":"https://nansvenet.github.io/radar-cairn/img/apercu-partage.png","email":"cairn.affinites@gmail.com","description":"Radar de compatibilité entre un manager et son équipe, et ateliers clés en main pour réduire les écarts."}</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
-</head>
-<body id="haut">
-
-<div class="util">
-  <div class="wrap">
-    <span><i class="pre">Candidat ? </i><a href="candidats.html#test">Faire le test gratuit</a></span>
-    <span><i class="pre">Invitation reçue ? </i><a href="candidats.html#repondre">Répondre à une invitation</a></span>
-  </div>
-</div>
-
-<header>
-  <div class="wrap">
-    <a class="logo" href="accueil.html" aria-label="Cairn Affinités, accueil">
-      <svg width="28" height="31" viewBox="0 0 34 38" aria-hidden="true"><ellipse cx="17" cy="31" rx="15" ry="6" fill="var(--ink)"/><ellipse cx="17" cy="19.5" rx="11" ry="5" fill="var(--cob)"/><ellipse cx="17" cy="9.5" rx="7" ry="4" fill="var(--cor)"/></svg>
-      <span>Cairn Affinités<small>Radar de compatibilité d'équipe</small></span>
-    </a>
-    <nav class="menu" aria-label="Navigation principale">
-      <a href="accueil.html" class="on" aria-current="page">Accueil</a>
-      <a href="accueil.html#ateliers">Ateliers</a>
-      <a href="radar.html">Radar</a>
-      <a href="skills.html">Skills offerts</a>
-      <a href="candidats.html">Candidats</a>
-      <a href="questions.html">Questions</a>
-    </nav>
-    <a class="btn btn-primary" href="test.html">Essayer sur une équipe</a>
-  </div>
-  <nav class="chips" aria-label="Navigation rapide">
-      <a href="accueil.html" class="on" aria-current="page">Accueil</a>
-      <a href="accueil.html#ateliers">Ateliers</a>
-      <a href="radar.html">Radar de compatibilité</a>
-      <a href="skills.html">Skills offerts</a>
-      <a href="candidats.html">Candidats</a>
-      <a href="questions.html">Questions</a>
-      <a href="contact.html">Contact</a>
-  </nav>
-</header>
-
-<main>
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cairn Affinités · Radar de compatibilité candidat–équipe</title>
+<meta name="description" content="Préparez vos entretiens en comparant les attentes du candidat au quotidien de sa future équipe sur sept thèmes.">
 <style>
-.hero2{padding:56px 0 64px}
-.hero2 .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:48px;align-items:center}
-.hero2 h1{font-size:clamp(40px,6vw,66px)}.hero2 h1 span{color:var(--cor)}
-.vis{background:var(--cob);border-radius:28px;padding:24px;color:#fff;position:relative;overflow:hidden}
-.vis::before{content:"";position:absolute;right:-70px;top:-70px;width:230px;height:230px;border-radius:50%;background:var(--cor)}
-.vis svg{position:relative;width:100%;height:auto}
-.vis .lg{position:relative;display:flex;gap:18px;font-size:14px;font-weight:600;margin-top:6px}.vis .lg i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
-@media(max-width:860px){.hero2 .wrap{grid-template-columns:minmax(0,1fr)}}
-.steps3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.steps3 .card{padding:26px}.steps3 b{display:block;font:800 44px/1 var(--display);letter-spacing:-.04em;margin-bottom:12px}
-.steps3 h3{font-size:24px;margin-bottom:8px}
-@media(max-width:860px){.steps3{grid-template-columns:minmax(0,1fr)}}
-.ths{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.th{padding:24px}.thn{font:800 40px/1 var(--display);letter-spacing:-.04em}.th h3{font-size:22px;margin:10px 0 4px}.tha{font-weight:700;color:var(--ink);font-size:14px;margin-bottom:6px}.th p{font-size:15px}
-@media(max-width:860px){.ths{grid-template-columns:minmax(0,1fr)}}
-.fmts{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}.fmts span{color:#fff;font-weight:700;font-size:14px;padding:8px 16px;border-radius:999px}
-.niv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.niv .card{padding:26px}.niv .tag{display:inline-block;font-weight:700;font-size:13px;padding:5px 12px;border-radius:999px;border:1.5px solid currentColor;margin-bottom:14px}
-@media(max-width:860px){.niv{grid-template-columns:minmax(0,1fr)}}
-.cta2{background:var(--cob);color:#fff;padding:72px 0}.cta2 h2{color:#fff}.cta2 p{color:rgba(255,255,255,.85)}.cta2 .wrap{display:grid;grid-template-columns:minmax(0,1.2fr) auto;gap:32px;align-items:center}
-@media(max-width:860px){.cta2 .wrap{grid-template-columns:minmax(0,1fr)}}
+*{box-sizing:border-box}body{margin:0;background:#faf9f5;color:#142747;font:17px/1.5 system-ui,sans-serif;--b:#204edb}main,nav,footer{width:min(1150px,91%);margin:auto}nav,footer,.row,.logo{display:flex;align-items:center;gap:24px;flex-wrap:wrap}nav,footer{padding:24px 0;font-size:15px}nav{border-bottom:1px solid #dedfe4}.logo{gap:9px;font-size:23px;margin-right:auto;font-weight:800;letter-spacing:-1px}a{color:inherit;text-decoration:none;font-weight:600}a:hover,summary:hover{text-decoration:underline}button,.btn{font:inherit;font-weight:650;cursor:pointer;color:white;background:var(--b);border:0;border-radius:12px;padding:14px 20px;display:inline-block}button:hover,.btn:hover{background:#183ba6}.split,.steps{display:grid;grid-template-columns:1fr 1fr;gap:5%;align-items:center;padding:65px 0}.steps{grid-template-columns:repeat(3,1fr);align-items:start;border-top:1px solid #dedfe4;padding:36px 0;gap:30px}
+h1,h2,h3,p{margin:0 0 18px}h1{font-size:clamp(38px,5.25vw,69px);line-height:1.04;letter-spacing:-.055em}h2{font-size:clamp(26px,3vw,40px);line-height:1.1;letter-spacing:-.04em}h3{font-size:21px;margin-bottom:8px}p{color:#435370}.lead{font-size:21px;max-width:42ch;margin:22px 0 30px}.tag,small{font-size:13px;font-weight:750}.tag{letter-spacing:1.6px;text-transform:uppercase}.tag,em,.link,.steps b,summary{color:var(--b);font-style:normal}.photo{position:relative;margin:0 0 24px}.photo img{width:100%;aspect-ratio:1.23;object-fit:cover;display:block;border-radius:26px}.card,details,figcaption{background:white;border:1px solid #e1e4eb;border-radius:20px;padding:28px}figcaption{position:absolute;bottom:-24px;left:6%;right:6%;box-shadow:0 12px 30px #15243b12;padding:18px 24px;font-size:20px;font-weight:700}figcaption .tag{font-size:11px;display:block;margin-bottom:4px}figcaption .tag:before{content:"";display:inline-block;width:10px;height:10px;background:coral;border-radius:50%;margin-right:9px}.steps b{display:block;margin-bottom:10px;font-size:22px}details{margin:16px 0}summary{cursor:pointer;font-weight:680}summary+p{margin-top:16px}.page{padding:44px 0}.page .split{padding:22px 0;align-items:stretch;gap:18px}.blue{background:var(--b);color:white}.blue p{color:white}blockquote{margin:0 0 28px;font-size:clamp(23px,2.1vw,32px);line-height:1.23;font-weight:600}label{cursor:pointer;display:block;margin:10px 0}input,select{font:inherit;max-width:100%;padding:10px;border:1px solid #aeb8c9;border-radius:9px}input[type=checkbox]{width:19px;height:19px;vertical-align:middle}svg{max-width:100%}footer{justify-content:space-between;color:#546176}footer a{color:var(--b)}.page h1{font-size:clamp(37px,5vw,58px)}.plain{background:none;color:var(--b);padding:10px 0}.plain:hover{background:none;text-decoration:underline}.compact{max-width:700px;margin:auto}.line{padding:10px 0;border-bottom:1px solid #eee;font-size:15px}.line b{display:block}form{margin:25px 0}form input,select{width:100%;margin-bottom:18px}
+@media(max-width:850px){.split,.steps{grid-template-columns:1fr;gap:26px;padding:32px 0}.extra{display:none}nav,.row{gap:14px}nav{padding:16px 0}.logo{font-size:20px}nav .btn{padding:10px 13px}.invite{order:3;width:100%}.lead{font-size:18px}.card,details{padding:19px}figcaption{font-size:16px;padding:14px}.page{padding:28px 0}.steps p{margin:0}.tag{font-size:11px}.photo img{aspect-ratio:1.4}}
+@media print{nav,footer,#ateliers,button,.link,.row{display:none}body{background:white;font-size:13px}.blue,.blue p{background:white;color:#142747}details,.card{break-inside:avoid}.page{padding:0}}
 </style>
-<section class="hero2">
-  <div class="wrap">
-    <div>
-      <p class="eyebrow">Radar de compatibilité · Ateliers pour managers</p>
-      <h1>Vous pensez que votre équipe vit la même chose <span>que vous ?</span></h1>
-      <p class="lead">En 10 minutes, le manager et son équipe répondent aux mêmes questions sur leur façon de travailler. Le radar montre où vos visions s'écartent, et pour chaque écart, vous recevez un atelier clé en main à animer vous-même.</p>
-      <div class="hero-ctas">
-        <a class="btn btn-primary" href="test.html">Essayer sur une équipe, c'est offert →</a>
-        <a class="btn btn-ghost" href="test.html#exemple-partage">Voir un rapport fictif</a>
-      </div>
-      <div class="proof"><span>10 minutes par personne</span><span>Résultats groupés dès 3 répondants</span><span>Sans consultant</span></div>
-    </div>
-    <div class="vis" aria-hidden="true">
-      <svg viewBox="-50 0 500 330" id="heroRadar"></svg>
-      <div class="lg"><span><i style="background:var(--cor)"></i>Le manager</span><span><i style="background:#fff"></i>Son équipe</span></div>
-    </div>
-  </div>
+<nav><a class="logo" href="#accueil"><svg width="37" height="42" viewBox="0 0 40 42" aria-hidden="true"><rect x="14" y="2" width="16" height="10" rx="5" fill="#ff845e" transform="rotate(12 22 7)"/><rect x="5" y="14" width="27" height="11" rx="6" fill="#204edb" transform="rotate(-6 18 20)"/><rect x="1" y="28" width="38" height="12" rx="6" fill="#142747"/></svg>Cairn Affinités</a><a class="extra" href="#etapes">Comment ça marche</a><a class="extra" href="#exemple">Exemple</a><a class="invite" href="#invitation">J’ai une invitation ↗</a><a class="btn" href="index.html#cabinet">Espace RH</a></nav>
+<main>
+<section id="accueil">
+<div class="split"><div><p class="tag">Radar de compatibilité candidat–équipe</p><h1>Ce poste lui plaît.<br><em>Et le quotidien ?</em></h1><p class="lead">Comparez les attentes du candidat avec ce que vit sa future équipe. Repérez les sujets à aborder en entretien.</p><div class="row"><a class="btn" href="index.html#cabinet">Préparer un recrutement →</a><a class="link" href="#exemple">Voir un exemple</a></div></div>
+<figure class="photo"><img alt="Deux personnes en entretien dans un atelier" src="entretien.webp"><figcaption><a href="#exemple"><span class="tag">À discuter en entretien</span>Les horaires de clôture ↗</a></figcaption></figure></div>
+<div class="steps" id="etapes"><div><b>01</b><h3>L’équipe décrit son quotidien</h3><p>Une personne de la direction et au moins trois membres de la future équipe répondent séparément à 32 questions.</p></div><div><b>02</b><h3>Le candidat précise ses attentes</h3><p>Il indique ses préférences dans 28 situations, puis l’importance de chacun des sept thèmes.</p></div><div><b>03</b><h3>Vous préparez l’entretien</h3><p>Importez les codes reçus. Le radar vous aide à choisir une situation concrète à décrire et une question à poser.</p></div></div>
 </section>
-
-<section id="comment" class="alt">
-  <div class="wrap">
-    <div class="sec-head"><p class="eyebrow">Comment ça marche</p><h2>Un constat, des ateliers, une mesure.</h2></div>
-    <div class="steps3">
-      <div class="card"><b style="color:var(--cor)">1</b><h3>Le radar</h3><p>Le manager et son équipe répondent séparément à une trentaine de questions sur 7 thèmes : décision, hiérarchie, organisation, franc-parler, équipe, changement, disponibilité.</p></div>
-      <div class="card"><b style="color:#9E4AC8">2</b><h3>Le rapport</h3><p>Comparez les moyennes et repérez les thèmes sur lesquels les avis divergent. Le climat de travail est examiné en priorité.</p></div>
-      <div class="card"><b style="color:var(--cob)">3</b><h3>Les ateliers</h3><p>Choisissez une fiche de 25 minutes, testez une règle et faites le point après deux semaines. À 90 jours, ouvrez une campagne distincte.</p></div>
-    </div>
-  </div>
-</section>
-
-<section id="ateliers">
-  <div class="wrap">
-    <div class="sec-head"><p class="eyebrow">Les ateliers</p><h2>Neuf thèmes pour agir en équipe.</h2><p>Chaque thème propose une fiche à imprimer et une règle à essayer pendant deux semaines.</p></div>
-    <p><a href="test.html#exemple-partage">Voir un exemple de rapport et ses fiches</a></p><div class="ths"><div class="card th"><span class="thn" style="color:#FF6A4D">01</span><h3>Qui décide ?</h3><p class="tha">Décision</p><p>Cartes, dessin, jetons, 48 heures aux commandes</p></div><div class="card th"><span class="thn" style="color:#E05680">02</span><h3>Tout est urgent ?</h3><p class="tha">Organisation</p><p>Tri des urgences, semaine idéale, créneaux protégés</p></div><div class="card th"><span class="thn" style="color:#C2459E">03</span><h3>On se dit les choses ?</h3><p class="tha">Franc-parler</p><p>Point sans coupable, boîte à désaccords, baromètre</p></div><div class="card th"><span class="thn" style="color:#9E4AC8">04</span><h3>On peut venir vous voir ?</h3><p class="tha">Hiérarchie</p><p>Carte des accès, porte ouverte, immersion</p></div><div class="card th"><span class="thn" style="color:#5450EE">05</span><h3>Qui aide qui ?</h3><p class="tha">Équipe</p><p>Toile de l'équipe, défi de la tour, binômes</p></div><div class="card th"><span class="thn" style="color:#2B4BFF">06</span><h3>On essaie ?</h3><p class="tha">Changement</p><p>Le pari, la courbe du changement, l'essai de 2 semaines</p></div>
-<div class="card th"><span class="thn" style="color:#FF6A4D">07</span><h3>Joignable quand ?</h3><p class="tha">Disponibilité</p><p>Le relevé des soirs, la charte de disponibilité, le défi des 30 jours</p></div>
-<div class="card th"><span class="thn" style="color:#C2459E">08</span><h3>Pour tout le monde ?</h3><p class="tha">Socle · Respect et équité</p><p>Billets anonymes, règle écrite et règle vécue, l'engagement du manager</p></div>
-<div class="card th"><span class="thn" style="color:#2B4BFF">09</span><h3>On peut se tromper ?</h3><p class="tha">Socle · Erreur et entraide</p><p>Ma plus belle erreur, le filet de sécurité, le carnet des presque-erreurs</p></div></div>
-    <div class="fmts"><span style="background:#FF6A4D">Cartes</span><span style="background:#C2459E">Dessin</span><span style="background:#7A4BD8">Jetons</span><span style="background:#2B4BFF">Terrain</span><span style="background:#0E1A2B">Rituel</span><span style="background:#E05680">Post-it</span><span style="background:#5450EE">Défi</span></div>
-  </div>
-</section>
-
-<section id="niveaux" class="alt">
-  <div class="wrap">
-    <div class="sec-head"><p class="eyebrow">Jusqu'où on vous accompagne</p><h2>Seul, outillé ou accompagné.</h2></div>
-    <div class="niv">
-      <div class="card"><span class="tag" style="color:var(--cor)">Pour commencer</span><h3>Le radar sur une équipe</h3><p>Le questionnaire, le rapport complet et un premier atelier. Offert, pour voir ce que ça donne chez vous.</p></div>
-      <div class="card"><span class="tag" style="color:#9E4AC8">Pour aller au bout</span><h3>Les parcours complets</h3><p>Tous les ateliers et leurs supports à imprimer, un nouveau radar tous les 3 mois et le suivi des écarts dans le temps.</p></div>
-      <div class="card"><span class="tag" style="color:var(--cob)">Quand il faut plus</span><h3>Un partenaire de confiance</h3><p>Si un atelier ne suffit plus, nous vous mettons en relation avec un consultant RH ou un coach que nous connaissons.</p></div>
-    </div>
-  </div>
-</section>
-
-<section id="engagements">
-  <div class="wrap">
-    <div class="sec-head"><p class="eyebrow">Nos engagements</p><h2>Ce sur quoi vous pouvez compter</h2></div>
-    <ul class="values">
-      <li class="card"><h3>Pas un test de personnalité</h3><p>Le radar décrit comment l'équipe vit son travail. Aucune question sur la vie personnelle ou les convictions.</p></li>
-      <li class="card"><h3>Des résultats groupés</h3><p>Les réponses de l'équipe ne sont jamais montrées une par une : le rapport regroupe les réponses, à partir de 3 répondants.</p></li>
-      <li class="card"><h3>Du concret, pas du jargon</h3><p>Chaque fiche va à l’essentiel : ce qu'on fait, combien de temps, avec quoi, et ce qu'on en retire.</p></li>
-      <li class="card"><h3>Une mesure honnête</h3><p>L'outil est en cours de validation. Nous le disons, et nous le mesurons à nouveau 90 jours plus tard.</p></li>
-    </ul>
-  </div>
-</section>
-
-<section class="cta2">
-  <div class="wrap">
-    <div><h2>Essayez sur une équipe. C'est offert.</h2><p class="lead">10 minutes par personne, le rapport et un premier atelier. Vous décidez ensuite.</p></div>
-    <div class="hero-ctas"><a class="btn btn-light" href="test.html">Créer mon radar →</a><a class="btn btn-line-light" href="contact.html?objet=radar">Nous écrire</a></div>
-  </div>
-</section>
-<script>
-{const s=document.getElementById("heroRadar");if(s){const cx=200,cy=168,R=118,n=7,M=[3.9,3.6,2.1,4.0,3.8,3.4,2.4],E=[2.2,3.3,4.1,2.3,3.6,3.1,3.0],L=["Décision","Hiérarchie","Organisation","Franc-parler","Équipe","Changement","Disponibilité"];
-const p=(i,v)=>{const a=-Math.PI/2+i*2*Math.PI/n,r=R*(v-1)/4;return[cx+r*Math.cos(a),cy+r*Math.sin(a)]};let h="";
-for(let k=1;k<=5;k++)h+=`<polygon points="${L.map((_,i)=>p(i,k).join(",")).join(" ")}" fill="none" stroke="rgba(255,255,255,.22)"/>`;
-L.forEach((l,i)=>{const[x,y]=p(i,5.85);h+=`<text x="${x}" y="${y+4}" text-anchor="${Math.abs(x-cx)<8?"middle":x<cx?"end":"start"}" font-size="12" font-weight="600" fill="#fff" font-family="Inter,system-ui">${l}</text>`});
-[[M,"#FF6A4D"],[E,"#FFFFFF"]].forEach(([v,c])=>{h+=`<polygon points="${v.map((x,i)=>p(i,x).join(",")).join(" ")}" fill="${c}" fill-opacity=".22" stroke="${c}" stroke-width="3"/>`});s.innerHTML=h}}
-</script>
-</main>
-
-<footer>
-  <div class="wrap">
-    <span>© Cairn Affinités · Radar de compatibilité et ateliers pour managers · <a href="mailto:cairn.affinites@gmail.com">cairn.affinites@gmail.com</a></span>
-    <nav aria-label="Pied de page">
-      <a href="accueil.html">Accueil</a>
-      <a href="accueil.html#ateliers">Ateliers</a>
-      <a href="radar.html">Radar de compatibilité</a>
-      <a href="skills.html">Skills offerts</a>
-      <a href="candidats.html">Candidats</a>
-      <a href="questions.html">Questions</a>
-      <a href="contact.html">Contact</a>
-    </nav>
-  </div>
-</footer>
-<script src="site.js"></script>
-
-</body>
-</html>
+<section class="page" hidden id="exemple"><p class="tag">Exemple fictif · Comptable · Équipe finance</p><h1>Entretien avec Camille</h1><p>Atelier Lison · 1 réponse de la direction · 6 membres de l’équipe · 1 candidature</p>
+<div class="split"><div class="card"><p class="tag">À aborder en premier</p><h2>Les horaires de clôture</h2><p>Camille souhaite des horaires prévisibles. L’équipe décrit des fins de journée plus variables. Ce sujet compte beaucoup pour Camille (5/5).</p><h3>Un exemple à partager</h3>« Lors des deux dernières clôtures, nous avons terminé à 19 h 30. La première fois, nous l’avons su une semaine avant. La seconde, le matin même. »<p style="margin:12px 0 0;font-size:14px">Exemple fictif fourni par la responsable finance.</p></div>
+<div class="card blue"><p class="tag">Question à poser</p><blockquote>« De quel préavis auriez-vous besoin pour une soirée de clôture ? »</blockquote><p>À préciser ensemble</p><label><input type="checkbox"> Fréquence des soirées tardives</label><label><input type="checkbox"> Délai de prévenance possible</label><label><input type="checkbox"> Modalités de récupération</label></div></div>
+<div class="card"><h3>Un point commun à confirmer</h3>Camille et l’équipe apprécient les échanges directs. Demandez à chacun comment il signalerait une erreur dans un dossier juste avant sa remise.</div>
+<details id="rad"><summary>Voir le radar et les 7 thèmes</summary><p>Chaque axe va de 1 à 5 entre deux façons de travailler. Une valeur élevée ne signifie pas une meilleure adéquation. Les données sont simulées.</p><div class="split"><div><div id="graph"></div><center><b style="color:#204edb">━ Camille</b>　<b style="color:#ad491d">┄ Équipe</b></center></div><div id="values"></div></div></details>
+<p>Ces réponses servent à préparer l’échange. Elles ne mesurent ni les compétences ni les chances de réussite dans le poste.</p><div class="row"><a class="btn" href="index.html#cabinet">Préparer un recrutement →</a><button class="plain" onclick="window.print()">Imprimer la fiche</button></div></section>
+<section class="page compact" hidden id="invitation"><h1>Votre invitation</h1><p>Si vous avez reçu un lien, ouvrez-le directement. Si vous avez uniquement un code de mission, indiquez votre rôle ci-dessous.</p><form class="card" id="join"><label for="role">Je réponds en tant que</label><select id="role"><option value="c">Candidat ou candidate</option><option value="e">Membre de l’équipe</option><option value="d">Membre de la direction</option></select><label for="code">Code de mission</label><input id="code" required maxlength="40" pattern="[a-zA-Z0-9\-]+" placeholder="comptable-finance"><button>Ouvrir mon questionnaire →</button></form></section>
+<!--demo-->
+<details id="ateliers"><summary>En option · Approfondir le fonctionnement de l’équipe</summary><p>Après le recrutement, lancez une démarche distincte pour comparer le point de vue du manager et celui de l’équipe, puis choisir un atelier. Les réponses du candidat restent en dehors de ce diagnostic.</p><div class="row"><a class="link" href="test.html#exemple-direction">Voir le rapport dirigeant ↗</a><a class="link" href="test.html">Explorer le diagnostic d’équipe ↗</a></div></details>
+<footer><a href="#accueil">Cairn Affinités</a><span>Version pilote · Dossiers RH conservés dans le navigateur · Retour manuel des codes</span></footer>
+</main><script>
+const el=id=>document.getElementById(id);
+function route(){let id=location.hash.slice(1),page=['invitation','exemple','preparer','suite'].includes(id)&&el(id)?id:'accueil';
+document.querySelectorAll('main>section').forEach(n=>n.hidden=n.id!==page);
+el('ateliers').hidden=page==='invitation';el('ateliers').open=id==='ateliers';
+if(id==='etapes'||id==='ateliers')el(id).scrollIntoView();else window.scrollTo(0,0)}
+window.addEventListener('hashchange',route);route();
+el('join').onsubmit=e=>{e.preventDefault();location.href='index.html#'+el('role').value+'-'+el('code').value.toLowerCase()};
+const themes=['Décision','Hiérarchie','Organisation','Franc-parler','Coopération','Changement','Disponibilité'],ends=['Centralisée → déléguée','Formelle → proche','Planifiée → réactive','Avec tact → sans détour','Chacun son périmètre → tout à plusieurs','Consolider → expérimenter','Horaires cadrés → élastiques'],c=[4,3,2.5,4,3,3.5,2],t=[3.5,3,3,4,3.5,3,4];
+function xy(i,r){let a=2*Math.PI*i/7;return [240+r*Math.sin(a),179-r*Math.cos(a)]}
+const points=v=>v.map((n,i)=>xy(i,n*26).join(',')).join(' ');
+el('graph').innerHTML='<svg viewBox="0 0 480 350" role="img" aria-label="Comparaison des préférences de Camille et du vécu de l’équipe, chiffres dans la liste">'+[1,2,3,4,5].map(n=>'<polygon fill="none" stroke="#ccd4e4" points="'+points(t.map(()=>n))+'"/>').join('')+themes.map((s,i)=>{let [x,y]=xy(i,148);return '<text font-size="14" x="'+x+'" y="'+(y+5)+'" text-anchor="'+(i===0?'middle':i<4?'start':'end')+'">'+s+'</text>'}).join('')+[c,t].map((v,i)=>'<polygon stroke-width="3" stroke-dasharray="'+(i?'7 4':'none')+'" fill-opacity=".08" fill="'+(i?'#ad491d':'#204edb')+'" stroke="'+(i?'#ad491d':'#204edb')+'" points="'+points(v)+'"/>').join('')+'</svg>';
+el('values').innerHTML=themes.map((s,i)=>'<div class="line"><b>'+s+' · Camille '+String(c[i]).replace('.',',')+' / Équipe '+String(t[i]).replace('.',',')+'</b>'+ends[i]+'</div>').join('');
+</script></html>

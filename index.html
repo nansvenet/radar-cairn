@@ -489,7 +489,7 @@ body.cabinet .lang-wrap { display: none; }
 <script src="moteur.js"></script>
 <script src="config.js"></script>
 <script src="i18n.js"></script>
-</head>
+<style>body.cabinet{background:#faf9f5}body.cabinet summary{cursor:pointer;color:#204edb;font-weight:700;padding:10px 0}body.cabinet .panel{border-radius:18px}body.cabinet button[type=submit]{background:#204edb;color:white}body.cabinet .pill.crit{background:#eef1ff;color:#203f99}.topnav a{color:#204edb}</style></head>
 <body>
 <div class="topbar"><div class="topbar-in">
   <a class="brand-link" href="./" style="text-decoration:none;color:inherit"><header class="brand">
@@ -503,9 +503,9 @@ body.cabinet .lang-wrap { display: none; }
       <div class="brand-sub">Radar de compatibilité</div>
     </div>
   </header></a>
-  <nav class="topnav" aria-label="Navigation principale"><button type="button" data-navtop="approche">Notre approche</button><button type="button" data-navtop="rapport">Exemple de rapport</button></nav>
+  <nav class="topnav"><a href="accueil.html#exemple">Exemple d’entretien</a></nav>
   <span class="chip topchip">Confidentiel</span>
-  <a class="btn topcta" id="top-cta" href="#">Nous contacter</a>
+
   <label class="lang-wrap"><span class="nt sr">Langue</span><select id="lang" class="lang" aria-label="Langue / Language">
     <option value="fr">FR</option><option value="en">EN</option><option value="es">ES</option><option value="de">DE</option><option value="it">IT</option></select></label>
 </div></div>
@@ -515,7 +515,7 @@ body.cabinet .lang-wrap { display: none; }
       <ellipse cx="17" cy="31" rx="15" ry="6" fill="var(--ink)"/>
       <ellipse cx="17" cy="19.5" rx="11" ry="5" fill="var(--muted)"/>
       <ellipse cx="17" cy="9.5" rx="7" ry="4" fill="var(--sky)"/>
-    </svg><nav><a href="./">Accueil</a><a href="#approche">Notre approche</a><a href="#rapport">Exemple de rapport</a><a href="#libre">Test candidat</a></nav><span>© Cairn Affinités · Le radar de compatibilité · <a href="mailto:cairn.affinites@gmail.com">cairn.affinites@gmail.com</a></span></footer>
+    </svg><nav><a href="./">Accueil</a><a href="accueil.html#exemple">Exemple d’entretien</a></nav><span>© Cairn Affinités · Le radar de compatibilité · <a href="mailto:cairn.affinites@gmail.com">cairn.affinites@gmail.com</a></span></footer>
 </div>
 
 <script>
@@ -698,8 +698,8 @@ body.cabinet .lang-wrap { display: none; }
   }
   /* Candidat : l'écart compte d'autant plus que le thème est important pour lui. */
   function statutC(gap, imp) {
-    if (gap < 0.75) return ["ok", "Compatible"];
-    if (gap >= 1.5 && imp >= 3) return ["crit", "Friction probable"];
+    if (gap < 0.75) return ["ok", "Réponses proches"];
+    if (gap >= 1.5 && imp >= 3) return ["crit", "À approfondir"];
     return ["warn", "À discuter"];
   }
   function penche(v, g, d) {
@@ -983,22 +983,22 @@ body.cabinet .lang-wrap { display: none; }
       S.courant = null;
     }
     if (S.vivier) return vueVivier();
-    var h = '<div class="stack"><h1>Vos missions</h1>' +
-      '<p class="lead">Une mission par entreprise cliente. La direction et l\'équipe décrivent le fonctionnement réel de l\'entreprise ; le radar montre où leurs descriptions divergent, puis une seconde vague cherche pourquoi.</p></div>';
+    var h = '<div class="stack"><h1>Mes recrutements</h1>' +
+      '<p class="lead">Créez un dossier par poste et par équipe. Envoyez les liens puis importez les codes reçus pour préparer vos entretiens.</p><p class="small">Les dossiers et les réponses restent dans ce navigateur. Utilisez un appareil à accès restreint et protégez vos sauvegardes.</p></div>';
     h += '<form id="f-nouvelle" class="panel stack" autocomplete="off">' +
-      '<label class="label" for="in-nom">Nouvelle mission</label>' +
-      '<div class="row"><div class="grow"><input type="text" id="in-nom" maxlength="60" placeholder="Nom de l\'entreprise"></div>' +
+      '<label class="label" for="in-nom">Poste et équipe</label>' +
+      '<div class="row"><div class="grow"><input type="text" id="in-nom" maxlength="60" placeholder="Comptable · Finance"></div>' +
       '<button type="submit" id="btn-creer">Créer</button></div>' + blocMsg() + '</form>';
-    h += '<section class="panel stack"><h2>Sauvegarde</h2><p class="small">Vos missions sont enregistrées sur cet appareil, dans ce navigateur uniquement. Téléchargez une sauvegarde régulièrement, et restaurez-la pour retrouver vos missions sur un autre appareil.</p>' +
+    h += '<details class="panel"><summary>Sauvegarder ou restaurer</summary><p class="small">Vos missions sont enregistrées sur cet appareil, dans ce navigateur uniquement. Téléchargez une sauvegarde régulièrement, et restaurez-la pour retrouver vos missions sur un autre appareil.</p>' +
       '<div class="row"><button type="button" class="ghost grow" id="btn-sauver">Télécharger une sauvegarde</button>' +
       '<label class="btn ghost grow" for="in-restaurer">Restaurer une sauvegarde</label>' +
-      '<input type="file" id="in-restaurer" accept="application/json,.json" hidden></div></section>';
+      '<input type="file" id="in-restaurer" accept="application/json,.json" hidden></div></details>';
     if (S.charge === "attente") {
       h += '<p class="small" id="etat-charge">Chargement de vos missions…</p>';
     } else if (S.charge === "lent" && !S.missions.length) {
       h += '<p class="small" id="etat-charge">Les missions ne répondent pas encore. La liste apparaîtra dès que la connexion revient.</p>';
     } else if (!S.missions.length) {
-      h += '<p class="small">Aucune mission pour l\'instant. Créez la première avec le nom d\'une entreprise.</p>';
+      h += '<p class="small">Prévoyez une réponse de la direction et au moins trois membres de la future équipe.</p>';
     } else {
       h += '<ul class="mission-list">';
       S.missions.forEach(function (m) {
@@ -1016,17 +1016,17 @@ body.cabinet .lang-wrap { display: none; }
   }
 
   function vueMission(m, an) {
-    var h = '<div class="stack"><a href="#cabinet" data-retour="1" class="small">← Toutes les missions</a>' +
+    var h = '<div class="stack"><a href="#cabinet" data-retour="1" class="small">← Mes recrutements</a>' +
       '<h1>' + esc(m.nom) + (m.exemple ? ' <span class="tag">Exemple</span>' : "") + '</h1>' +
       '<p class="lead num">' + pl(an.nd, "réponse") + ' direction · ' + pl(an.ne, "réponse") + ' équipe · ' + pl(an.cands.length, "candidat") + '</p></div>';
 
-    if (an.pret) { h += vueAnalyse(an); h += vueSocle(an); h += vueV2(m, an); }
-    else {
+    if (!an.pret) {
+
       var manque = [];
       if (an.nd < 1) manque.push("1 réponse de la direction");
       if (an.ne < MIN_TEAM) manque.push(pl(MIN_TEAM - an.ne, "réponse") + " de l'équipe");
       h += '<div class="panel stack"><h2>Radar en attente</h2><p>Il manque encore ' + manque.join(" et ") +
-        '.</p><p class="small">Le radar s\'affiche à partir de ' + MIN_TEAM + ' réponses côté équipe, pour que personne ne soit identifiable dans les moyennes.</p></div>';
+        '.</p><p class="small">Le radar s\'affiche à partir de ' + MIN_TEAM + ' réponses côté équipe.</p></div>';
     }
 
     h += '<section class="stack"><h2>Candidats</h2>';
@@ -1037,8 +1037,8 @@ body.cabinet .lang-wrap { display: none; }
       an.cands.forEach(function (c) {
         var txt = "En attente du radar";
         if (an.pret) {
-          var nf = analyserCandidat(an, c).axes.filter(function (a) { return a.st[0] === "crit"; }).length;
-          txt = nf ? pl(nf, "friction") : "Aucune friction";
+
+          txt = "Préparer l’entretien →";
         }
         h += '<li><button type="button" class="mission-item" data-cand="' + esc(c.i) + '">' +
           '<span class="name">' + esc(c.n) + '</span><span class="counts num">' + txt + '</span></button></li>';
@@ -1046,20 +1046,22 @@ body.cabinet .lang-wrap { display: none; }
       h += '</ul>';
     }
     h += '</section>';
-    h += blocVivierMission(m, an);
+
 
     h += '<section class="panel stack"><h2>Envoyer le questionnaire</h2>' +
       '<label class="small row" for="lien-lang" style="gap:8px">Langue des questionnaires <select id="lien-lang" class="lang">' +
       [["fr", "Français"], ["en", "English"], ["es", "Español"], ["de", "Deutsch"], ["it", "Italiano"]].map(function (o) {
         return '<option value="' + o[0] + '"' + ((S.lienLang || "fr") === o[0] ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select></label>' +
-      '<p class="small">Vague 1 : ' + N_DE + ' questions pour la direction et l\'équipe, ' + N_C + ' pour un candidat. Copiez le lien voulu et envoyez-le par e-mail ou SMS : il s\'ouvre directement sur le bon questionnaire.</p>' +
+      '<p class="small">' + N_DE + ' questions pour la direction et l\'équipe, ' + N_C + ' pour un candidat. Copiez le lien voulu et envoyez-le par e-mail ou SMS : il s\'ouvre directement sur le bon questionnaire.</p>' +
       blocLien("Direction", "d-" + m.id) + blocLien("Équipe", "e-" + m.id) + blocLien("Candidat", "c-" + m.id) +
       '<p class="small">Code de mission : <strong>' + esc(m.id) + '</strong></p></section>';
 
     h += '<form id="f-import" class="panel stack"><h2>Ajouter une réponse</h2>' +
-      '<label class="small" for="in-code">Collez ici le code que le répondant vous a envoyé (il commence par CAIRN-). Vague 1, vague 2 et candidats : même champ.</label>' +
+      '<label class="small" for="in-code">Collez ici le code que le répondant vous a envoyé (il commence par CAIRN-). </label>' +
       '<textarea id="in-code" class="code" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>' +
       '<div class="row"><button type="submit" id="btn-import">Ajouter</button></div>' + blocMsg() + '</form>';
+    if (an.pret) h += '<details class="panel"><summary>En option · Comparer direction et équipe</summary>' + vueAnalyse(an) + vueSocle(an) + vueV2(m, an) + '<a href="test.html#exemple-direction">Découvrir le rapport dirigeant sur un exemple fictif</a></details>';
+    if (lireVivier().length) h += '<details class="panel"><summary>Explorer le vivier</summary>'+blocVivierMission(m, an)+'</details>';
 
     h += '<div class="row">' + (S.confirmeSuppr
       ? '<span class="small">Supprimer cette mission et ses réponses ?</span><button type="button" class="danger" data-suppr="oui">Oui, supprimer</button><button type="button" class="ghost" data-suppr="non">Annuler</button>'
@@ -1184,18 +1186,21 @@ body.cabinet .lang-wrap { display: none; }
         var o = { crit: 0, warn: 1, ok: 2 };
         return (o[a.st[0]] - o[b.st[0]]) || (b.gap - a.gap);
       });
-      var fr2 = tri.filter(function (a) { return a.st[0] === "crit"; });
-      var disc = tri.filter(function (a) { return a.st[0] === "warn"; });
-      var synth;
-      if (fr2.length) synth = fr2.length + " friction" + (fr2.length > 1 ? "s probables" : " probable") + " sur " + AXES.length + " thèmes : " +
-        fr2.map(function (a) { return a.nom; }).join(", ") + ".";
-      else if (disc.length) synth = "Aucune friction probable. " + pl(disc.length, "thème") + " à discuter : " +
-        disc.map(function (a) { return a.nom; }).join(", ") + ".";
-      else synth = "Ce que recherche le candidat correspond à ce que vit l'équipe sur les " + AXES.length + " thèmes.";
-      h += '<section class="panel stack"><p class="label">Lecture</p><h2>' + esc(synth) + '</h2>' +
+      var questions = ["Quelle décision aimeriez-vous prendre seul et dans quel cas demanderiez-vous un avis ?", "À quels moments souhaitez-vous faire le point avec votre responsable ?", "Si une urgence bouscule le planning, comment souhaitez-vous revoir les priorités ?", "Comment préférez-vous recevoir un retour sur une erreur ?", "Sur quel type de dossier aimez-vous travailler à plusieurs ?", "Comment aimeriez-vous tester une nouvelle méthode de travail ?", "Quand les horaires changent, quel délai de prévenance vous faut-il ?"];
+      var sujets=tri.filter(function(a){return a.st[0]!=="ok";}).slice(0,3);
+      if(!sujets.length) sujets=[tri.slice().sort(function(a,b){return b.imp-a.imp;})[0]];
+      h += '<section class="panel stack"><p class="label">Préparer l’entretien</p><h2>'+esc(sujets[0].nom)+'</h2>';
+      sujets.forEach(function(a,i){
+        if(i) h+='<h3>'+esc(a.nom)+'</h3>';
+        h+='<p>Sur une échelle de 1 (« '+esc(a.g)+' ») à 5 (« '+esc(a.d)+' »), la préférence du candidat est de '+fr(a.cm)+' et la moyenne de l’équipe de '+fr(a.em)+'. Importance déclarée de '+a.imp+'/5.</p><p><strong>« '+questions[res.axes.indexOf(a)]+' »</strong></p>';
+      });
+      var commun=tri.find(function(a){return a.st[0]==="ok"&&sujets.indexOf(a)<0;});
+      if(commun) h+='<p>Point commun à confirmer en donnant un exemple concret sur le thème « '+esc(commun.nom)+' ».</p>';
+      h+='<p class="small">Décrivez une situation récente et demandez ce qui conviendrait à chacun. Ce radar ne mesure ni les compétences ni les chances de réussite.</p></section><details class="panel"><summary>Voir le radar et les 7 thèmes</summary><section class="stack">' +
+
         '<div class="legend"><span><i class="sw c"></i>Candidat (préférence)</span><span><i class="sw e"></i>Équipe (vécu)</span><span><i class="sw d"></i>Direction (discours)</span></div>' +
         radarSvg(an.axes, res.axes.map(function (a) { return a.cm; })) +
-        '<p class="small">Le candidat est comparé d\'abord à ce que vit l\'équipe : c\'est l\'environnement qu\'il trouvera en arrivant. Un écart ne devient une friction probable que sur un thème qu\'il juge important.</p></section>';
+        '<p class="small">Les questions prioritaires portent sur les écarts de 1,5 point ou plus avec une importance d’au moins 3/5, puis sur ceux d’au moins 0,75 point. Si les réponses sont proches, vérifiez un thème important.</p></section>';
 
       h += '<section class="panel"><div class="stack" style="margin-bottom:14px"><h2>Thème par thème</h2></div>';
       tri.forEach(function (a) {
@@ -1205,7 +1210,7 @@ body.cabinet .lang-wrap { display: none; }
           piste(a, [["d", "Direction", a.dm], ["e", "Équipe", a.em], ["c", "Candidat", a.cm]]) +
           '<p class="small num">Importance pour lui : ' + a.imp + '/5' +
           (a.gap >= 0.75 ? '. Il recherche un fonctionnement plus proche de « ' + esc(sens) + ' » que ce que vit l\'équipe.' : '.') + '</p>' +
-          (a.discours ? '<p class="small">Attention : le candidat correspond à ce que décrit la direction, pas à ce que vit l\'équipe. C\'est le cas typique d\'une déception après l\'embauche.</p>' : "") +
+          (a.discours ? '<p class="small">La direction et l’équipe décrivent des pratiques différentes. Vérifiez le quotidien du poste avec le manager.</p>' : "") +
           '</div>';
       });
       h += '</section>';
@@ -1214,7 +1219,7 @@ body.cabinet .lang-wrap { display: none; }
         .sort(function (a, b) { return b.gap - a.gap; }).slice(0, 3);
       if (dire.length) {
         h += '<section class="panel"><div class="stack" style="margin-bottom:14px"><h2>À dire au candidat</h2>' +
-          '<p class="small">Les points où ce qu\'il recherche s\'éloigne le plus du quotidien de l\'équipe, sur des thèmes qui comptent pour lui. À présenter franchement en entretien : une description réaliste du poste réduit les départs précoces.</p></div>';
+          '<p class="small">Illustrez ces situations avec des exemples récents du quotidien de l’équipe.</p></div>';
         dire.forEach(function (i) {
           h += '<div class="dig"><p><q>' + esc(avecPoints(i.stem)) + '</q></p>' +
             '<p class="small">Le candidat recherche ' + esc(penche(i.cm, i.g, i.d)) + ' <span class="num">(' + i.cm + ')</span>, ' +
@@ -1222,6 +1227,7 @@ body.cabinet .lang-wrap { display: none; }
         });
         h += '</section>';
       }
+      h += '</details>';
     }
     h += blocMsg() + '<div class="row">' + (S.confirmeSupprCand
       ? '<span class="small">Retirer ce candidat de la mission ?</span><button type="button" class="danger" data-supprc="oui">Oui, retirer</button><button type="button" class="ghost" data-supprc="non">Annuler</button>'
@@ -1701,7 +1707,7 @@ body.cabinet .lang-wrap { display: none; }
   function vueRepondre() {
     var r = S.rep;
     if (!r.slug || !r.role) return vueAccueil("Cairn Affinités compare la façon dont la direction, l'équipe et les candidats décrivent le fonctionnement d'une entreprise. Indiquez le code de mission reçu avec votre invitation.");
-    var retour = S.peutGerer ? '<a href="#cabinet" class="small">← Espace cabinet</a>' : "";
+    var retour = S.peutGerer ? '<a href="#cabinet" class="small">← Espace RH</a>' : "";
     var roleTxt = r.role === "d" ? "Direction" : r.role === "c" ? "Candidat" : "Équipe";
     var pages = pagesRep(r), total = r.a.length, minutes = Math.max(2, Math.round(total / 5));
 
@@ -1709,14 +1715,14 @@ body.cabinet .lang-wrap { display: none; }
     if (r.code && libre) return vueProfilLibre(r);
     if (r.code) {
       return '<div class="stack">' + retour + '<h1>Merci, c\'est terminé</h1>' +
-        '<p class="lead">Dernière étape : envoyez ce code à votre contact Cairn Affinités' + (CFG.email ? ' avec le bouton ci-dessous, ou' : ',') + ' par SMS ou par e-mail. Vos réponses ne sont transmises que par ce code.</p></div>' +
+        '<p class="lead">Copiez ce code et transmettez-le uniquement à la personne qui vous a invité, par le canal convenu. Il contient vos réponses individuelles. Aucun envoi automatique.</p></div>' +
         '<div class="panel stack"><label class="label" for="out-code">Votre code réponse</label>' +
         '<textarea id="out-code" class="code" readonly>' + esc(r.code) + '</textarea>' +
-        '<div class="row">' + (CFG.email ? '<a class="btn grow" id="btn-mail" href="mailto:' + encodeURIComponent(CFG.email) + '?subject=' + encodeURIComponent("Radar Cairn · " + r.slug + " · " + roleTxt) + '&body=' + encodeURIComponent(r.code) + '">Envoyer par e-mail</a>' : "") +
+        '<div class="row">' +
         (navigator.share ? '<button type="button" class="ghost grow" id="btn-partager">Partager (SMS…)</button>' : "") +
         '<button type="button" class="' + (CFG.email ? "ghost " : "") + 'grow" id="btn-copier">Copier le code</button></div><span class="small" id="copie-etat" role="status"></span>' +
         '<p class="small">' + (r.role === "e"
-          ? "Le code ne contient pas votre nom. Seul votre contact Cairn sait qui l'a envoyé ; la direction ne voit que des moyennes d'équipe" + (r.w === 2 ? " et des commentaires non signés." : ".")
+          ? "Votre nom ne figure pas dans le code. Votre message peut vous identifier."
           : r.role === "c" ? "Le code contient le nom que vous avez indiqué, pour que votre contact vous reconnaisse. Vous pouvez lui demander la restitution de vos résultats."
           : "Le code ne contient pas votre nom.") + '</p></div>' +
         '<div class="row"><button type="button" class="ghost" id="btn-modifier">Modifier mes réponses</button></div>';
@@ -1738,7 +1744,7 @@ body.cabinet .lang-wrap { display: none; }
         '<div class="panel stack"><p><strong>Pensez au poste où vous avez été le plus efficace et le plus à l\'aise</strong>, et décrivez comment il fonctionnait. Il n\'y a pas de bonne réponse : aucun des deux côtés n\'est meilleur que l\'autre, et des réponses « idéales » vous desserviraient en vous orientant vers un poste qui ne vous convient pas.</p>' + regle + '</div>' +
         '<div class="panel stack"><p class="label">Avant de commencer</p>' +
         (libre ? '<p class="small">Ce questionnaire n\'est pas un test de personnalité. Il décrit l\'environnement de travail dans lequel vous êtes le plus efficace. À la fin, vous recevez votre profil, à partager si vous le souhaitez. Vos réponses restent sur votre appareil : rien n\'est envoyé à Cairn Affinités, sauf si vous choisissez ensuite de rejoindre notre vivier de candidats.</p>'
-          : '<p class="small">Ce questionnaire n\'est pas un test de personnalité. Il décrit l\'environnement de travail dans lequel vous êtes le plus efficace, pour le comparer à celui de l\'entreprise qui recrute. Vos résultats sont confidentiels : ils ne servent qu\'à cette candidature, et vous pouvez en demander la restitution à votre contact Cairn Affinités.</p>') +
+          : '<p class="small">Vos préférences seront comparées au quotidien de la future équipe pour préparer votre entretien. Le code à transmettre à la personne qui vous invite contient votre nom et vos réponses individuelles. Vous pouvez lui demander vos résultats.</p>') +
         '<label class="consent" for="in-accord"><input type="checkbox" id="in-accord"' + (r.accord ? " checked" : "") + '><span>J\'ai lu ces informations et j\'accepte de répondre.</span></label>' +
         '<label class="label" for="in-prenom">Votre prénom et votre nom</label>' +
         '<input type="text" id="in-prenom" maxlength="40" autocomplete="name" value="' + esc(r.nom) + '">' + blocMsg() + '</div>' + bouton;
@@ -1747,7 +1753,7 @@ body.cabinet .lang-wrap { display: none; }
         '<div class="row"><span class="chip num">' + total + ' questions</span><span class="chip num">≈ ' + minutes + ' min</span><span class="chip">Enregistrement automatique</span></div></div>' +
         '<div class="panel stack"><p><strong>Décrivez ce que vous avez observé ces six derniers mois</strong>, pas ce qui serait souhaitable ni ce qui est écrit dans les documents officiels. Il n\'y a pas de bonne réponse : sur les ' + AXES.length + ' premiers thèmes, aucun des deux côtés n\'est meilleur que l\'autre.</p>' + regle +
         '<p class="small">Le même questionnaire est proposé à la direction et à l\'équipe. Cairn Affinités compare les descriptions pour recruter des personnes qui s\'y sentiront à leur place. ' +
-        (r.role === "e" ? "Vos réponses sont anonymes pour l'entreprise : elle ne voit que des moyennes d'au moins " + MIN_TEAM + " personnes." : "") + '</p></div>' + bouton;
+        (r.role === "e" ? "Le radar affiche une moyenne à partir de " + MIN_TEAM + " personnes. Le destinataire du code peut accéder à vos réponses individuelles et identifier votre message." : "") + '</p></div>' + bouton;
     }
 
     var pg = pages[r.etape], k0 = debutPage(pages, r.etape), faits = r.a.filter(function (v) { return v > 0; }).length;
@@ -2007,7 +2013,7 @@ body.cabinet .lang-wrap { display: none; }
   }
   function vueVivier() {
     var v = lireVivier();
-    var h = '<div class="stack"><a href="#cabinet" data-retourv="1" class="small">← Toutes les missions</a><h1>Vivier de candidats</h1>' +
+    var h = '<div class="stack"><a href="#cabinet" data-retourv="1" class="small">← Mes recrutements</a><h1>Vivier de candidats</h1>' +
       '<p class="lead">Les candidats qui passent le test libre et acceptent d\'être proposés vous envoient un code. Ajoutez-le ici : chaque mission classera ensuite le vivier par compatibilité.</p></div>';
     h += '<section class="panel stack"><h2>Lien du test candidat libre</h2><p class="small">À partager sur LinkedIn, dans vos annonces ou par message.</p>' + blocLien("Test candidat libre", SLUG_LIBRE) + '</section>';
     h += '<form id="f-vivier" class="panel stack"><h2>Ajouter un candidat</h2><label class="small" for="in-code-v">Collez le code reçu par e-mail (il commence par CAIRN-).</label>' +
@@ -2049,7 +2055,7 @@ body.cabinet .lang-wrap { display: none; }
   function creerMission(nom) {
     nom = nom.trim();
     var base = slugify(nom);
-    if (!nom || !base) { S.msg = { t: "Indiquez le nom de l'entreprise." }; return rendre(); }
+    if (!nom || !base) { S.msg = { t: "Indiquez le poste et l’équipe." }; return rendre(); }
     var slug = base, n = 2;
     var pris = function (s) { return s === SLUG_LIBRE || S.missions.some(function (m) { return m.id === s; }); };
     while (pris(slug)) slug = base + "-" + (n++);
