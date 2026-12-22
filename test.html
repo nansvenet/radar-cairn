@@ -155,14 +155,14 @@ var AXES = [
     ["Après une erreur, l'accent est mis sur", "les contrôles pour qu'elle ne se reproduise pas", "ce qu'on en retient pour la suite", true],
     ["Les façons de faire", "évoluent rarement", "sont souvent revues", false],
     ["Les nouveaux outils sont adoptés", "une fois éprouvés ailleurs", "parmi les premiers", true]]},
-  { nom: "Disponibilité", court: "Disponibilité", g: "Horaires cadrés", d: "Horaires élastiques", th: "", q: [
+  { nom: "Disponibilité", court: "Disponibilité", g: "Horaires cadrés", d: "Horaires élastiques", th: "Joignable quand ?", q: [
     ["Les horaires de travail sont", "fixes", "variables selon l'activité", false],
     ["En dehors des horaires, être joignable est", "exceptionnel", "fréquent", true],
     ["Le lieu de travail (bureau ou télétravail) est", "fixé par l'entreprise", "laissé au choix de chacun", false],
     ["La séparation entre temps de travail et temps personnel est", "nette", "souple", true]]}
 ];
 /* Thématiques d'ateliers liées à chaque axe (numéro du kit). */
-var THEMA = { 0: "01", 2: "02", 3: "03", 1: "04", 4: "05", 5: "06" };
+var THEMA = { 0: "01", 2: "02", 3: "03", 1: "04", 4: "05", 5: "06", 6: "07" };
 var SOCLE = [
   "Chacun est traité avec respect, quel que soit son poste.",
   "On peut signaler une erreur ou un problème sans craindre de représailles.",
@@ -565,8 +565,8 @@ function rapport(r, id, cle) {
   h += "</div><h2>Le socle commun</h2>";
   if (alertes.length) {
     h += '<div class="card st-s" style="border-color:#FF6A4D"><p><b>À traiter en priorité.</b> Votre équipe ne le vit pas assez souvent :</p>' +
-      alertes.map(function (a) { return '<p>· <b>' + esc(SOCLE_NOMS[a.i]) + "</b> <span class=\"small\">(" + a.v.toFixed(1).replace(".", ",") + " sur 5)</span></p>"; }).join("") +
-      '<p class="small">Ce n\'est pas une question de style. Avant tout atelier, parlez-en : c\'est le moment où un regard extérieur peut aider.</p></div>';
+      alertes.map(function (a) { return '<p>· <b>' + esc(SOCLE_NOMS[a.i]) + "</b> <span class=\"small\">(" + a.v.toFixed(1).replace(".", ",") + " sur 5) · thématique " + (a.i === 0 || a.i === 3 ? "08 « Pour tout le monde ? »" : "09 « On peut se tromper ? »") + "</span></p>"; }).join("") +
+      '<p class="small">Ce n\'est pas une question de style. Commencez par là, avant les autres écarts. Si quelqu\'un parle de harcèlement ou de discrimination, ce n\'est plus un atelier : prévenez les RH ou la médecine du travail.</p></div>';
   } else {
     h += '<div class="card fog"><p><b>Rien à signaler.</b> Respect, droit à l\'erreur, solidarité et équité des règles sont vécus par votre équipe.</p></div>';
   }
