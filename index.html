@@ -489,7 +489,25 @@ body.cabinet .lang-wrap { display: none; }
 <script src="moteur.js"></script>
 <script src="config.js"></script>
 <script src="i18n.js"></script>
-<style>body.cabinet{background:#faf9f5}body.cabinet summary{cursor:pointer;color:#204edb;font-weight:700;padding:10px 0}body.cabinet .panel{border-radius:18px}body.cabinet button[type=submit]{background:#204edb;color:white}body.cabinet .pill.crit{background:#eef1ff;color:#203f99}.topnav a{color:#204edb}</style></head>
+<style>body.cabinet{background:#faf9f5}body.cabinet summary{cursor:pointer;color:#204edb;font-weight:700;padding:10px 0}body.cabinet .panel{border-radius:18px}body.cabinet button[type=submit]{background:#204edb;color:white}body.cabinet .pill.crit{background:#eef1ff;color:#203f99}.topnav a{color:#204edb}</style><style>
+:root{--ink:#142747;--sky:#204edb;--bg:#faf9f5;--btn:#204edb;--on-btn:#fff}
+.uxsteps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.uxsteps div{padding:14px;border:1px solid #dfe4ef;border-radius:14px;background:white;font-size:14px}
+.uxsteps b{display:block;color:#204edb;font-size:20px;margin-top:6px}
+.uxsteps .done{background:#edf6f1;border-color:#cfe6da}.uxsteps .done b{color:#176442}
+.uxhint{padding:18px;border-radius:16px;background:#eaf0ff;color:#142747}
+.uxhint h2{font-size:21px;letter-spacing:-.4px}.uxhint p{font-size:15px}
+.uxlinks{border-top:1px solid var(--line);padding-top:14px}.uxlinks textarea{font:inherit;font-size:15px;line-height:1.55;min-height:180px}
+.uxsticky{position:sticky;bottom:0;background:#faf9f5f7;border-top:1px solid #dce1ea;padding:10px 0 max(12px,env(safe-area-inset-bottom));z-index:4}
+.uxsticky .small{margin-bottom:7px;display:block}.uxsticky .row{flex-wrap:nowrap}
+.uxprogress{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:650;color:#204edb}
+.q{scroll-margin:100px}.q:focus{outline:2px solid #204edb;outline-offset:3px;border-radius:10px}.q .q-stem{line-height:1.45}
+.uxsticky button,.uxlinks button{min-height:46px}.uxlinks .row>*{flex:1 1 135px}
+body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{list-style-position:inside}
+.uxnote{border-left:3px solid #204edb;padding:6px 12px}.uxlinks .msg{margin-top:8px}
+@media(max-width:520px){.uxsteps{gap:6px}.uxsteps div{font-size:13px;padding:12px 7px}.uxsteps b{font-size:17px}.uxsticky button{padding:10px 9px;font-size:14px}.mission-item{flex-wrap:wrap;gap:6px}.q-poles{font-size:14px}.scale{gap:6px}.scale button{height:50px}input,textarea,select{font-size:16px!important}.topbar-in{gap:6px}.panel{padding:16px}}
+@media print{button,.btn,[data-retourc],.uxsticky,.uxlinks{display:none}}
+</style></head>
 <body>
 <div class="topbar"><div class="topbar-in">
   <a class="brand-link" href="./" style="text-decoration:none;color:inherit"><header class="brand">
@@ -887,7 +905,13 @@ body.cabinet .lang-wrap { display: none; }
   }
   document.addEventListener("change", function (ev) {
     if (ev.target && ev.target.id === "lang") changerLangue(ev.target.value);
-    if (ev.target && ev.target.id === "lien-lang") { S.lienLang = ev.target.value; rendre(); }
+    if (ev.target && ev.target.id === "lien-lang") {
+      S.lienLang=ev.target.value;
+      var code=document.getElementById("in-code").value;
+      rendre();
+      document.getElementById("in-code").value=code;
+      var langue=document.getElementById("lien-lang"); langue.closest("details").open=true; langue.focus();
+    }
   });
 
   function lireHash() {
@@ -919,7 +943,7 @@ body.cabinet .lang-wrap { display: none; }
   function cleBrouillon(r) { return "cairn-radar5-" + r.slug + "-" + r.role + (r.w === 2 ? "-v2-" + r.x.join("") : ""); }
   function ecrireBrouillon() {
     var r = S.rep; if (!r || !r.slug || !r.role) return;
-    try { localStorage.setItem(cleBrouillon(r), r.a.join("")); } catch (e) {}
+    try { localStorage.setItem(cleBrouillon(r), r.a.join("")); r.saveError=false; } catch (e) {r.saveError=true;}
   }
   function demarrerReponse(route) {
     var r = { slug: route.slug, role: route.role, w: route.w || 1,
@@ -954,11 +978,25 @@ body.cabinet .lang-wrap { display: none; }
 
   var CFG = window.CAIRN_CONFIG || {};
   function urlDe(hash) { var l = S.lienLang || "fr"; return location.origin + location.pathname + (l !== "fr" ? "?lang=" + l : "") + "#" + hash; }
+  function invitation(titre,hash) {
+    var role=hash.charAt(0), lien=urlDe(hash);
+    var action=role==="c"?"décrire vos préférences pour préparer notre entretien":"décrire le quotidien de l’équipe pour préparer un recrutement";
+    return "Bonjour,\n\nPourriez-vous "+action+" ? Prévoyez environ "+(role==="c"?"7":"6")+" minutes.\n"+lien+"\n\nÀ la fin, merci de me renvoyer en privé le code CAIRN- obtenu. Il contient vos réponses individuelles. Aucun envoi automatique.";
+  }
   function blocLien(titre, hash) {
-    return '<div class="stack" style="gap:6px"><span class="label">' + esc(titre) + '</span>' +
-      '<input type="text" readonly class="lien" value="' + esc(urlDe(hash)) + '" aria-label="Lien ' + esc(titre) + '">' +
-      '<div class="row"><button type="button" class="grow" data-copie="' + esc(urlDe(hash)) + '">Copier le lien</button>' +
-      '<a class="btn ghost grow" href="#' + esc(hash) + '">Aperçu</a></div></div>';
+    var lien=urlDe(hash), role=hash[0];
+    var message=hash[1]==="-" && (!S.lienLang||S.lienLang==="fr")?invitation(titre,hash):lien;
+    var note=role==="d"?"Une personne de la direction.":role==="e"?"Au moins trois membres distincts de la future équipe.":"Une réponse par candidature.";
+    return '<div class="stack uxlinks"><h3>'+esc(titre)+'</h3><p class="small">'+note+'</p>'+
+      '<div class="row"><button type="button" data-invite="1">'+(message===lien?"Copier le lien":"Copier l’invitation")+'</button>'+
+      '<a class="btn ghost" rel="noopener" target="_blank" href="'+esc(lien)+'">Aperçu ↗</a></div>'+
+      '<div class="small" role="status"></div><details><summary>'+(message===lien?"Voir le lien":"Voir ou adapter le message")+'</summary>'+
+      '<textarea aria-label="Invitation '+esc(titre)+'" spellcheck="false">'+esc(message)+'</textarea></details></div>';
+  }
+  function copierInvitation(btn){
+    var zone=btn.closest(".uxlinks"),champ=zone.querySelector("textarea"),info=zone.querySelector("[role=status]");
+    function manuel(){zone.querySelector("details").open=true;champ.focus();champ.select();info.textContent="Sélection prête. Utilisez la commande Copier de votre appareil.";}
+    try {navigator.clipboard.writeText(champ.value).then(function(){info.textContent="Copié. Collez ce texte dans votre message au destinataire.";},manuel);}catch(e){manuel();}
   }
   function copierTexte(txt, btn) {
     function ok() { var l = btn.textContent; btn.textContent = T("Copié"); setTimeout(function () { btn.textContent = l; }, 1500); }
@@ -1005,7 +1043,7 @@ body.cabinet .lang-wrap { display: none; }
         var a = analyser(m.reponses, m.v2);
         h += '<li><button type="button" class="mission-item" data-ouvrir="' + esc(m.id) + '">' +
           '<span class="name">' + esc(m.nom) + (m.exemple ? ' <span class="tag">Exemple</span>' : "") + '</span>' +
-          '<span class="counts num">' + a.nd + ' dir. · ' + a.ne + ' équipe</span></button></li>';
+          '<span class="counts num">' + (a.pret && a.cands.length ? pl(a.cands.length,"entretien")+" à préparer" : !a.nd ? "Direction attendue" : !a.pret ? "Équipe · "+a.ne+"/"+MIN_TEAM : "Candidature attendue") + '</span></button></li>';
       });
       h += '</ul>';
     }
@@ -1018,47 +1056,37 @@ body.cabinet .lang-wrap { display: none; }
   function vueMission(m, an) {
     var h = '<div class="stack"><a href="#cabinet" data-retour="1" class="small">← Mes recrutements</a>' +
       '<h1>' + esc(m.nom) + (m.exemple ? ' <span class="tag">Exemple</span>' : "") + '</h1>' +
-      '<p class="lead num">' + pl(an.nd, "réponse") + ' direction · ' + pl(an.ne, "réponse") + ' équipe · ' + pl(an.cands.length, "candidat") + '</p></div>';
-
-    if (!an.pret) {
-
-      var manque = [];
-      if (an.nd < 1) manque.push("1 réponse de la direction");
-      if (an.ne < MIN_TEAM) manque.push(pl(MIN_TEAM - an.ne, "réponse") + " de l'équipe");
-      h += '<div class="panel stack"><h2>Radar en attente</h2><p>Il manque encore ' + manque.join(" et ") +
-        '.</p><p class="small">Le radar s\'affiche à partir de ' + MIN_TEAM + ' réponses côté équipe.</p></div>';
-    }
-
-    h += '<section class="stack"><h2>Candidats</h2>';
-    if (!an.cands.length) {
-      h += '<p class="small">Aucun candidat pour l\'instant. Envoyez le questionnaire candidat, puis ajoutez son code plus bas.</p>';
-    } else {
+      '</div>';
+    var n=an.cands.length, pret=an.pret&&n>0;
+    var attente=[];
+    if(!an.nd)attente.push("la direction");
+    if(an.ne<MIN_TEAM)attente.push(pl(MIN_TEAM-an.ne,"membre")+" de l’équipe");
+    if(!n)attente.push("une candidature");
+    function suivi(nom,nombre,seuil){return '<div class="'+(nombre>=seuil?'done':'')+'">'+nom+'<b>'+(nombre>=seuil?'✓ ':'')+nombre+(nombre<seuil?' / '+seuil:'')+'</b></div>';}
+    h+='<div class="uxsteps" aria-label="Réponses reçues">'+suivi("Direction",an.nd,1)+suivi("Équipe",an.ne,MIN_TEAM)+suivi("Candidats",n,1)+'</div>';
+    h+='<div class="uxhint stack"><h2>'+(pret?'Préparez vos entretiens':an.nd+an.ne+n?'Réponses attendues':'Envoyez les invitations')+'</h2><p>'+
+      (pret?'Sélectionnez une candidature pour voir les questions proposées et le radar.':"Réponses nécessaires pour ouvrir le radar · "+attente.join(", ")+".")+'</p></div>';
+    if(n){
+      h += '<section class="stack"><h2>Candidats</h2>';
       h += '<ul class="mission-list">';
       an.cands.forEach(function (c) {
-        var txt = "En attente du radar";
-        if (an.pret) {
-
-          txt = "Préparer l’entretien →";
-        }
+        var txt = an.pret ? "Préparer l’entretien →" : "En attente du radar";
         h += '<li><button type="button" class="mission-item" data-cand="' + esc(c.i) + '">' +
           '<span class="name">' + esc(c.n) + '</span><span class="counts num">' + txt + '</span></button></li>';
       });
-      h += '</ul>';
+      h += '</ul></section>';
     }
-    h += '</section>';
-
-
-    h += '<section class="panel stack"><h2>Envoyer le questionnaire</h2>' +
+    h += '<details class="panel" '+(an.nd+an.ne+n?'':'open')+'><summary>Inviter ou relancer</summary><div class="stack">' +
       '<label class="small row" for="lien-lang" style="gap:8px">Langue des questionnaires <select id="lien-lang" class="lang">' +
       [["fr", "Français"], ["en", "English"], ["es", "Español"], ["de", "Deutsch"], ["it", "Italiano"]].map(function (o) {
         return '<option value="' + o[0] + '"' + ((S.lienLang || "fr") === o[0] ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select></label>' +
-      '<p class="small">' + N_DE + ' questions pour la direction et l\'équipe, ' + N_C + ' pour un candidat. Copiez le lien voulu et envoyez-le par e-mail ou SMS : il s\'ouvre directement sur le bon questionnaire.</p>' +
+      '<p class="small">Copiez le message du rôle concerné puis envoyez-le par votre messagerie. Un même lien équipe peut servir à plusieurs personnes sur leurs appareils respectifs.</p>' +
       blocLien("Direction", "d-" + m.id) + blocLien("Équipe", "e-" + m.id) + blocLien("Candidat", "c-" + m.id) +
-      '<p class="small">Code de mission : <strong>' + esc(m.id) + '</strong></p></section>';
+      '<p class="small">Code de mission : <strong>' + esc(m.id) + '</strong></p></div></details>';
 
-    h += '<form id="f-import" class="panel stack"><h2>Ajouter une réponse</h2>' +
-      '<label class="small" for="in-code">Collez ici le code que le répondant vous a envoyé (il commence par CAIRN-). </label>' +
-      '<textarea id="in-code" class="code" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>' +
+    h += '<form id="f-import" class="panel stack"><h2>Importer une réponse</h2>' +
+      '<label class="small" for="in-code">Collez le code CAIRN- ou le message qui le contient. Un seul code à la fois.</label>' +
+      '<textarea id="in-code" required placeholder="CAIRN-…" class="code" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>' +
       '<div class="row"><button type="submit" id="btn-import">Ajouter</button></div>' + blocMsg() + '</form>';
     if (an.pret) h += '<details class="panel"><summary>En option · Comparer direction et équipe</summary>' + vueAnalyse(an) + vueSocle(an) + vueV2(m, an) + '<a href="test.html#exemple-direction">Découvrir le rapport dirigeant sur un exemple fictif</a></details>';
     if (lireVivier().length) h += '<details class="panel"><summary>Explorer le vivier</summary>'+blocVivierMission(m, an)+'</details>';
@@ -1190,12 +1218,23 @@ body.cabinet .lang-wrap { display: none; }
       var sujets=tri.filter(function(a){return a.st[0]!=="ok";}).slice(0,3);
       if(!sujets.length) sujets=[tri.slice().sort(function(a,b){return b.imp-a.imp;})[0]];
       h += '<section class="panel stack"><p class="label">Préparer l’entretien</p><h2>'+esc(sujets[0].nom)+'</h2>';
+        var styles=[
+          ["des décisions plus centralisées","davantage de décisions déléguées"],
+          ["des relations plus formelles avec la hiérarchie","plus de proximité avec la hiérarchie"],
+          ["davantage de planification","plus de souplesse face aux imprévus"],
+          ["plus de tact dans les échanges","des échanges plus directs"],
+          ["des responsabilités individuelles mieux délimitées","davantage de travail à plusieurs"],
+          ["plus de temps pour consolider les pratiques","davantage d’expérimentation"],
+          ["des horaires plus prévisibles","plus de flexibilité dans les horaires"]
+        ];
       sujets.forEach(function(a,i){
         if(i) h+='<h3>'+esc(a.nom)+'</h3>';
-        h+='<p>Sur une échelle de 1 (« '+esc(a.g)+' ») à 5 (« '+esc(a.d)+' »), la préférence du candidat est de '+fr(a.cm)+' et la moyenne de l’équipe de '+fr(a.em)+'. Importance déclarée de '+a.imp+'/5.</p><p><strong>« '+questions[res.axes.indexOf(a)]+' »</strong></p>';
+        var ai=res.axes.indexOf(a);
+        var lecture=a.st[0]==="ok"?"Les préférences exprimées sont proches du quotidien décrit par l’équipe.":"Par rapport au quotidien décrit par l’équipe, "+esc(c.n)+" préfère "+styles[ai][Number(a.cm>a.em)]+".";
+        h+='<p>'+lecture+'</p><p class="uxhint"><strong>« '+questions[ai]+' »</strong></p><p class="small">Importance pour '+esc(c.n)+' · '+a.imp+'/5</p>';
       });
       var commun=tri.find(function(a){return a.st[0]==="ok"&&sujets.indexOf(a)<0;});
-      if(commun) h+='<p>Point commun à confirmer en donnant un exemple concret sur le thème « '+esc(commun.nom)+' ».</p>';
+      if(commun) h+='<div class="uxnote"><p class="label">Point commun à confirmer · '+esc(commun.nom)+'</p><p>'+questions[res.axes.indexOf(commun)]+'</p></div>';
       h+='<p class="small">Décrivez une situation récente et demandez ce qui conviendrait à chacun. Ce radar ne mesure ni les compétences ni les chances de réussite.</p></section><details class="panel"><summary>Voir le radar et les 7 thèmes</summary><section class="stack">' +
 
         '<div class="legend"><span><i class="sw c"></i>Candidat (préférence)</span><span><i class="sw e"></i>Équipe (vécu)</span><span><i class="sw d"></i>Direction (discours)</span></div>' +
@@ -1229,6 +1268,7 @@ body.cabinet .lang-wrap { display: none; }
       }
       h += '</details>';
     }
+    if(an.pret) h+='<div class="row"><button type="button" data-print="1">Imprimer la fiche d’entretien</button></div>';
     h += blocMsg() + '<div class="row">' + (S.confirmeSupprCand
       ? '<span class="small">Retirer ce candidat de la mission ?</span><button type="button" class="danger" data-supprc="oui">Oui, retirer</button><button type="button" class="ghost" data-supprc="non">Annuler</button>'
       : '<button type="button" class="ghost" data-supprc="demande">Retirer ce candidat</button>') + '</div>';
@@ -1704,6 +1744,9 @@ body.cabinet .lang-wrap { display: none; }
       </div>`);
   }
 
+  function effacerChoix(dispo){
+    return dispo?'<details><summary>Effacer mes choix sur cet appareil</summary><p class="small">Le brouillon local sera effacé. Conservez votre code si vous avez terminé. Les réponses déjà envoyées restent chez le destinataire.</p><button type="button" class="ghost" id="ux-reset">Effacer et recommencer</button></details>':'';
+  }
   function vueRepondre() {
     var r = S.rep;
     if (!r.slug || !r.role) return vueAccueil("Cairn Affinités compare la façon dont la direction, l'équipe et les candidats décrivent le fonctionnement d'une entreprise. Indiquez le code de mission reçu avec votre invitation.");
@@ -1714,33 +1757,33 @@ body.cabinet .lang-wrap { display: none; }
     var libre = r.slug === SLUG_LIBRE && r.role === "c";
     if (r.code && libre) return vueProfilLibre(r);
     if (r.code) {
-      return '<div class="stack">' + retour + '<h1>Merci, c\'est terminé</h1>' +
+      return '<div class="stack">' + retour + '<h1>Dernière étape · Renvoyez votre code</h1>' +
         '<p class="lead">Copiez ce code et transmettez-le uniquement à la personne qui vous a invité, par le canal convenu. Il contient vos réponses individuelles. Aucun envoi automatique.</p></div>' +
         '<div class="panel stack"><label class="label" for="out-code">Votre code réponse</label>' +
         '<textarea id="out-code" class="code" readonly>' + esc(r.code) + '</textarea>' +
         '<div class="row">' +
         (navigator.share ? '<button type="button" class="ghost grow" id="btn-partager">Partager (SMS…)</button>' : "") +
-        '<button type="button" class="' + (CFG.email ? "ghost " : "") + 'grow" id="btn-copier">Copier le code</button></div><span class="small" id="copie-etat" role="status"></span>' +
+        '<button type="button" class="grow" id="btn-copier">Copier le code</button></div><span class="small" id="copie-etat" role="status"></span>' +
         '<p class="small">' + (r.role === "e"
           ? "Votre nom ne figure pas dans le code. Votre message peut vous identifier."
           : r.role === "c" ? "Le code contient le nom que vous avez indiqué, pour que votre contact vous reconnaisse. Vous pouvez lui demander la restitution de vos résultats."
           : "Le code ne contient pas votre nom.") + '</p></div>' +
-        '<div class="row"><button type="button" class="ghost" id="btn-modifier">Modifier mes réponses</button></div>';
+        '<div class="row"><button type="button" class="ghost" id="btn-modifier">Modifier mes réponses</button></div>'+effacerChoix(true);
     }
 
     if (r.etape < 0) {
       var deja = r.a.some(function (v) { return v > 0; });
-      var bouton = '<div class="row"><button type="button" id="btn-debut">' + (deja ? "Reprendre" : "Commencer") + '</button></div>';
-      var regle = '<p class="small">Pour chaque question, deux descriptions se font face. Le côté de chaque description change d\'une question à l\'autre : lisez les deux avant de répondre.</p>';
+      var bouton = (deja?'<p class="uxnote">'+r.a.filter(Boolean).length+' choix déjà enregistrés ici. Si vous partagez cet appareil, vérifiez que ces réponses sont les vôtres.</p>':'')+'<div class="row"><button type="button" id="btn-debut">' + (deja ? "Reprendre" : "Commencer") + '</button></div>'+effacerChoix(deja);
+      var regle = '<p class="small">Pour chaque question, deux descriptions se font face. Choisissez 1 pour la gauche, 5 pour la droite ou 3 à mi-chemin. Relisez les deux côtés à chaque question.</p>';
       if (r.w === 2) return '<div class="stack">' + retour + '<p class="label">Vague 2 · ' + roleTxt + ' · mission <span class="nt">' + esc(r.slug) + '</span></p>' +
         '<h1>Quelques questions pour aller plus loin</h1>' +
-        '<div class="row"><span class="chip num">' + total + ' questions</span><span class="chip num">≈ ' + minutes + ' min</span><span class="chip">Enregistrement automatique</span></div></div>' +
+        '<div class="row"><span class="chip num">' + total + ' questions</span><span class="chip num">≈ ' + minutes + ' min</span><span class="chip">Choix sauvegardés sur cet appareil si possible</span></div></div>' +
         '<div class="panel stack"><p>Sur ' + (pages.length > 1 ? "certains sujets" : "un sujet") + ' (<strong>' + esc(pages.map(function (p) { return p.titre; }).join(", ")) +
         '</strong>), la direction et l\'équipe n\'ont pas décrit l\'entreprise de la même façon. C\'est fréquent et ce n\'est pas un reproche : ces questions servent à comprendre pourquoi.</p>' +
         '<p class="small">Répondez à partir de situations que vous avez réellement vécues ces derniers mois. Un commentaire libre est possible sur chaque sujet ; évitez d\'y citer des noms.</p></div>' + bouton;
       if (r.role === "c") return '<div class="stack">' + retour + (libre ? '<p class="label">Test candidat libre · gratuit</p>' : '<p class="label">Questionnaire candidat · mission <span class="nt">' + esc(r.slug) + '</span></p>') +
         '<h1>Dans quel environnement travaillez-vous le mieux ?</h1>' +
-        '<div class="row"><span class="chip num">' + total + ' questions</span><span class="chip num">≈ ' + minutes + ' min</span><span class="chip">Enregistrement automatique</span></div></div>' +
+        '<div class="row"><span class="chip num">' + total + ' questions</span><span class="chip num">≈ ' + minutes + ' min</span><span class="chip">Choix sauvegardés sur cet appareil si possible</span></div></div>' +
         '<div class="panel stack"><p><strong>Pensez au poste où vous avez été le plus efficace et le plus à l\'aise</strong>, et décrivez comment il fonctionnait. Il n\'y a pas de bonne réponse : aucun des deux côtés n\'est meilleur que l\'autre, et des réponses « idéales » vous desserviraient en vous orientant vers un poste qui ne vous convient pas.</p>' + regle + '</div>' +
         '<div class="panel stack"><p class="label">Avant de commencer</p>' +
         (libre ? '<p class="small">Ce questionnaire n\'est pas un test de personnalité. Il décrit l\'environnement de travail dans lequel vous êtes le plus efficace. À la fin, vous recevez votre profil, à partager si vous le souhaitez. Vos réponses restent sur votre appareil : rien n\'est envoyé à Cairn Affinités, sauf si vous choisissez ensuite de rejoindre notre vivier de candidats.</p>'
@@ -1750,7 +1793,7 @@ body.cabinet .lang-wrap { display: none; }
         '<input type="text" id="in-prenom" maxlength="40" autocomplete="name" value="' + esc(r.nom) + '">' + blocMsg() + '</div>' + bouton;
       return '<div class="stack">' + retour + '<p class="label">Questionnaire ' + roleTxt + ' · mission <span class="nt">' + esc(r.slug) + '</span></p>' +
         '<h1>Comment fonctionne vraiment votre entreprise ?</h1>' +
-        '<div class="row"><span class="chip num">' + total + ' questions</span><span class="chip num">≈ ' + minutes + ' min</span><span class="chip">Enregistrement automatique</span></div></div>' +
+        '<div class="row"><span class="chip num">' + total + ' questions</span><span class="chip num">≈ ' + minutes + ' min</span><span class="chip">Choix sauvegardés sur cet appareil si possible</span></div></div>' +
         '<div class="panel stack"><p><strong>Décrivez ce que vous avez observé ces six derniers mois</strong>, pas ce qui serait souhaitable ni ce qui est écrit dans les documents officiels. Il n\'y a pas de bonne réponse : sur les ' + AXES.length + ' premiers thèmes, aucun des deux côtés n\'est meilleur que l\'autre.</p>' + regle +
         '<p class="small">Le même questionnaire est proposé à la direction et à l\'équipe. Cairn Affinités compare les descriptions pour recruter des personnes qui s\'y sentiront à leur place. ' +
         (r.role === "e" ? "Le radar affiche une moyenne à partir de " + MIN_TEAM + " personnes. Le destinataire du code peut accéder à vos réponses individuelles et identifier votre message." : "") + '</p></div>' + bouton;
@@ -1758,12 +1801,13 @@ body.cabinet .lang-wrap { display: none; }
 
     var pg = pages[r.etape], k0 = debutPage(pages, r.etape), faits = r.a.filter(function (v) { return v > 0; }).length;
     var h = '<div class="stack"><p class="label">' + (r.w === 2 ? "Vague 2 · " : "") + roleTxt + ' · partie ' + (r.etape + 1) + ' sur ' + pages.length + '</p>' +
+      '<div class="uxprogress"><span id="ux-count">'+faits+' / '+total+' réponses</span><span id="ux-save">'+(r.saveError?'Sauvegarde indisponible':'')+'</span></div>'+
       '<div class="progress" aria-hidden="true"><i id="barre" style="width:' + (faits / total * 100).toFixed(0) + '%"></i></div>' +
       '<h2>' + esc(pg.titre) + '</h2>' + (pg.lead ? '<p class="lead">' + esc(pg.lead) + '</p>' : "") + '</div><div>';
     pg.q.forEach(function (q, j) {
       var k = k0 + j, inv = q[3] === true;
       var gauche = inv ? q[2] : q[1], droite = inv ? q[1] : q[2];
-      h += '<div class="q"><p class="q-stem" id="stem-' + k + '">' + esc(avecPoints(q[0])) + '</p>' +
+      h += '<div class="q" tabindex="-1" id="question-'+k+'"><p class="q-stem" id="stem-' + k + '">' + (k+1)+'. '+esc(avecPoints(q[0])) + '</p>' +
         '<div class="q-poles"><span>' + esc(gauche) + '</span><span>' + esc(droite) + '</span></div>' +
         '<div class="scale" role="group" aria-labelledby="stem-' + k + '">';
       for (var p = 1; p <= 5; p++) {
@@ -1776,10 +1820,22 @@ body.cabinet .lang-wrap { display: none; }
     h += '</div>';
     if (pg.com) h += '<div class="stack"><label class="label" for="in-com">Un exemple ou une précision ? (facultatif)</label>' +
       '<textarea id="in-com" maxlength="' + MAXCOM + '" placeholder="Une situation récente qui illustre vos réponses, sans citer de nom">' + esc(r.k[r.etape] || "") + '</textarea></div>';
-    h += '<div class="row"><button type="button" class="ghost" id="btn-prec">Précédent</button>' +
-      '<button type="button" class="grow" id="btn-suiv"' + (etapeComplete() ? "" : " disabled") + '>' +
-      (r.etape === pages.length - 1 ? "Terminer" : "Suivant") + '</button></div>';
+    h += '<div class="uxsticky"><span class="small" role="status" id="ux-rest">'+restePage()+'</span><div class="row"><button type="button" class="ghost" id="btn-prec">Précédent</button>' +
+      '<button type="button" class="grow" id="btn-suiv">'+suiteTexte()+'</button></div></div>';
     return h;
+  }
+  function manquePage(){
+    var r=S.rep, pages=pagesRep(r), start=debutPage(pages,r.etape), manque=[];
+    pages[r.etape].q.forEach(function(q,j){if(!r.a[start+j])manque.push(start+j);});
+    return manque;
+  }
+  function restePage(){
+    var n=manquePage().length;
+    return n?pl(n,"réponse")+" à compléter dans cette partie":"Partie complète ✓";
+  }
+  function suiteTexte(){
+    var r=S.rep;
+    return !etapeComplete()?"Voir la question "+(manquePage()[0]+1):r.etape===pagesRep(r).length-1?"Terminer":"Suivant →";
   }
   function etapeComplete() {
     var r = S.rep, pages = pagesRep(r), k0 = debutPage(pages, r.etape), n = pages[r.etape].q.length;
@@ -1799,6 +1855,10 @@ body.cabinet .lang-wrap { display: none; }
     document.body.classList.toggle("accueil", !!acc);
     var tc = document.getElementById("top-cta"); if (tc) tc.href = lienContact("Demande de rendez-vous · Cairn Affinités");
     traduirePage();
+    if (S.msg && (v==="cabinet" || v==="repondre")) {
+      var msg=app.querySelector(".msg");
+      if(msg){msg.tabIndex=-1;msg.focus({preventScroll:true});msg.scrollIntoView({block:"center"});}
+    }
   }
 
   /* ---------- Candidat libre : profil partageable et vivier ---------- */
@@ -1872,7 +1932,7 @@ body.cabinet .lang-wrap { display: none; }
         '<label class="consent" for="in-ok-viv"><input type="checkbox" id="in-ok-viv"><span>J\'accepte que Cairn Affinités conserve mes réponses et mes coordonnées pour me proposer à des entreprises compatibles. Je peux demander leur suppression à tout moment.</span></label>' +
         blocMsg() + '<div class="row"><button type="submit" class="grow">Rejoindre le vivier</button></div></form>';
     }
-    h += '</section><div class="row"><button type="button" class="ghost" id="btn-modifier">Modifier mes réponses</button></div>';
+    h += '</section><div class="row"><button type="button" class="ghost" id="btn-modifier">Modifier mes réponses</button></div>'+effacerChoix(true);
     return h;
   }
   function lienVivier(r) {
@@ -1966,6 +2026,7 @@ body.cabinet .lang-wrap { display: none; }
   }
   function ecrireVivier(a) { localStorage.setItem(CLE_VIVIER, JSON.stringify(a)); }
   function importerVivier(txt) {
+    if ((txt.match(/CAIRN-[A-Za-z0-9_-]{8}/g)||[]).length>1) { S.msg={t:"Plusieurs codes détectés. Importez-les un par un."}; return rendre(); }
     var r = decodeReponse(txt);
     if (!r) { S.msg = { t: "Ce code n'est pas lisible. Demandez au candidat de le copier en entier, de CAIRN- jusqu'au dernier caractère." }; return rendre(); }
     if (r.ancien) { S.msg = { t: "Ce code vient d'une version précédente du questionnaire." }; return rendre(); }
@@ -2067,6 +2128,7 @@ body.cabinet .lang-wrap { display: none; }
 
   function importer(txt) {
     var m = missionCourante(); if (!m) return;
+    if ((txt.match(/CAIRN-[A-Za-z0-9_-]{8}/g)||[]).length>1) { S.msg={t:"Plusieurs codes détectés. Importez-les un par un."}; return rendre(); }
     var r = decodeReponse(txt);
     if (!r) { S.msg = { t: "Ce code n'est pas lisible. Demandez au répondant de le copier en entier, de CAIRN- jusqu'au dernier caractère." }; return rendre(); }
     if (r.ancien) { S.msg = { t: "Ce code vient d'une version précédente du questionnaire. Demandez au répondant de refaire le questionnaire actuel." }; return rendre(); }
@@ -2115,7 +2177,7 @@ body.cabinet .lang-wrap { display: none; }
     var ta = document.getElementById("out-code"), etat = document.getElementById("copie-etat");
     function repli() { ta.focus(); ta.select(); etat.textContent = T("Code sélectionné : utilisez Copier."); }
     try {
-      navigator.clipboard.writeText(S.rep.code).then(function () { etat.textContent = T("Code copié."); }, repli);
+      navigator.clipboard.writeText(S.rep.code).then(function () { etat.textContent = T("Code copié. Collez-le dans votre message à la personne qui vous a invité."); }, repli);
     } catch (e) { repli(); }
   }
 
@@ -2147,9 +2209,16 @@ body.cabinet .lang-wrap { display: none; }
         var b = document.getElementById("q" + k + "-" + i);
         b.setAttribute("aria-pressed", String(+b.dataset.v === v));
       }
-      document.getElementById("btn-suiv").disabled = !etapeComplete();
+      document.getElementById("btn-suiv").textContent=T(suiteTexte());
+      document.getElementById("ux-rest").textContent=T(restePage());
+      document.getElementById("ux-count").textContent=r.a.filter(Boolean).length+" / "+r.a.length+" réponses";
+      document.getElementById("ux-save").textContent=r.saveError?"Sauvegarde indisponible":"Choix enregistré";
       document.getElementById("barre").style.width = (r.a.filter(function (x) { return x > 0; }).length / r.a.length * 100).toFixed(0) + "%";
       return;
+    }
+    if (t.id === "ux-reset"){
+      try {localStorage.removeItem(cleBrouillon(r));}catch(e){t.textContent="Effacement impossible";return;}
+      S.msg=null;demarrerReponse(S.route);return haut();
     }
     if (t.id === "btn-debut") {
       if (r.role === "c" && r.w !== 2) {
@@ -2160,7 +2229,7 @@ body.cabinet .lang-wrap { display: none; }
         if (!r.nom) { S.msg = { t: "Indiquez votre prénom et votre nom pour commencer." }; rendre(); return; }
         S.msg = null;
       }
-      var pages = pagesRep(r), prem = 0;
+      var pages = pagesRep(r), prem = pages.length-1;
       for (var q = 0; q < r.a.length; q++) if (!r.a[q]) {
         for (var p = 0; p < pages.length; p++) if (q < debutPage(pages, p + 1)) { prem = p; break; }
         break;
@@ -2169,7 +2238,10 @@ body.cabinet .lang-wrap { display: none; }
     }
     if (t.id === "btn-prec") { garderCommentaire(); r.etape -= 1; return haut(); }
     if (t.id === "btn-suiv") {
-      if (!etapeComplete()) return;
+      if (!etapeComplete()) {
+        var cibleQ=document.getElementById("question-"+manquePage()[0]);
+        cibleQ.focus({preventScroll:true});cibleQ.scrollIntoView({block:"center"});return;
+      }
       garderCommentaire();
       if (r.etape < pagesRep(r).length - 1) r.etape += 1;
       else {
@@ -2184,8 +2256,12 @@ body.cabinet .lang-wrap { display: none; }
     if (t.dataset.nav) { location.hash = t.dataset.nav; return; }
     if (t.dataset.print) { window.print(); return; }
     if (t.dataset.scroll) { ev.preventDefault(); var cible = document.getElementById(t.dataset.scroll); if (cible) cible.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    if (t.dataset.invite) return copierInvitation(t);
     if (t.dataset.copie) { copierTexte(t.dataset.copie, t); return; }
-    if (t.id === "btn-partager") { try { navigator.share({ title: "Radar Cairn", text: r.code }); } catch (e) {} return; }
+    if (t.id === "btn-partager") {
+      function echecPartage(e){var etat=document.getElementById("copie-etat");if(etat)etat.textContent=e.name==="AbortError"?"Partage annulé.":"Partage indisponible. Copiez le code à la place.";}
+      try {navigator.share({ title:"Radar Cairn",text:r.code }).catch(echecPartage);}catch(e){echecPartage(e);}return;
+    }
     if (t.id === "btn-sauver") { sauvegarder(); return; }
     if (t.id === "btn-modifier") { r.code = null; r.viv = null; r.etape = 0; return haut(); }
     if (t.dataset.vivier) { S.vivier = true; S.msg = null; return haut(); }
