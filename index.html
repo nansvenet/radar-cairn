@@ -882,7 +882,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
   }
   function traduirePage() {
     document.documentElement.lang = LANG;
-    var cab = S.route && S.route.vue === "cabinet";
+    var cab = S.route && (S.route.vue === "cabinet" || S.route.vue==="direct");
     document.body.classList.toggle("cabinet", !!cab);
     var top = document.querySelector(".topbar"), pied = document.querySelector(".site-foot");
     if (top) traduireNoeuds(top);
@@ -916,6 +916,8 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
 
   function lireHash() {
     var h = (location.hash || "").slice(1), m;
+    m=h.match(/^(rh|invite)-(r[a-f0-9]{32})$/);
+    if(m)return {vue:"direct",admin:m[1]==="rh",token:m[2],w:1};
     m = h.match(/^([de])2-([0-6]{1,7})-([a-z0-9-]{1,40})$/);
     if (m && axesValides(m[2])) return { vue: "repondre", role: m[1], slug: m[3], w: 2, x: m[2] };
     m = h.match(/^([dec])-([a-z0-9-]{1,40})$/);
@@ -961,9 +963,11 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
   }
   function router() {
     S.route = lireHash();
+    S.rep=null;
     if (S.route.vue === "cabinet") S.peutGerer = true;
     S.msg = null; S.confirmeSuppr = false; S.candidat = null; S.confirmeSupprCand = false; S.vivier = false; S.confirmeRetV = null;
-    if (S.route.vue === "repondre") demarrerReponse(S.route);
+    if(S.route.vue==="direct")chargerRH();
+    else if (S.route.vue === "repondre") demarrerReponse(S.route);
     rendre();
     window.scrollTo(0, 0);
   }
@@ -1269,6 +1273,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
       h += '</details>';
     }
     if(an.pret) h+='<div class="row"><button type="button" data-print="1">Imprimer la fiche d’entretien</button></div>';
+    if(m.direct)return h;
     h += blocMsg() + '<div class="row">' + (S.confirmeSupprCand
       ? '<span class="small">Retirer ce candidat de la mission ?</span><button type="button" class="danger" data-supprc="oui">Oui, retirer</button><button type="button" class="ghost" data-supprc="non">Annuler</button>'
       : '<button type="button" class="ghost" data-supprc="demande">Retirer ce candidat</button>') + '</div>';
@@ -1847,9 +1852,100 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     if (r && c && r.etape >= 0) r.k[r.etape] = c.value.replace(/\s+/g, " ").trim().slice(0, MAXCOM);
   }
 
+  // Collecte par invitation individuelle. Les anciens dossiers gardent leur fonctionnement local.
+  async function requeteRH(action,route,body){
+    if(!CFG.recrutementApi)throw Error("La collecte directe n’est pas activée sur cette page.");
+    var ctl=new AbortController(),timer=setTimeout(function(){ctl.abort();},20000),res;
+    try{
+      var http=await fetch(CFG.recrutementApi,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({action:action,token:route.token},body)),signal:ctl.signal});
+      if(!http.ok)throw Error();
+      res=await http.json();
+    }catch(e){throw Error(action==="envoyerRH"?"Réception non confirmée. Gardez cette page ouverte et réessayez avec les mêmes réponses.":"Connexion impossible. Vérifiez votre réseau puis réessayez.");}
+    finally{clearTimeout(timer);}
+    if(!res.ok)throw Error(res.erreur||"Opération non confirmée.");
+    return res;
+  }
+  async function chargerRH(){
+    var route=S.route;
+    if(route.busy)return;
+    route.busy=true;route.err="";rendre();
+    try{
+      var data=await requeteRH(route.admin?"suiviRH":"infoRH",route);
+      if(S.route!==route)return;
+      route.data=data;
+      if(!route.admin){
+        route.role=data.role;route.slug="direct-"+route.token;
+        if(!data.recue)demarrerReponse(route);
+        else effacerDirect(route);
+      }
+    }catch(e){route.err=e.message;}
+    finally{route.busy=false;if(S.route===route)rendre();}
+  }
+  function effacerDirect(route){
+    try{localStorage.removeItem(cleBrouillon(route));}catch(e){}
+    S.rep=null;
+  }
+  async function envoyerRH(){
+    var route=S.route,r=S.rep;
+    if(route.busy||!r||!r.valider)return;
+    route.busy=true;route.err="";rendre();
+    try{
+      var res=await requeteRH("envoyerRH",route,{v:VERSION,a:r.a.join(""),n:r.nom,accord:r.accord});
+      if(S.route!==route)return;
+      if(!res.recue)throw Error("Réception non confirmée. Réessayez.");
+      route.data.recue=true;effacerDirect(route);
+    }catch(e){route.err=e.message;}
+    finally{route.busy=false;if(S.route===route){rendre();window.scrollTo(0,0);}}
+  }
+  function comparerRH(data){
+    var an={axes:[],items:[],pret:true};
+    AXES.forEach(function(ax,i){
+      var start=i*PER,d=data.direction.slice(start,start+PER),e=data.equipe.slice(start,start+PER);
+      an.axes.push({nom:ax.nom,court:ax.court,g:ax.g,d:ax.d,dm:mean(d),em:mean(e),gap:Math.abs(mean(d)-mean(e))});
+      ax.q.forEach(function(q,j){an.items.push({ai:i,stem:q[0],g:q[1],d:q[2],em:e[j],dm:d[j]});});
+    });
+    return an;
+  }
+  function suiviDirect(data){
+    var ok=!!data.equipe, labels={d:"Direction",e:"Équipe",c:"Candidats"};
+    var c=data.cands.find(function(x){return x.i===S.candidat;});
+    if(c&&ok)return vueCandidat({nom:data.titre,direct:true},comparerRH(data),c);
+    var h='<div class="stack"><p class="label">Espace RH · Collecte directe</p><h1>'+esc(data.titre)+'</h1><p class="small">Lien privé du dossier. Conservez-le pour revenir ici. Envoyez uniquement les invitations individuelles ci-dessous.</p></div>';
+    h+='<div class="uxsteps">'+["d","e","c"].map(function(k){
+      var groupe=data.liens.filter(function(l){return l.role===k;}),nb=groupe.filter(function(l){return l.recue;}).length;
+      return '<div class="'+(nb===groupe.length?'done':'')+'">'+labels[k]+'<b>'+nb+' / '+groupe.length+'</b></div>';
+    }).join("")+'</div>';
+    var texte=!ok?"La comparaison s’ouvrira après réception des réponses de la direction et de chaque membre invité de l’équipe.":data.cands.length?"Choisissez une candidature pour préparer l’entretien.":"L’équipe a répondu. Invitez maintenant un candidat.";
+    h+='<div class="uxhint stack"><p>'+texte+'</p><button id="actualiser-rh" class="ghost">Actualiser les réponses</button></div>';
+    data.cands.forEach(function(x){h+=ok?'<button class="mission-item" data-cand="'+esc(x.i)+'"><span class="name">'+esc(x.n)+'</span><span>Entretien →</span></button>':'<p>'+esc(x.n)+' · Réponse reçue</p>';});
+    var attente=data.liens.filter(function(l){return !l.recue;});
+    if(attente.length)h+='<section class="panel stack"><h2>Invitations en attente</h2><p class="small">Attribuez un lien différent à chaque personne. Pour une relance, réutilisez son lien initial.</p>'+attente.map(function(l){
+      var nom={d:"Direction",e:"Membre de l’équipe",c:"Candidature"}[l.role]+" · "+l.no;
+      var lien=location.origin+location.pathname+"#invite-"+l.token;
+      var message="Bonjour,\n\nDans le cadre du recrutement « "+data.titre+" », pourriez-vous "+(l.role==="c"?"décrire vos préférences de travail":"décrire le quotidien de l’équipe")+" ? Comptez environ "+(l.role==="c"?7:6)+" minutes.\n\n"+lien+"\n\nCe lien est individuel. Merci de ne pas le transférer. Cliquez sur Envoyer à la fin du questionnaire.";
+      return '<div class="uxlinks stack"><h3>'+esc(nom)+'</h3><button data-invite="1">Copier l’invitation</button><div class="small" role="status"></div><details><summary>Voir ou adapter le message</summary><textarea aria-label="'+esc(nom)+'">'+esc(message)+'</textarea></details></div>';
+    }).join("")+'</section>';
+    return h;
+  }
+  function vueDirect(){
+    var route=S.route,d=route.data,r=S.rep;
+    var err=route.err?'<p role="alert" class="msg err">'+esc(route.err)+'</p>':"";
+    if(route.busy)return '<p class="uxhint" role="status">'+(r&&r.valider?"Envoi en cours…":"Chargement du dossier…")+'</p>';
+    if(!d)return err+'<button id="actualiser-rh">Réessayer</button>';
+    if(route.admin)return err+suiviDirect(d);
+    if(d.recue)return '<section class="panel stack"><p class="label">✓ Réponse reçue</p><h1>Merci pour votre participation</h1><p>Une réponse a été enregistrée pour cette invitation. Vous pouvez fermer cette page.</p></section>';
+    if(r.valider)return '<section class="panel stack"><p class="label">'+r.a.length+' réponses sur '+r.a.length+'</p><h1>Tout est prêt</h1><p>Votre réponse sera rattachée au recrutement « '+esc(d.titre)+' ». Après réception, vous ne pourrez plus la modifier ici.</p>'+err+'<button id="envoyer-rh">'+(err?"Réessayer l’envoi":"Envoyer mes réponses")+'</button><button class="ghost" id="revoir-rh">Relire mes choix</button></section>';
+    if(r.etape>=0)return vueRepondre();
+    var cand=r.role==="c",nb=r.a.filter(Boolean).length;
+    var intro=cand?"Pensez au poste où vous avez le mieux travaillé. La RH verra votre nom et vos réponses pour préparer l’entretien.":"Décrivez les six derniers mois. "+(r.role==="e"?"La RH verra l’état de votre invitation et les moyennes du groupe une fois celui-ci au complet.":"Vos réponses sur les sept thèmes serviront de référence à la RH.");
+    var h='<div class="stack"><p class="label">'+({c:"Candidature",e:"Équipe",d:"Direction"})[r.role]+' · '+r.a.length+' questions · environ '+(cand?7:6)+' min</p><h1>'+esc(d.titre)+'</h1><p class="lead">'+intro+'</p></div><section class="panel stack"><p>Choisissez 1 pour la gauche, 5 pour la droite ou 3 à mi-chemin. Chaque question a ses propres repères.</p><p class="small">Vos choix sont sauvegardés dans ce navigateur si possible. L’administrateur du tableur peut consulter les réponses individuelles après envoi. Contactez la personne qui vous invite pour toute question.</p>';
+    if(cand)h+='<label for="in-prenom">Prénom et nom</label><input id="in-prenom" type="text" maxlength="40" value="'+esc(r.nom)+'"><label class="consent"><input type="checkbox" id="in-accord" '+(r.accord?'checked':'')+'>J’ai lu ces informations et j’accepte de répondre.</label>';
+    return h+blocMsg()+'<button id="btn-debut">'+(nb?'Reprendre · '+nb+' choix enregistrés':'Commencer')+'</button>'+effacerChoix(nb)+'</section>';
+  }
+
   function rendre() {
     var v = S.route.vue;
-    app.innerHTML = v === "repondre" ? vueRepondre() : v === "rapport" ? vueRapport() : v === "approche" ? vueApproche() : v === "profil" ? vueProfilPublic(S.route.p) : vueCabinet();
+    app.innerHTML = v==="direct"?vueDirect():v === "repondre" ? vueRepondre() : v === "rapport" ? vueRapport() : v === "approche" ? vueApproche() : v === "profil" ? vueProfilPublic(S.route.p) : vueCabinet();
     poserIcones(app);
     var acc = v === "rapport" || v === "approche" || v === "profil" || (v === "repondre" && S.rep && !S.rep.slug);
     document.body.classList.toggle("accueil", !!acc);
@@ -2185,6 +2281,9 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     var t = ev.target.closest("button, a"); if (!t) return;
     var r = S.rep;
     function haut() { rendre(); window.scrollTo(0, 0); }
+    if (t.id==="actualiser-rh")return chargerRH();
+    if (t.id==="envoyer-rh")return envoyerRH();
+    if (t.id==="revoir-rh"){S.route.err="";r.valider=false;r.etape=0;return haut();}
     if (t.dataset.ouvrir) { S.courant = t.dataset.ouvrir; S.candidat = null; S.msg = null; S.confirmeSuppr = false; return haut(); }
     if (t.dataset.retour) { ev.preventDefault(); S.courant = null; S.candidat = null; S.msg = null; S.confirmeSuppr = false; return haut(); }
     if (t.dataset.cand) { S.candidat = t.dataset.cand; S.msg = null; S.confirmeSuppr = false; S.confirmeSupprCand = false; return haut(); }
@@ -2245,6 +2344,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
       garderCommentaire();
       if (r.etape < pagesRep(r).length - 1) r.etape += 1;
       else {
+        if(S.route.vue==="direct"){r.valider=true;return haut();}
         var charge = { v: VERSION, m: r.slug, r: r.role, a: r.a.join(""), i: idAlea(), t: new Date().toISOString().slice(0, 10) };
         if (r.w === 2) { charge.w = 2; charge.x = r.x.join(""); charge.k = r.k.slice(); }
         else if (r.role === "c") charge.n = r.nom || "Candidat";
@@ -2302,7 +2402,8 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
 
   /* ---------- Démarrage ---------- */
   S.route = lireHash();
-  if (S.route.vue === "repondre") demarrerReponse(S.route);
+  if(S.route.vue==="direct")chargerRH();
+  else if (S.route.vue === "repondre") demarrerReponse(S.route);
   rendre();
 
   /* Stockage local (cet appareil) : même interface que l'ancienne base. */
@@ -2381,7 +2482,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     if (S.missions.length) S.peutGerer = true;
     var actif = document.activeElement;
     var saisie = actif && (actif.id === "in-nom" || actif.id === "in-code") && actif.value;
-    if (S.route.vue !== "repondre" && !saisie) rendre();
+    if (S.route.vue !== "direct" && S.route.vue !== "repondre" && !saisie) rendre();
   });
 })();
 </script>

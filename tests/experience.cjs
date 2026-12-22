@@ -1,6 +1,6 @@
 const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict')
 const read=f=>fs.readFileSync(f,'utf8')
-function session(hash,mem={},file='index.html'){
+function session(hash,mem={},file='index.html',network){
  const hooks={},nodes={},noop=()=>{},location={hash,origin:'https://example.org',pathname:'/index.html'}
  let focused,scroll
  function node(id){return nodes[id]??={value:'',style:{},dataset:{},addEventListener:(k,fn)=>{hooks[k]=fn},querySelectorAll:()=>[],querySelector:()=>null,setAttribute(k,v){this[k]=v},focus(){focused=id},scrollIntoView(){scroll=id}}}
@@ -8,6 +8,7 @@ function session(hash,mem={},file='index.html'){
  const document={documentElement:{},body:{classList:{toggle:noop}},getElementById:node,querySelector:()=>null,addEventListener:noop,createTreeWalker:()=>({nextNode:()=>null})}
  const localStorage={getItem:k=>mem[k]??null,setItem:(k,v)=>mem[k]=v,removeItem:k=>delete mem[k]}
  const ctx={location,document,window:{addEventListener:(k,fn)=>hooks[k]=fn,scrollTo:noop},navigator:{language:'fr'},localStorage,NodeFilter:{SHOW_TEXT:4},URLSearchParams,btoa,atob,setTimeout:f=>f(),console}
+ if(network){Object.assign(ctx,{fetch:network,AbortController,setTimeout,clearTimeout});ctx.window.CAIRN_CONFIG={recrutementApi:'https://example.org/exec'}}
  let src=read(file)
  if(file==='index.html')vm.runInNewContext(read('moteur.js'),ctx)
  for(const m of src.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInNewContext(m[1],ctx)

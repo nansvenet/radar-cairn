@@ -14,6 +14,7 @@ var MIN_EQUIPE = 3;
 var NB_QUESTIONS = 32; // 7 thèmes × 4 questions + 4 questions de socle
 
 var ONGLETS = {
+  DossiersRH:["id","fin","contenu"],RetoursRH:["id","contenu"],
   Campagnes: ["radar_id","numero","date","version"],
   Entreprises: ["id", "cle", "date", "entreprise", "prenom", "email", "effectif", "secteur", "fonction", "radar_direction"],
   Radars: ["id", "cle", "date", "type", "entreprise_id", "entreprise", "prenom", "email", "equipe", "effectif", "secteur", "fonction", "consentement"],
@@ -40,6 +41,7 @@ function doGet() {
 
 function traiter_(c) {
   switch (c.action) {
+    case "suiviRH": case "envoyerRH": case "infoRH": return collecteRH_(c);
     case "relancer": return relancer_(c);
     case "creerEquipe": return creerEquipe_(c);
     case "creerEntreprise": return creerEntreprise_(c);
@@ -275,6 +277,83 @@ function retour_(c) {
     ajouter_("Retours", { radar_id: r.id, date: new Date(), utile: texte_(c.utile, 2), rappel: c.rappel ? "oui" : "non", telephone: texte_(c.telephone, 30) });
   });
   return { ok: true };
+}
+
+// Recrutement pilote. Création réservée à l’éditeur du classeur.
+function onOpen(){
+  SpreadsheetApp.getUi().createMenu("Cairn").addItem("Préparer un recrutement","nouveauDossierRH").addToUi();
+}
+function nouveauDossierRH(){
+  var ui=SpreadsheetApp.getUi();
+  function demander(label){
+    var r=ui.prompt("Cairn · recrutement",label,ui.ButtonSet.OK_CANCEL);
+    return r.getSelectedButton()===ui.Button.OK?r.getResponseText().trim():"";
+  }
+  var site=demander("Adresse HTTPS de la page index.html du pilote");
+  if(!site)return;
+  if(!/^https:\/\/[a-z0-9.-]+(?:\/[a-z0-9_-]+)*\/index\.html$/i.test(site))return ui.alert("Adresse invalide.");
+  var titre=demander("Poste et équipe, sans nom de personne");
+  if(!titre)return;
+  var ne=Number(demander("Combien de membres hors direction ? De 3 à 10. Tous devront répondre."));
+  if(!ne)return;
+  var nc=Number(demander("Nombre de candidatures prévues, de 1 à 10"));
+  if(!nc)return;
+  var cle=verrou_(function(){return creerDossierRH_(titre,ne,nc);});
+  ui.alert("Lien RH privé à conserver et à transmettre uniquement à la personne chargée du recrutement. Accès pendant 30 jours.\n\n"+site+"#rh-"+cle);
+}
+function jetonRH_(){return "r"+Utilities.getUuid().replace(/-/g,"");}
+function creerDossierRH_(titre,ne,nc){
+  if(!titre||!Number.isInteger(ne)||ne<3||ne>10||!Number.isInteger(nc)||nc<1||nc>10)throw Error("Vérifiez les effectifs.");
+  var cle=jetonRH_(),liens=[];
+  function groupe(role,n){for(var i=1;i<=n;i++)liens.push({role:role,no:i,token:jetonRH_()});}
+  groupe("d",1);groupe("e",ne);groupe("c",nc);
+  ajouter_("DossiersRH",{id:cle,fin:Date.now()+30*86400000,contenu:JSON.stringify({titre:texte_(titre,80),liens:liens})});
+  return cle;
+}
+function collecteRH_(c){
+  return verrou_(function(){
+    var refus={ok:false,erreur:"Ce lien est invalide, fermé ou expiré. Demandez un nouveau lien à la personne qui vous a invité."};
+    if(typeof c.token!=="string"||!/^r[a-f0-9]{32}$/.test(c.token))return refus;
+    var admin=c.action==="suiviRH",dossier,inv;
+    var trouve=lignes_("DossiersRH").some(function(d){
+      if(Number(d.fin)<=Date.now()||!Number.isFinite(Number(d.fin)))return false;
+      dossier=JSON.parse(d.contenu);
+      if(admin)return d.id===c.token;
+      inv=dossier.liens.find(function(l){return l.token===c.token;});
+      return !!inv;
+    });
+    if(!trouve)return refus;
+    var recues={};
+    lignes_("RetoursRH").forEach(function(r){recues[r.id]=r.contenu;});
+    if(!admin){
+      if(c.action==="infoRH")return {ok:true,titre:dossier.titre,role:inv.role,recue:!!recues[c.token]};
+      if(c.action!=="envoyerRH")return refus;
+      var candidat=inv.role==="c";
+      if(c.v!==4||typeof c.a!=="string"||!(candidat?/^[1-5]{35}$/:/^[1-5]{32}$/).test(c.a)||
+         (candidat&&(typeof c.n!=="string"||!texte_(c.n,40)||c.accord!==true)))return {ok:false,erreur:"Vérifiez les réponses et le prénom."};
+      var contenu=JSON.stringify({a:c.a,n:candidat?texte_(c.n,40):""});
+      if(recues[c.token])return contenu===recues[c.token]?{ok:true,recue:true}:{ok:false,erreur:"Ce lien a déjà servi. Aucune réponse remplacée."};
+      ajouter_("RetoursRH",{id:c.token,contenu:contenu});
+      return {ok:true,recue:true};
+    }
+    var equipe=[],direction=[],candidats=[],effectif=0;
+    var suivi=dossier.liens.map(function(l){
+      if(l.role==="e")effectif++;
+      var r=recues[l.token],ligne={role:l.role,no:l.no,recue:!!r};
+      if(!r){ligne.token=l.token;return ligne;}
+      var rep=JSON.parse(r),v=rep.a.split("").map(Number);
+      if(l.role==="c")candidats.push({n:rep.n,i:"c"+l.no,v:v});
+      else if(l.role==="d")direction=v;
+      else equipe.push(v);
+      return ligne;
+    });
+    var out={ok:true,titre:dossier.titre,liens:suivi,cands:candidats};
+    if(equipe.length===effectif&&effectif>=3&&direction.length){
+      out.direction=direction.slice(0,28);
+      out.equipe=out.direction.map(function(_,i){return equipe.reduce(function(s,v){return s+v[i];},0)/effectif;});
+    }
+    return out;
+  });
 }
 
 // --- moteur généré ---
