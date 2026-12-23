@@ -51,6 +51,8 @@ async function run(){
      x.click('envoyer-rh');await tick()
    }
    assert(html().includes('Réponse reçue'))
+   assert.equal(html().includes('Comment je travaille'),i===4)
+   const nouvellePage=await open('#invite-'+ids[i]);assert(!nouvellePage.app.innerHTML.includes('Comment je travaille'))
    assert.equal(sheets.RetoursRH.data.length,i+2)
    assert(!Object.keys(x.mem).some(k=>k.includes(ids[i])))
    assert.equal(!!stats().equipe,i>=3)

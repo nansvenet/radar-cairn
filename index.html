@@ -507,6 +507,32 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
 .uxnote{border-left:3px solid #204edb;padding:6px 12px}.uxlinks .msg{margin-top:8px}
 @media(max-width:520px){.uxsteps{gap:6px}.uxsteps div{font-size:13px;padding:12px 7px}.uxsteps b{font-size:17px}.uxsticky button{padding:10px 9px;font-size:14px}.mission-item{flex-wrap:wrap;gap:6px}.q-poles{font-size:14px}.scale{gap:6px}.scale button{height:50px}input,textarea,select{font-size:16px!important}.topbar-in{gap:6px}.panel{padding:16px}}
 @media print{button,.btn,[data-retourc],.uxsticky,.uxlinks{display:none}}
+</style><style>.livrable{--rapport:#204edb;--fond:#eef2ff;--team:var(--rapport);--dir:#a34221;overflow-wrap:anywhere;display:grid;grid-template-columns:100%;gap:16px}
+.livrable.perso{--rapport:#006c61;--fond:#e6f5f0}
+.livrable .feuille{padding:clamp(16px,4vw,30px);border:1px solid var(--line);border-top:5px solid var(--rapport);border-radius:16px;background:white;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.livrable .entete{color:var(--rapport);font-size:13px;font-weight:700;letter-spacing:.04em}
+.livrable h2{font-size:clamp(24px,4vw,32px);line-height:1.15}
+.livrable blockquote,.livrable .uxhint{background:var(--fond);font-size:17px;font-weight:650;line-height:1.4;margin:0;padding:16px;border-radius:12px;color:var(--ink)}
+.livrable .theme,.notes-fiche,.notes-fiche label{display:grid;gap:9px}
+.livrable .theme{border-top:1px solid var(--line);padding-top:16px}
+.livrable b,.livrable .legende{color:var(--rapport)}.livrable .legende{text-align:center;font-weight:700}.legende span{color:var(--dir);margin-left:14px}
+.livrable table{border-collapse:collapse;font-size:14px;width:100%}.livrable th,.livrable td{text-align:center;padding:8px 4px;border-bottom:1px solid var(--line)}
+.livrable th:first-child{text-align:left}.livrable thead{background:#112844;color:white}
+.livrable small{display:block;color:#465974;font-size:13px;font-weight:400}.livrable .radar{max-width:440px;margin:auto;width:100%}
+.livrable .imprimer-fiche{background:var(--rapport);border:0}.notes-fiche{font-size:14px}.notes-fiche textarea{min-height:60px}.note-papier{display:none}
+@media(max-width:480px){.livrable table,.livrable small{font-size:12px}.livrable th,.livrable td{padding:8px 2px}}
+@media print{
+ #app:has(.livrable)>:not(.livrable){display:none!important}
+ #app:has(.livrable),.wrap:has(.livrable),.livrable,.livrable .feuille{display:block;max-width:none;padding:0;box-shadow:none;border:0}
+ .livrable .feuille{border-radius:0;border-top:4px solid var(--rapport);padding-top:5mm}
+ .livrable .feuille+.feuille{break-before:page}
+ .livrable .feuille>*{margin-bottom:3mm}
+ .livrable p,.livrable b,.livrable label,.livrable .uxhint,.livrable blockquote{font-size:10pt;line-height:1.32}
+ .livrable .uxhint,.livrable blockquote{padding:3mm}
+ .livrable h2{font-size:20pt}.livrable h3{font-size:13pt}.livrable .radar{max-height:70mm}
+ .livrable small{font-size:9pt}.livrable th,.livrable td{padding:1.4mm;font-size:10pt}
+ .notes-fiche textarea,.livrable button{display:none!important}.note-papier{display:block;white-space:pre-wrap;overflow-wrap:anywhere;min-height:12mm;padding:2mm;background:#f2f6fa}
+}
 </style></head>
 <body>
 <div class="topbar"><div class="topbar-in">
@@ -1207,6 +1233,45 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     return h;
   }
 
+  // La vue personnelle ne reçoit que les 35 choix du candidat et son nom.
+  function fichePersonnelle(nom,choix) {
+    if(!Array.isArray(choix)||choix.length!==N_C||!choix.every(function(x){return Number.isInteger(x)&&x>=1&&x<=5;}))return "";
+    var pistes=[
+      ["que les décisions importantes soient validées","pouvoir prendre des décisions dans votre périmètre","Quelle décision la dernière personne arrivée a-t-elle pu prendre seule ?"],
+      ["des échanges avec la direction dans un cadre défini","des contacts directs avec la direction","Quand et comment puis-je solliciter mon responsable ?"],
+      ["planifier le travail en amont","pouvoir ajuster les priorités au fil de la journée","Comment avez-vous réorganisé la semaine lors du dernier imprévu ?"],
+      ["que les remarques soient formulées avec tact","des retours directs","Comment signalez-vous une erreur dans un dossier urgent ?"],
+      ["avoir un périmètre de travail individuel","traiter les dossiers à plusieurs","Quels dossiers se traitent en binôme et lesquels se gèrent en autonomie ?"],
+      ["consolider les méthodes avant de les modifier","tester de nouvelles méthodes à petite échelle","Comment avez-vous choisi et testé votre dernier outil ?"],
+      ["des horaires prévisibles","une organisation souple des horaires","Quand vos horaires ont changé pour la dernière fois, à quel moment l’équipe a-t-elle été prévenue ?"]
+    ];
+    var valeurs=AXES.map(function(a,i){return {ai:i,cm:mean(choix.slice(i*PER,(i+1)*PER)),imp:choix[NSTYLE+i]};});
+    var ordre=valeurs.slice().sort(function(a,b){return b.imp-a.imp||Math.abs(b.cm-3)-Math.abs(a.cm-3)||a.ai-b.ai;});
+    var h='<article class="livrable perso"><section class="feuille"><div class="entete">Cairn Affinités · Document personnel</div><h2>Comment je travaille</h2><p>'+esc(nom)+' · Mes 35 réponses</p>';
+    h+='<p>Deux sujets pour préparer votre entretien, choisis selon l’importance indiquée puis selon les préférences les plus marquées.</p>';
+    ordre.slice(0,2).forEach(function(v,i){
+      var a=AXES[v.ai],p=pistes[v.ai];
+      var lecture=v.cm>=2.5&&v.cm<=3.5?"Vos réponses se situent entre les deux repères. Précisez dans quelles situations chaque façon de faire vous convient.":"Vous semblez préférer "+p[Number(v.cm>3)]+".";
+      h+='<div class="theme"><b>0'+(i+1)+' · '+esc(a.nom)+' · Importance '+v.imp+'/5</b><p>'+lecture+'</p><blockquote>« '+p[2]+' »</blockquote></div>';
+    });
+    h+='<p>Préparez un exemple vécu pour expliquer ce qui vous convient. Ces réponses décrivent vos préférences, sans mesurer vos compétences.</p>'+notesFiche(true)+'</section>';
+    return h+pageRadar(valeurs,true)+'</article>';
+  }
+  function notesFiche(perso){
+    var titres=perso?["Ce que je souhaite préciser","Ce que je veux encore demander"]:["Ce que le manager peut garantir","Point à vérifier, responsable et date de retour"];
+    return '<div class="notes-fiche"><b>Mes notes</b><small>Ces notes restent à l’écran jusqu’au changement de page. Imprimez la fiche pour les conserver.</small>'+titres.map(function(t){return '<label>'+t+'<textarea rows="2" maxlength="120" placeholder="Écrire ici…"></textarea><span class="note-papier"></span></label>';}).join("")+'</div>';
+  }
+  function pageRadar(valeurs,perso){
+    var positions=valeurs.map(function(a){return a.cm;});
+    var h='<section class="feuille"><div class="entete">Cairn Affinités · '+(perso?'Document personnel':'Confidentiel RH')+'</div><h2>'+(perso?'Mon radar de préférences':'Le radar de compatibilité')+'</h2>';
+    h+='<p>Chaque axe relie deux façons de travailler. Une valeur élevée signifie une position plus proche du second repère.</p>';
+    h+=radarSvg(valeurs.map(function(a,i){return {court:AXES[i].court,em:a.cm,dm:a.em};}),null,perso);
+    h+='<div class="legende">● '+(perso?'Mes préférences':'Candidature <span>◆ Équipe</span>')+'</div>';
+    h+='<table><thead><tr><th>Repères de 1 à 5</th><th>'+(perso?'Moi':'Candidat')+'</th>'+(perso?'':'<th>Équipe</th>')+'<th>Imp.</th></tr></thead><tbody>';
+    valeurs.forEach(function(a,i){var ax=AXES[i];h+='<tr><th>'+esc(ax.nom)+'<small>'+esc(ax.g)+' → '+esc(ax.d)+'</small></th><td>'+fr(positions[i])+'</td>'+(perso?'':'<td>'+fr(a.em)+'</td>')+'<td>'+a.imp+'/5</td></tr>';});
+    h+='</tbody></table><p class="small">Chaque thème résume quatre réponses. L’importance est déclarée séparément sur 5.'+(perso?'':' La moyenne de l’équipe exclut la direction.')+'</p></section>';
+    return h+'<button type="button" class="imprimer-fiche" data-print="1">Imprimer ou enregistrer en PDF</button><small class="no-print">Dans les options d’impression, désactivez les en-têtes et pieds de page du navigateur pour masquer le lien privé.</small>';
+  }
   function vueCandidat(m, an, c) {
     var h = '<div class="stack"><a href="#cabinet" data-retourc="1" class="small">← ' + esc(m.nom) + '</a>' +
       '<p class="label">Candidat</p><h1>' + esc(c.n) + '</h1></div>';
@@ -1221,7 +1286,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
       var questions = ["Quelle décision aimeriez-vous prendre seul et dans quel cas demanderiez-vous un avis ?", "À quels moments souhaitez-vous faire le point avec votre responsable ?", "Si une urgence bouscule le planning, comment souhaitez-vous revoir les priorités ?", "Comment préférez-vous recevoir un retour sur une erreur ?", "Sur quel type de dossier aimez-vous travailler à plusieurs ?", "Comment aimeriez-vous tester une nouvelle méthode de travail ?", "Quand les horaires changent, quel délai de prévenance vous faut-il ?"];
       var sujets=tri.filter(function(a){return a.st[0]!=="ok";}).slice(0,3);
       if(!sujets.length) sujets=[tri.slice().sort(function(a,b){return b.imp-a.imp;})[0]];
-      h += '<section class="panel stack"><p class="label">Préparer l’entretien</p><h2>'+esc(sujets[0].nom)+'</h2>';
+      h='<a href="#cabinet" data-retourc="1" class="small">← '+esc(m.nom)+'</a><article class="livrable"><section class="feuille"><div class="entete">Cairn Affinités · Confidentiel RH</div><h2>Entretien avec '+esc(c.n)+'</h2><p>'+esc(m.nom)+'</p><h3>'+esc(sujets[0].nom)+'</h3>';
         var styles=[
           ["des décisions plus centralisées","davantage de décisions déléguées"],
           ["des relations plus formelles avec la hiérarchie","plus de proximité avec la hiérarchie"],
@@ -1239,20 +1304,14 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
       });
       var commun=tri.find(function(a){return a.st[0]==="ok"&&sujets.indexOf(a)<0;});
       if(commun) h+='<div class="uxnote"><p class="label">Point commun à confirmer · '+esc(commun.nom)+'</p><p>'+questions[res.axes.indexOf(commun)]+'</p></div>';
-      h+='<p class="small">Décrivez une situation récente et demandez ce qui conviendrait à chacun. Ce radar ne mesure ni les compétences ni les chances de réussite.</p></section><details class="panel"><summary>Voir le radar et les 7 thèmes</summary><section class="stack">' +
-
-        '<div class="legend"><span><i class="sw c"></i>Candidat (préférence)</span><span><i class="sw e"></i>Équipe (vécu)</span><span><i class="sw d"></i>Direction (discours)</span></div>' +
-        radarSvg(an.axes, res.axes.map(function (a) { return a.cm; })) +
-        '<p class="small">Les questions prioritaires portent sur les écarts de 1,5 point ou plus avec une importance d’au moins 3/5, puis sur ceux d’au moins 0,75 point. Si les réponses sont proches, vérifiez un thème important.</p></section>';
-
-      h += '<section class="panel"><div class="stack" style="margin-bottom:14px"><h2>Thème par thème</h2></div>';
+      h+='<p class="small">Décrivez une situation récente du poste. Ce radar ne mesure ni les compétences ni les chances de réussite.</p>'+notesFiche(false)+'</section>'+pageRadar(res.axes,false)+'</article><details class="panel no-print"><summary>Approfondir avec le point de vue de la direction</summary><section>';
       tri.forEach(function (a) {
         var sens = a.cm > a.em ? a.d : a.g;
         h += '<div class="axis"><div class="axis-head"><h3>' + esc(a.nom) + '</h3>' +
           '<span><span class="pill ' + a.st[0] + '">' + a.st[1] + '</span><span class="cote">écart ' + fr(a.gap) + '</span></span></div>' +
           piste(a, [["d", "Direction", a.dm], ["e", "Équipe", a.em], ["c", "Candidat", a.cm]]) +
-          '<p class="small num">Importance pour lui : ' + a.imp + '/5' +
-          (a.gap >= 0.75 ? '. Il recherche un fonctionnement plus proche de « ' + esc(sens) + ' » que ce que vit l\'équipe.' : '.') + '</p>' +
+          '<p class="small num">Importance déclarée · ' + a.imp + '/5' +
+          (a.gap >= 0.75 ? '. Préférence plus proche de « ' + esc(sens) + ' » que ce que vit l\'équipe.' : '.') + '</p>' +
           (a.discours ? '<p class="small">La direction et l’équipe décrivent des pratiques différentes. Vérifiez le quotidien du poste avec le manager.</p>' : "") +
           '</div>';
       });
@@ -1272,7 +1331,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
       }
       h += '</details>';
     }
-    if(an.pret) h+='<div class="row"><button type="button" data-print="1">Imprimer la fiche d’entretien</button></div>';
+
     if(m.direct)return h;
     h += blocMsg() + '<div class="row">' + (S.confirmeSupprCand
       ? '<span class="small">Retirer ce candidat de la mission ?</span><button type="button" class="danger" data-supprc="oui">Oui, retirer</button><button type="button" class="ghost" data-supprc="non">Annuler</button>'
@@ -1280,7 +1339,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     return h;
   }
 
-  function radarSvg(axes, cv) {
+  function radarSvg(axes, cv, solo) {
     var cx = 210, cy = 150, R = 96, n = axes.length;
     function pt(k, v) {
       var ang = (-90 + k * 360 / n) * Math.PI / 180, r = R * v / 5;
@@ -1304,12 +1363,12 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
       s += '<polygon points="' + poly(axes.map(function (a) { return a.dm; })) + '" fill="none" stroke="var(--dir)" stroke-width="1.5" stroke-dasharray="4 4"/>';
       s += '<polygon points="' + poly(cv) + '" fill="var(--cand)" fill-opacity="0.14" stroke="var(--cand)" stroke-width="2"/>';
     } else {
-      s += '<polygon points="' + poly(axes.map(function (a) { return a.dm; })) + '" fill="var(--dir)" fill-opacity="0.10" stroke="var(--dir)" stroke-width="2"/>';
+      if(!solo)s += '<polygon points="' + poly(axes.map(function (a) { return a.dm; })) + '" fill="var(--dir)" fill-opacity="0.10" stroke="var(--dir)" stroke-width="2"/>';
     }
     axes.forEach(function (a, k) {
-      var e = pt(k, a.em), d = pt(k, a.dm);
+      var e = pt(k, a.em), d = pt(k, solo?0:a.dm);
       s += '<circle cx="' + e[0].toFixed(1) + '" cy="' + e[1].toFixed(1) + '" r="3.5" fill="var(--team)"/>';
-      s += '<rect x="' + (d[0] - 3.5).toFixed(1) + '" y="' + (d[1] - 3.5).toFixed(1) + '" width="7" height="7" fill="var(--dir)" transform="rotate(45 ' + d[0].toFixed(1) + ' ' + d[1].toFixed(1) + ')"/>';
+      if(!solo)s += '<rect x="' + (d[0] - 3.5).toFixed(1) + '" y="' + (d[1] - 3.5).toFixed(1) + '" width="7" height="7" fill="var(--dir)" transform="rotate(45 ' + d[0].toFixed(1) + ' ' + d[1].toFixed(1) + ')"/>';
     });
     if (cv) cv.forEach(function (v, k) {
       var c = pt(k, v);
@@ -1773,7 +1832,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
           ? "Votre nom ne figure pas dans le code. Votre message peut vous identifier."
           : r.role === "c" ? "Le code contient le nom que vous avez indiqué, pour que votre contact vous reconnaisse. Vous pouvez lui demander la restitution de vos résultats."
           : "Le code ne contient pas votre nom.") + '</p></div>' +
-        '<div class="row"><button type="button" class="ghost" id="btn-modifier">Modifier mes réponses</button></div>'+effacerChoix(true);
+        '<div class="row"><button type="button" class="ghost" id="btn-modifier">Modifier mes réponses</button></div>'+effacerChoix(true)+(r.role==="c"?fichePersonnelle(r.nom,r.a):"");
     }
 
     if (r.etape < 0) {
@@ -1893,6 +1952,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
       var res=await requeteRH("envoyerRH",route,{v:VERSION,a:r.a.join(""),n:r.nom,accord:r.accord});
       if(S.route!==route)return;
       if(!res.recue)throw Error("Réception non confirmée. Réessayez.");
+      if(r.role==="c")route.fiche=fichePersonnelle(r.nom,r.a);
       route.data.recue=true;effacerDirect(route);
     }catch(e){route.err=e.message;}
     finally{route.busy=false;if(S.route===route){rendre();window.scrollTo(0,0);}}
@@ -1933,7 +1993,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     if(route.busy)return '<p class="uxhint" role="status">'+(r&&r.valider?"Envoi en cours…":"Chargement du dossier…")+'</p>';
     if(!d)return err+'<button id="actualiser-rh">Réessayer</button>';
     if(route.admin)return err+suiviDirect(d);
-    if(d.recue)return '<section class="panel stack"><p class="label">✓ Réponse reçue</p><h1>Merci pour votre participation</h1><p>Une réponse a été enregistrée pour cette invitation. Vous pouvez fermer cette page.</p></section>';
+    if(d.recue)return '<section class="panel stack"><p class="label">✓ Réponse reçue</p><h1>Merci pour votre participation</h1><p>Une réponse a été enregistrée pour cette invitation.</p></section>'+(route.fiche?'<p class="uxnote">Enregistrez votre fiche personnelle avant de quitter ou de recharger cette page.</p>'+route.fiche:'');
     if(r.valider)return '<section class="panel stack"><p class="label">'+r.a.length+' réponses sur '+r.a.length+'</p><h1>Tout est prêt</h1><p>Votre réponse sera rattachée au recrutement « '+esc(d.titre)+' ». Après réception, vous ne pourrez plus la modifier ici.</p>'+err+'<button id="envoyer-rh">'+(err?"Réessayer l’envoi":"Envoyer mes réponses")+'</button><button class="ghost" id="revoir-rh">Relire mes choix</button></section>';
     if(r.etape>=0)return vueRepondre();
     var cand=r.role==="c",nb=r.a.filter(Boolean).length;
@@ -2397,6 +2457,9 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     }
   });
 
+  window.addEventListener("beforeprint",function(){
+    app.querySelectorAll(".notes-fiche textarea").forEach(function(t){t.nextElementSibling.textContent=t.value;});
+  });
   window.addEventListener("hashchange", router);
   document.addEventListener("click", function (ev) { var b = ev.target.closest("[data-navtop]"); if (b) location.hash = b.dataset.navtop; });
 
