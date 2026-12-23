@@ -533,6 +533,21 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
  .livrable small{font-size:9pt}.livrable th,.livrable td{padding:1.4mm;font-size:10pt}
  .notes-fiche textarea,.livrable button{display:none!important}.note-papier{display:block;white-space:pre-wrap;overflow-wrap:anywhere;min-height:12mm;padding:2mm;background:#f2f6fa}
 }
+</style><style>
+.carte-profil{display:grid;grid-template-columns:1.15fr 1fr;gap:22px;align-items:center}
+.carte-profil svg{display:block;width:100%;height:auto;border-radius:12px;box-shadow:0 6px 24px #11193218}
+.carte-profil label{display:block;font-size:15px}.carte-profil input.signature{margin-top:7px;width:100%}
+.detail-perso summary{font-weight:bold;cursor:pointer;color:#204edb;margin-bottom:14px}
+.livrable .guide-rh .theme b{font-size:13px}.livrable .guide-rh .theme p{font-size:17px;font-weight:600}
+@media(max-width:620px){.carte-profil{grid-template-columns:1fr}}
+@media print{
+ #app:has(.detail-perso)>:not(.detail-perso){display:none!important}
+ #app:has(.detail-perso)>.detail-perso{display:block!important}
+ .detail-perso summary,.carte-profil{display:none!important}
+ .livrable .guide-rh .theme{break-inside:avoid}
+ .livrable .guide-rh .theme p{font-size:11pt}
+ .livrable .feuille+.guide-rh{break-before:page}
+}
 </style></head>
 <body>
 <div class="topbar"><div class="topbar-in">
@@ -1234,6 +1249,110 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
   }
 
   // La vue personnelle ne reçoit que les 35 choix du candidat et son nom.
+  function carteReseau(valeurs,signature,nuit){
+    var ink=nuit?"#F2F5FF":"#161942",bleu=nuit?"#A9F5D6":"#443DF4",fond=nuit?"#15173C":"#FAF8F3",cercle=nuit?"#444570":"#D7D5E4",orange=nuit?"#FF966C":"#FB7345";
+    var phrases=[
+      ["Des validations claires.","De la liberté pour agir."],
+      ["Des rôles bien définis.","Un dialogue de proximité."],
+      ["Le temps de planifier.","De la place pour l’imprévu."],
+      ["Le sens des nuances.","Des échanges directs."],
+      ["Un périmètre bien à moi.","Le plaisir du collectif."],
+      ["Des méthodes éprouvées.","De la place pour tester."],
+      ["Un cadre clair.","Un rythme flexible."]
+    ];
+    var tags=[["Validation","Autonomie"],["Rôles définis","Proximité"],["Planification","Réactivité"],["Tact","Franchise"],["Indépendance","Coopération"],["Continuité","Exploration"],["Stabilité","Souplesse"]];
+    var tri=valeurs.filter(function(a){return Math.abs(a.cm-3)>.5;}).sort(function(a,b){return b.imp-a.imp||Math.abs(b.cm-3)-Math.abs(a.cm-3)||a.ai-b.ai;});
+    function phrase(i,def){var a=tri[i];return a?phrases[a.ai][+(a.cm>3)]:def;}
+    var lignes=[phrase(0,"Mon style de travail."),phrase(1,"À découvrir ensemble.")];
+    var mots=tri.slice(0,3).map(function(a){return tags[a.ai][+(a.cm>3)];});
+    if(!mots.length)mots=["Mes préférences","Selon la situation"];
+    var s='<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350" role="img" aria-label="Mon style de travail sur sept axes" font-family="Arial, sans-serif">';
+    function txt(x,y,t,z,c,w,align){s+='<text x="'+x+'" y="'+y+'" font-size="'+z+'" font-weight="'+(w||700)+'" fill="'+c+'" text-anchor="'+(align||"start")+'">'+esc(t)+'</text>';}
+    function rond(x,y,r,f){s+='<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+f+'"/>';}
+    function point(i,r){var a=i*2*Math.PI/7;return [540+Math.sin(a)*r,719-Math.cos(a)*r];}
+    function poly(v){return v.map(function(k,i){return point(i,k).join(",");}).join(" ");}
+    s+='<defs><linearGradient id="prisme" x1="0%" y1="0%" x2="95%" y2="100%"><stop stop-color="'+bleu+'"/><stop offset="1" stop-color="'+(nuit?"#6677FE":"#9A86FF")+'"/></linearGradient></defs><rect width="1080" height="1350" fill="'+fond+'"/>';
+    for(var k=0;k<8;k++)s+='<ellipse cx="1065" cy="0" rx="'+(120+28*k)+'" ry="'+(50+15*k)+'" fill="none" stroke="'+bleu+'" stroke-width="3" transform="rotate(-52 1065 0)"/>';
+    rond(80,87,12,orange);txt(109,98,"MON STYLE DE TRAVAIL",29,ink);
+    lignes.forEach(function(t,i){txt(61,205+i*91,t,Math.min(89,Math.floor(1660/t.length)),i?bleu:ink);});
+    txt(65,369,signature||"Mes préférences au quotidien",39,ink,400);
+    for(var j=1;j<=5;j++)s+='<polygon points="'+poly(valeurs.map(function(){return j*54;}))+'" stroke="'+cercle+'" stroke-width="2.6" fill="none"/>';
+    var lib=valeurs.map(function(a){return [["Validation","Autonomie"],["Cadre formel","Proximité"],["Planification","Adaptation"],["Tact","Franchise"],["Travail solo","Collectif"],["Continuité","Exploration"],["Stabilité","Souplesse"]][a.ai][+(a.cm>=3)];});
+    valeurs.forEach(function(v,i){
+      var a=point(i,270),b=point(i,312);
+      s+='<path d="M540 719L'+a.join(" ")+'" fill="none" stroke="'+cercle+'" stroke-width="2"/>';
+      txt(b[0],b[1]+13,lib[i],33,ink,700,i===0?"middle":i<4?"start":"end");
+    });
+    var pos=valeurs.map(function(v){return (3+Math.abs(v.cm-3))*54;});
+    s+='<polygon points="'+poly(pos)+'" fill="url(#prisme)" fill-opacity=".72" stroke="'+bleu+'" stroke-width="7" stroke-linejoin="round"/>';
+    pos.forEach(function(r,i){var p=point(i,r);rond(p[0],p[1],14,fond);rond(p[0],p[1],9,bleu);});
+    var pas=944/mots.length;
+    mots.forEach(function(m,i){var x=68+i*pas;s+='<rect x="'+(x+4)+'" y="1065" width="'+(pas-8)+'" height="77" rx="38" fill="'+(nuit?"#31335F":"#EDEBFF")+'"/>';txt(x+pas/2,1116,m,31,bleu,700,"middle");});
+    txt(540,1201,"Chaque axe pointe vers le style privilégié. Le troisième cercle indique un équilibre.",24,ink,400,"middle");
+    s+='<path d="M65 1240H1015" stroke="'+cercle+'" stroke-width="2"/>';
+    [54,38,23].forEach(function(w,i){s+='<rect x="'+(92-w/2)+'" y="'+(1303-18*i)+'" width="'+w+'" height="14" rx="7" fill="'+[ink,bleu,orange][i]+'"/>';});
+    txt(136,1308,"Cairn Affinités",37,ink);txt(1014,1305,"7 PRÉFÉRENCES",24,ink,700,"end");
+    return s+"</svg>";
+  }
+  function partageProfil(valeurs){
+    return '<section class="carte-profil no-print" data-valeurs="'+valeurs.map(function(a){return a.cm+":"+a.imp;}).join(",")+'"><div class="dessin">'+carteReseau(valeurs,"",false)+'</div><div class="stack"><h2>Ma carte à partager</h2><p>Choisissez ce que vous souhaitez montrer. La carte ne contient ni employeur, ni comparaison, ni note d’entretien.</p><label>Prénom ou pseudo facultatif<input type="text" maxlength="24" autocomplete="off" class="signature" placeholder="Sans prénom"></label><label><input type="checkbox" class="fond-nuit"> Fond nuit</label><button type="button" data-exportcarte="1">Télécharger le PNG</button><small role="status">1080 × 1350 px · Aucun partage automatique</small></div></section>';
+  }
+  function dessinerProfil(zone){
+    var v=zone.dataset.valeurs.split(",").map(function(p,i){var a=p.split(":");return {ai:i,cm:+a[0],imp:+a[1]};});
+    var svg=carteReseau(v,zone.querySelector(".signature").value.trim(),zone.querySelector(".fond-nuit").checked);
+    zone.querySelector(".dessin").innerHTML=svg;
+    return svg;
+  }
+  function exporterProfil(zone){
+    var fichier=new Blob([dessinerProfil(zone)],{type:"image/svg+xml;charset=utf-8"}),url=URL.createObjectURL(fichier),image=new Image(),etat=zone.querySelector("[role=status]");
+    function telecharger(blob,ext){
+      var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="Cairn-Mon-style."+ext;
+      document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href);},60000);
+      etat.textContent=ext==="png"?"Carte PNG préparée.":"Export PNG indisponible. Carte vectorielle SVG préparée.";
+    }
+    image.onload=function(){
+      URL.revokeObjectURL(url);
+      try{var toile=document.createElement("canvas");toile.width=1080;toile.height=1350;toile.getContext("2d").drawImage(image,0,0);
+      toile.toBlob(function(b){if(b)telecharger(b,"png");else telecharger(fichier,"svg");},"image/png");}catch(e){telecharger(fichier,"svg");}
+    };
+    image.onerror=function(){URL.revokeObjectURL(url);telecharger(fichier,"svg");};image.src=url;
+  }
+
+  function guideEntretien(axes){
+    var questions=[
+      ["Quelle décision aimeriez-vous prendre seul et dans quel cas demanderiez-vous un avis ?","Quelle décision la dernière recrue a-t-elle pu prendre seule dès son premier mois ?","Si votre responsable est absent et qu’une dépense urgente se présente, comment procédez-vous ?","À partir de quel montant ou de quel risque faut-il une validation ?"],
+      ["À quels moments souhaitez-vous faire le point avec votre responsable ?","Comment un membre de l’équipe a-t-il récemment sollicité la direction ?","Si une consigne paraît incohérente, à qui en parlez-vous en premier ?","Quel rendez-vous régulier pouvez-vous proposer pendant le premier mois ?"],
+      ["Si une urgence bouscule le planning, comment souhaitez-vous revoir les priorités ?","Lors de la dernière urgence, quel travail avez-vous accepté de décaler ?","Racontez une semaine où la charge a doublé. Quel repère vous a aidé à vous organiser ?","Qui tranche quand deux dossiers doivent être livrés le même jour ?"],
+      ["Comment préférez-vous recevoir un retour sur une erreur ?","Lors du dernier désaccord avec un collègue, où et comment en avez-vous parlé ?","Un chiffre vous paraît faux en réunion. Comment le signalez-vous ?","Quels retours réservez-vous à un échange individuel ?"],
+      ["Sur quel type de dossier aimez-vous travailler à plusieurs ?","Lors du dernier pic de charge, comment les dossiers ont-ils été répartis ?","Que faites-vous quand un collègue a besoin d’aide le jour de votre propre échéance ?","Qui répond du résultat final lorsqu’un dossier est traité en binôme ?"],
+      ["Comment aimeriez-vous tester une nouvelle méthode de travail ?","Comment avez-vous introduit le dernier outil dans l’équipe ?","Qu’aimeriez-vous vérifier avant de remplacer une méthode qui fonctionne ?","Après un premier essai, comment décidez-vous de conserver ou de modifier le processus ?"],
+      ["Quand les horaires changent, quel délai de prévenance vous faut-il ?","Lors des deux dernières périodes de pointe, à quelle heure l’équipe a-t-elle terminé et quand l’a-t-elle su ?","Si un message arrive après votre journée, comment distinguez-vous ce qui peut attendre du reste ?","Quelles règles de récupération et de relais pouvez-vous garantir après une soirée tardive ?"]
+    ];
+    var ordre=axes.map(function(a,i){
+      var delta=Math.max(Math.abs(a.cm-a.dm),Math.abs(a.cm-a.em));
+      return {i:i,a:a,delta:delta,priorite:delta>=1.5&&a.imp>=3?2:delta>=.75?1:0};
+    }).sort(function(a,b){return b.priorite-a.priorite||b.delta-a.delta||b.a.imp-a.a.imp||a.i-b.i;});
+    var result=[];
+    function ajouter(v,k){
+      var a=v.a;
+      result.push({theme:a.nom,qui:k%2?"Manager":"Candidat",q:questions[v.i][k],niveau:v.priorite,repere:"Candidat "+fr(a.cm)+" · Direction "+fr(a.dm)+" · Équipe "+fr(a.em)+" · Importance "+a.imp+"/5"});
+    }
+    ajouter(ordre[0],0);ajouter(ordre[0],1);ajouter(ordre[0],2);
+    ordre.slice(1).forEach(function(v,i){ajouter(v,i%2);});
+    ajouter(ordre[0],3);
+    return result;
+  }
+  function pagesGuide(axes){
+    var lignes=guideEntretien(axes);
+    return [0,5].map(function(debut){
+      return '<section class="feuille guide-rh"><div class="entete">Cairn Affinités · Guide RH · '+(debut?2:1)+'/2</div><h2>'+(debut?"Compléter l’échange":"Les questions à poser")+'</h2><p class="small">Posez les questions au manager et au candidat séparément. Les écarts sont calculés séparément avec la direction et avec l’équipe. Un point à confirmer ne signale pas de difficulté.</p>'+
+      lignes.slice(debut,debut+5).map(function(l,i){
+        var style=l.niveau===2?"Priorité":l.niveau?"À clarifier":"À confirmer";
+        return '<div class="theme"><label><input type="checkbox" aria-label="Question abordée"> <b>'+String(debut+i+1).padStart(2,"0")+' · '+l.qui+' · '+esc(l.theme)+' · '+style+'</b></label><p>'+esc(l.q)+'</p><small>'+esc(l.repere)+'</small></div>';
+      }).join("")+'</section>';
+    }).join("");
+  }
+
   function fichePersonnelle(nom,choix) {
     if(!Array.isArray(choix)||choix.length!==N_C||!choix.every(function(x){return Number.isInteger(x)&&x>=1&&x<=5;}))return "";
     var pistes=[
@@ -1255,7 +1374,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
       h+='<div class="theme"><b>0'+(i+1)+' · '+esc(a.nom)+' · Importance '+v.imp+'/5</b><p>'+lecture+'</p><blockquote>« '+p[2]+' »</blockquote></div>';
     });
     h+='<p>Préparez un exemple vécu pour expliquer ce qui vous convient. Ces réponses décrivent vos préférences, sans mesurer vos compétences.</p>'+notesFiche(true)+'</section>';
-    return h+pageRadar(valeurs,true)+'</article>';
+    return partageProfil(valeurs)+'<details class="detail-perso"><summary>Mes repères privés et mes questions pour l’entretien</summary>'+h+pageRadar(valeurs,true)+'</article></details>';
   }
   function notesFiche(perso){
     var titres=perso?["Ce que je souhaite préciser","Ce que je veux encore demander"]:["Ce que le manager peut garantir","Point à vérifier, responsable et date de retour"];
@@ -1283,9 +1402,8 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
         var o = { crit: 0, warn: 1, ok: 2 };
         return (o[a.st[0]] - o[b.st[0]]) || (b.gap - a.gap);
       });
-      var questions = ["Quelle décision aimeriez-vous prendre seul et dans quel cas demanderiez-vous un avis ?", "À quels moments souhaitez-vous faire le point avec votre responsable ?", "Si une urgence bouscule le planning, comment souhaitez-vous revoir les priorités ?", "Comment préférez-vous recevoir un retour sur une erreur ?", "Sur quel type de dossier aimez-vous travailler à plusieurs ?", "Comment aimeriez-vous tester une nouvelle méthode de travail ?", "Quand les horaires changent, quel délai de prévenance vous faut-il ?"];
-      var sujets=tri.filter(function(a){return a.st[0]!=="ok";}).slice(0,3);
-      if(!sujets.length) sujets=[tri.slice().sort(function(a,b){return b.imp-a.imp;})[0]];
+      var guide=guideEntretien(res.axes);
+      var sujets=[res.axes.find(function(a){return a.nom===guide[0].theme;})];
       h='<a href="#cabinet" data-retourc="1" class="small">← '+esc(m.nom)+'</a><article class="livrable"><section class="feuille"><div class="entete">Cairn Affinités · Confidentiel RH</div><h2>Entretien avec '+esc(c.n)+'</h2><p>'+esc(m.nom)+'</p><h3>'+esc(sujets[0].nom)+'</h3>';
         var styles=[
           ["des décisions plus centralisées","davantage de décisions déléguées"],
@@ -1300,11 +1418,13 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
         if(i) h+='<h3>'+esc(a.nom)+'</h3>';
         var ai=res.axes.indexOf(a);
         var lecture=a.st[0]==="ok"?"Les préférences exprimées sont proches du quotidien décrit par l’équipe.":"Par rapport au quotidien décrit par l’équipe, "+esc(c.n)+" préfère "+styles[ai][Number(a.cm>a.em)]+".";
-        h+='<p>'+lecture+'</p><p class="uxhint"><strong>« '+questions[ai]+' »</strong></p><p class="small">Importance pour '+esc(c.n)+' · '+a.imp+'/5</p>';
+        if(Math.abs(a.cm-a.dm)>=.75)lecture+=" La direction décrit un fonctionnement différent des préférences exprimées. Vérifiez ce point avec le manager du poste.";
+        h+='<p>'+lecture+'</p><p class="uxhint"><strong>'+esc(guide[0].repere)+'</strong></p><p class="small">'+(guide[0].niveau===2?"À explorer en premier":"À vérifier en entretien")+' · Voir les questions 1 à 3 du guide.</p>';
       });
-      var commun=tri.find(function(a){return a.st[0]==="ok"&&sujets.indexOf(a)<0;});
-      if(commun) h+='<div class="uxnote"><p class="label">Point commun à confirmer · '+esc(commun.nom)+'</p><p>'+questions[res.axes.indexOf(commun)]+'</p></div>';
-      h+='<p class="small">Décrivez une situation récente du poste. Ce radar ne mesure ni les compétences ni les chances de réussite.</p>'+notesFiche(false)+'</section>'+pageRadar(res.axes,false)+'</article><details class="panel no-print"><summary>Approfondir avec le point de vue de la direction</summary><section>';
+      var commun=tri.filter(function(a){return a.st[0]==="ok"&&Math.abs(a.cm-a.dm)<.75&&sujets.indexOf(a)<0;}).sort(function(a,b){return a.gap-b.gap;})[0];
+      if(commun) h+='<div class="uxnote"><p class="label">Point commun à confirmer · '+esc(commun.nom)+'</p><p>Les réponses sont proches sur cet axe. Demandez un exemple de pratique récente.</p></div>';
+      h+='<p class="small">10 questions pour le candidat et son manager, puis le radar détaillé.</p>';
+      h+='<p class="small">Décrivez une situation récente du poste. Ce radar ne mesure ni les compétences ni les chances de réussite.</p>'+notesFiche(false)+'</section>'+pagesGuide(res.axes)+pageRadar(res.axes,false)+'</article><details class="panel no-print"><summary>Approfondir avec le point de vue de la direction</summary><section>';
       tri.forEach(function (a) {
         var sens = a.cm > a.em ? a.d : a.g;
         h += '<div class="axis"><div class="axis-head"><h3>' + esc(a.nom) + '</h3>' +
@@ -2066,13 +2186,13 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     var prof = profilDe(r.a), prenom = prenomDe(r.nom), vv = r.viv || {};
     var h = '<div class="stack"><p class="label">Test candidat libre</p><h1>Votre profil de travail</h1>' +
       '<p class="lead">Voici l\'environnement dans lequel vous travaillez le mieux. Partagez-le sur vos réseaux, et rejoignez notre vivier si vous souhaitez être proposé·e à des entreprises qui fonctionnent comme vous.</p></div>';
-    h += carteProfil(prenom, prof);
-    h += '<section class="panel stack"><h2>Partager mon profil</h2>' +
+    h += fichePersonnelle(r.nom,r.a);
+    h += '<details class="panel no-print"><summary>Autre format · Partager un lien avec mon prénom</summary>' +
       '<div class="row"><button type="button" class="grow" id="btn-image">Télécharger l\'image</button>' +
       '<button type="button" class="ghost grow" id="btn-lien">Copier le lien</button>' +
       (navigator.share ? '<button type="button" class="ghost grow" id="btn-partager-profil">Partager…</button>' : "") + '</div>' +
       '<span class="small" id="partage-etat" role="status"></span>' +
-      '<p class="small">L\'image et le lien ne montrent que votre profil général, avec votre prénom. Vos réponses détaillées et vos priorités restent privées.</p></section>';
+      '<p class="small">L\'image et le lien ne montrent que votre profil général, avec votre prénom. Vos réponses détaillées et vos priorités restent privées.</p></details>';
     h += '<section class="panel stack vivier-rejoindre"><p class="label">Facultatif</p><h2>Rejoindre le vivier Cairn Affinités</h2>' +
       '<p>Nous présentons des candidats à des PME et ETI dont le fonctionnement réel, mesuré auprès de leurs équipes, correspond à leur profil. Gratuit et sans engagement.</p>';
     if (vv.ok) {
@@ -2341,6 +2461,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     var t = ev.target.closest("button, a"); if (!t) return;
     var r = S.rep;
     function haut() { rendre(); window.scrollTo(0, 0); }
+    if(t.dataset.exportcarte)return exporterProfil(t.closest(".carte-profil"));
     if (t.id==="actualiser-rh")return chargerRH();
     if (t.id==="envoyer-rh")return envoyerRH();
     if (t.id==="revoir-rh"){S.route.err="";r.valider=false;r.etape=0;return haut();}
@@ -2457,6 +2578,9 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     }
   });
 
+  app.addEventListener("input",function(e){
+    if(e.target.matches(".signature,.fond-nuit"))dessinerProfil(e.target.closest(".carte-profil"));
+  });
   window.addEventListener("beforeprint",function(){
     app.querySelectorAll(".notes-fiche textarea").forEach(function(t){t.nextElementSibling.textContent=t.value;});
   });

@@ -30,3 +30,17 @@ assert.equal((perso.match(/<td>/g)||[]).length,14)
 assert.equal(x.fichePersonnelle('Camille',[1,2]),'')
 assert(card.includes('Équipe</th>')&&card.includes('Confidentiel RH')&&card.includes('notes-fiche'))
 console.log('Fiches OK • radar individuel, tableau RH, notes et données incomplètes')
+for(let i=0;i<7;i++){
+ const axes=a.axes.map((v,k)=>({...v,cm:3,em:3,dm:i===k?5:3,imp:5}))
+ const guide=x.guideEntretien(axes)
+ assert.equal(guide.length,10)
+ assert.equal(new Set(guide.map(l=>l.q)).size,10)
+ assert.equal(guide[0].theme,axes[i].nom)
+ assert.equal(guide[0].niveau,2)
+}
+for(const nuit of [true,false]){
+ const svg=x.carteReseau(a.axes.map((v,i)=>({ai:i,cm:i%2?5:1,imp:3})),'Leo <b>',nuit)
+ assert(svg.includes('Leo &lt;b&gt;')&&svg.includes('1080 1350'))
+ assert(!/NaN|undefined|CAIRN-|Finance|Camille/.test(svg))
+}
+console.log('10 questions uniques, 7 priorités et 2 palettes OK')
