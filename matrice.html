@@ -1,0 +1,159 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Cairn · Matrice de compétences</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#133b38;background:#f7f6f0;font:15px/1.5 system-ui,sans-serif}main,header,footer{max-width:1180px;margin:auto;padding:18px 26px}.row,header,nav,.legend{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid #d5dfd9}.brand{font-size:21px;letter-spacing:-.7px}.brand:before{content:"";display:inline-block;width:25px;height:7px;background:#144441;border-radius:60%;box-shadow:2px -8px #2b8877,0 -16px #fa9362;margin:16px 10px 0 0}button,input,select{font:inherit;color:inherit;padding:9px 12px;border:1px solid #c5d5ce;border-radius:9px;background:white;min-width:0;max-width:100%}button,select{cursor:pointer}button{font-weight:650;font-size:14px}button:hover{border-color:#16866c}button:disabled{opacity:.55;cursor:default}.primary,nav button[aria-pressed=true]{background:#10594e;color:white;border-color:#10594e}nav button{flex:1;padding:13px 6px}h1,h2{font:normal clamp(31px,4vw,47px)/1.1 Georgia;letter-spacing:-1px;margin:12px 0}h2{font-size:29px}h3,p{margin:6px 0 12px}.tag,small,footer{color:#4d6661;font-size:14px}.tag{font-weight:750;letter-spacing:1.6px;text-transform:uppercase;font-size:12px;color:#0b6d59;margin-top:12px}.panel{margin:17px 0;background:white;border-radius:18px;border:1px solid #dce5df;padding:20px;overflow-wrap:anywhere}.spread{justify-content:space-between}.legend{gap:10px 23px;margin:16px 0}.legend span{display:flex;align-items:center;gap:6px;font-size:14px}.dot{display:inline-grid;place-items:center;width:27px;height:27px;border-radius:50%;font:700 14px system-ui;color:white;print-color-adjust:exact;flex-shrink:0}.c4{background:#08775a}.c3{background:#ffbf40;color:#533500}.c2{background:#e56121;color:#251203}.c1{background:#b63445}.c0{background:white;color:#778481;border:1px dashed #93a8a2}.scroll{overflow:auto;max-height:62vh;border:1px solid #dae4de;border-radius:12px}table{width:100%;border-spacing:0;text-align:center;font-size:14px}th,td{border-bottom:1px solid #e4eae6;padding:4px;min-width:101px}th{background:#eef4ef;overflow-wrap:anywhere}thead th{position:sticky;top:0;z-index:3;padding:11px 6px}th:first-child{text-align:left;min-width:260px;max-width:300px;position:sticky;left:0;z-index:2;padding-left:13px}thead th:first-child{z-index:4}tbody th{background:white;font-weight:550}tr.on td,tr.on th{background:#ecf7f0}td button{border:0;background:transparent;padding:5px;width:100%}td button:hover{background:#dbece6}th label{display:flex;align-items:center;gap:8px;cursor:pointer}input[type=checkbox]{width:19px;height:19px;accent-color:#086458;flex-shrink:0}.info{padding:14px;background:#e6f2eb;border-radius:10px;margin:12px 0}.warn{background:#fff0db}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:10px}.grid label{display:flex;align-items:center;gap:6px}.grid input{width:100%}.grid button{padding:9px}.stats{display:grid;grid-template-columns:repeat(4,1fr);background:#103c39;color:white;border-radius:15px;gap:10px;padding:20px;margin-top:18px}.stats b{font:33px Georgia;color:#ffbe97;display:block}.line{padding:13px 0;border-bottom:1px solid #dce5df;break-inside:avoid}.line label{display:flex;align-items:center;gap:6px;margin:5px 0}summary{cursor:pointer;font-weight:650}dialog{border:none;border-radius:20px;width:min(410px,94vw);color:inherit}dialog::backdrop{background:#103c3999}dialog button{display:flex;gap:9px;align-items:center;margin:7px 0;width:100%;text-align:left}a{color:inherit}.num{width:95px}.print{display:none}[hidden]{display:none!important}
+@media(max-width:680px){main,header,footer{padding:12px}.panel{padding:12px}.stats{grid-template-columns:1fr 1fr}.legend{gap:7px}.legend span{font-size:12px}nav{gap:5px}nav button{font-size:13px}th:first-child{min-width:137px;max-width:144px;padding:5px;font-size:12px}th,td{min-width:74px}.scroll{max-height:65vh}.dot{width:25px;height:25px}.grid{grid-template-columns:1fr}input,select{font-size:16px}}
+@page{size:A4 landscape;margin:12mm}@media print{body{background:white;font-size:10pt}header,main{padding:0}header,.no,nav,footer,main>section,dialog{display:none!important}.print{display:block}.sheet{break-before:page}.sheet:first-child{break-before:auto}th,td,th:first-child{position:static!important;min-width:0!important;padding:5px!important;font-size:10pt!important}tr{break-inside:avoid}.stats{background:white;color:#143b38;border:1px solid}.stats b{color:#143b38}input,button{display:none}.line{padding:6px 0}}
+</style></head><body>
+<header><b class="brand">Cairn Affinités</b><div class="row"><button id="blank">Ma matrice</button><button id="example">Exemple</button><button id="load">Reprendre</button><input id="file" type="file" accept=".json" hidden><button id="save">Enregistrer</button><button class="primary" id="pdf">Imprimer / PDF</button></div></header>
+<main><div class="no"><div class="row spread"><p class="tag">Avant de recruter · Compétences de l’équipe</p><small id="status" role="status"></small></div>
+<h1>Qui sait faire quoi ?</h1><p>Évaluez les tâches de l’équipe, puis cochez celles que vous envisagez de confier à la prochaine recrue.</p></div>
+<nav><button data-tab="0">1 · Matrice</button><button data-tab="1">2 · Futur poste</button><button data-tab="2">3 · Charge</button></nav>
+<section id="s0">
+<div class="panel"><div class="row spread"><b>Personnes de l’équipe</b><button id="plus">+ Une personne</button></div><div class="grid" id="names" style="margin:12px 0"></div>
+<div class="row"><select id="bank" aria-label="Bibliothèque de tâches"></select><button id="insert">Ajouter cette liste</button><button id="custom">+ Une tâche</button><button id="edit">Modifier les tâches</button></div><div id="editor" class="grid" hidden></div></div>
+<div class="panel"><div class="row spread"><strong id="counter"></strong><label><input id="filter" type="checkbox"> Futur poste uniquement</label></div>
+<div class="legend" id="key"></div><p class="sub"><small>Cliquez sur un rond pour changer le niveau. Un tiret correspond à une case non renseignée. Sur mobile, faites défiler le tableau latéralement.</small></p>
+<div class="scroll" id="table"></div><div class="row spread" style="margin-top:14px"><small id="picked"></small><button class="primary" data-tab="1">Étudier le poste →</button></div></div>
+<div class="panel"><h2>Besoins de formation par personne</h2><p>Sur toute la matrice. Une compétence absente ne justifie une formation que si la tâche entre dans le périmètre souhaité.</p><div id="skills"></div></div></section>
+<section id="s1" hidden><div class="panel"><label>Poste envisagé <input id="job" maxlength="80" placeholder="Ex. Gestionnaire ADV"></label><div id="coverage"></div><div class="row spread"><button data-tab="0">← Revoir la matrice</button><button class="primary" data-tab="2">Vérifier la charge →</button></div></div></section>
+<section id="s2" hidden><div class="panel"><h2>Combien d’heures reste-t-il ?</h2><p>Pour un même mois, renseignez le travail supplémentaire à couvrir et la capacité réelle de chacun. Déduisez congés, réunions et marge de sécurité du temps mobilisable. Incluez dans la charge les obligations existantes, hors nouvelles tâches.</p>
+<div id="work"></div><div id="res" aria-live="polite"></div><button data-tab="1">← Revoir le poste</button></div></section>
+<div class="print" id="paper"></div></main>
+<footer>Diagnostic local · Données déclaratives à confirmer avec l’équipe. Utilisez des prénoms ou initiales distincts. Enregistrez avant de fermer. Le fichier JSON contient vos saisies en clair. Aucun envoi automatique.</footer>
+<dialog id="picker"><h3 id="who"></h3><div id="choices"></div><button onclick="el('picker').close()">Annuler</button></dialog>
+<script>
+const el=id=>document.getElementById(id),esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const levels=['Non renseigné','Aucune compétence constatée','Formation nécessaire','À approfondir','Autonome'];
+const explain=['Laisser en attente','Aucun acquis identifié sur cette tâche','Un apprentissage structuré est nécessaire','Réalise les cas courants avec une relecture ciblée','Traite seul les cas attendus et sait quand alerter'];
+const bank={
+'Commerce et ADV':['Qualifier une demande','Préparer un devis standard','Chiffrer une offre sur mesure','Valider une remise','Saisir une commande','Confirmer les délais','Relancer un devis','Mettre à jour le CRM','Traiter une réclamation','Établir un avoir','Analyser les ventes','Préparer le bilan client'],
+'Finance et comptabilité':['Contrôler les factures','Imputer les écritures','Lettrer les comptes','Rapprocher les banques','Relancer les impayés','Contrôler les notes de frais','Suivre la trésorerie','Préparer la clôture','Calculer les marges','Actualiser les prévisions'],
+'Administration et RH':['Accueillir les visiteurs','Traiter les courriels entrants','Organiser les agendas','Préparer une réunion','Rédiger un compte rendu','Publier une offre','Organiser les entretiens','Préparer une arrivée','Planifier les formations','Suivre les absences'],
+'Achats et logistique':['Comparer des fournisseurs','Passer une commande fournisseur','Contrôler une réception','Mettre à jour les stocks','Planifier les expéditions','Préparer les colis','Organiser les tournées','Traiter les retours','Réaliser un inventaire','Gérer une rupture'],
+'Production et qualité':['Lire un plan','Préparer le poste de travail','Régler un équipement','Réaliser une série','Contrôler les dimensions','Tracer un lot','Isoler une non-conformité','Rechercher une cause','Planifier la maintenance','Transmettre les consignes'],
+'Management et projets':['Définir des priorités','Répartir la charge','Animer un point d’équipe','Déléguer une décision','Donner un retour','Former un binôme','Construire un budget','Piloter un projet','Suivre des indicateurs','Coordonner deux services']};
+const names=Object.keys(bank),dot=n=>'<span class="dot c'+n+'">'+(n||'–')+'</span>',legend=[4,3,2,1].map(n=>'<span>'+dot(n)+levels[n]+'</span>').join('');
+el('key').innerHTML=legend;el('bank').innerHTML=names.map((s,i)=>'<option value="'+i+'">'+s+'</option>').join('');
+let d,dirty=false,tab=0,cell;
+function task(name){return {name,on:false,h:'',v:d.p.map(()=>0),train:d.p.map(()=>false)}}
+function start(ex){
+ d={version:'matrix2',demo:ex,job:ex?'Assistant commercial':'',p:ex?[['Léa','140','140'],['Hugo','140','120'],['Inès','120','108'],['Marc','140','132']]:[['','',''],['','',''],['','','']],t:[]};
+ if(ex){
+ let codes=['4432','4321','4221','4211','4442','3442','3444','4343','2321','2221','3244','4332'],vol={1:16,4:8,6:10,8:12,9:6};
+ d.t=bank[names[0]].map((s,i)=>({...task(s),v:codes[i].split('').map(Number),on:i in vol,h:String(vol[i]||'')}));d.t[1].train[1]=true;d.t[8].train[1]=true
+ }
+ dirty=false;el('filter').checked=false;el('editor').hidden=true;draw();show(0)
+}
+function message(){el('status').textContent=(d.demo?'Exemple fictif · ':'')+(dirty?'Modifications à enregistrer':'Données locales')}
+function mark(){dirty=true;message()}
+const person=i=>d.p[i][0].trim()||'Personne '+(i+1),title=j=>d.t[j].name.trim()||'Tâche '+(j+1);
+const selected=()=>d.t.map((t,j)=>t.on?j:-1).filter(j=>j>=0);
+function draw(){
+ el('job').value=d.job;
+ el('names').innerHTML=d.p.map((p,i)=>'<label><input data-person="'+i+'" maxlength="48" aria-label="Personne '+(i+1)+'" placeholder="Prénom '+(i+1)+'" value="'+esc(p[0])+'"><button data-drop="'+i+'" aria-label="Retirer '+esc(person(i))+'">×</button></label>').join('');
+ el('editor').innerHTML=d.t.map((t,j)=>'<label><input data-name="'+j+'" maxlength="100" aria-label="Tâche '+(j+1)+'" value="'+esc(t.name)+'"><button data-remove="'+j+'" aria-label="Retirer la tâche '+(j+1)+'">×</button></label>').join('');
+ table();message()
+}
+function table(){
+ let total=d.p.length*d.t.length,filled=d.t.reduce((s,t)=>s+t.v.filter(Boolean).length,0);
+ el('counter').textContent=d.t.length+' tâches · '+filled+' / '+total+' cases renseignées';
+ el('picked').textContent=selected().length+' tâches cochées pour le poste';
+ let box=el('table'),x=box.scrollLeft,y=box.scrollTop;
+ box.innerHTML=!d.t.length?'<p class="info">Choisissez une liste de tâches ci-dessus ou ajoutez vos propres activités.</p>':!d.p.length?'<p>Ajoutez une personne.</p>':'<table><thead><tr><th>Poste · Tâche</th>'+d.p.map((p,i)=>'<th>'+esc(person(i))+'</th>').join('')+'</tr></thead><tbody>'+d.t.map((t,j)=>el('filter').checked&&!t.on?'':'<tr class="'+(t.on?'on':'')+'"><th><label><input type="checkbox" data-pick="'+j+'" '+(t.on?'checked':'')+'>'+esc(title(j))+'</label></th>'+t.v.map((n,i)=>'<td><button data-cell="'+j+','+i+'" aria-label="'+esc(person(i)+' · '+title(j)+' · '+levels[n])+'" title="'+levels[n]+'">'+dot(n)+'</button></td>').join('')+'</tr>').join('')+'</tbody></table>';
+ box.scrollLeft=x;box.scrollTop=y;
+ el('skills').innerHTML=d.p.map((p,i)=>{let list=n=>d.t.flatMap((t,j)=>t.v[i]===n?[esc(title(j))]:[]);return '<details class="line"><summary>'+esc(person(i))+' · '+list(4).length+' en autonomie · '+list(3).length+' à approfondir · '+list(2).length+' à former</summary>'+[4,3,2,1,0].map(n=>'<p><b>'+levels[n]+'</b> · '+(list(n).join(', ')||'—')+'</p>').join('')+'</details>'}).join('')
+}
+function show(i){tab=i;for(let n=0;n<3;n++)el('s'+n).hidden=n!==i;document.querySelectorAll('nav button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));if(i===1)el('coverage').innerHTML=report(false);if(i===2)work();window.scrollTo(0,0)}
+function group(t){return t.v.includes(4)?0:t.v.includes(0)?3:t.v.includes(3)?1:2}
+function report(print){
+ let ids=selected(),stat=['Déjà couvertes','À approfondir','Formation ou apport externe','À compléter'];
+ if(!ids.length)return '<p class="info">Cochez les tâches du poste dans la première colonne de la matrice.</p>';
+ return '<div class="stats">'+stat.map((s,i)=>'<div><b>'+ids.filter(j=>group(d.t[j])===i).length+'</b>'+s+'</div>').join('')+'</div><p>Une tâche est couverte si au moins une personne est autonome. La disponibilité se vérifie séparément. Les candidats à un perfectionnement sont à confirmer avec eux.</p>'+ids.map(j=>{
+ let t=d.t[j],people=n=>t.v.flatMap((v,i)=>v===n?[esc(person(i))]:[]),a=people(4),b=people(3),c=people(2);
+ return '<div class="line"><h3>'+esc(title(j))+'</h3>'+(a.length?'Autonomie · '+a.join(', ')+(a.length===1?' — un seul relais identifié.':''):'Aucun relais autonome confirmé.')+(people(0).length?'<p>À renseigner · '+people(0).join(', ')+'</p>':'')+(b.length?'<p>Perfectionnement possible · '+b.join(', ')+'. Tester deux cas courants et une exception, puis valider les résultats avec '+(a.length?a[0]:'un référent qualifié à trouver')+'.</p>':'')+(c.length?'<p>Formation structurée à prévoir si la mission est confiée à '+c.join(', ')+'.</p>':'')+(group(t)===2?'<p class="info warn">Aucune reprise rapide identifiée. Chiffrer le délai de formation et comparer avec un renfort externe.</p>':'')+t.v.map((n,i)=>n!==3?'':print?(t.train[i]?'<p>Hypothèse de progression retenue · '+esc(person(i))+'</p>':''):'<label><input type="checkbox" data-train="'+j+','+i+'" '+(t.train[i]?'checked':'')+'>Simuler l’autonomie de '+esc(person(i))+' après validation</label>').join('')+'</div>'
+ }).join('')
+}
+function solve(x,mode){
+ const n=x.p.length,m=x.t.length,end=n+m+1,net=Array.from({length:end+1},()=>Array(end+1).fill(0));
+ const demand=x.t.map(t=>+t[1]-(mode?+t[2]:0));
+ x.p.forEach((p,i)=>{net[0][i+1]=+p[1];p[2].forEach((l,j)=>{if(l===2||l===3||mode===2&&l===1)net[i+1][n+1+j]=+p[1]})});
+ for(let k of [0,2,1]){
+  x.t.forEach((t,j)=>{if(t[3]===k)net[n+1+j][end]=demand[j]});
+  while(true){
+   let prev=Array(end+1).fill(-1),q=[0];prev[0]=0;
+   for(let a=0;a<q.length&&prev[end]===-1;a++)for(let b=1;b<=end;b++)if(net[q[a]][b]>0&&prev[b]===-1){prev[b]=q[a];q.push(b)}
+   if(prev[end]===-1)break;
+   let z=Infinity;for(let b=end;b;b=prev[b])z=Math.min(z,net[prev[b]][b]);
+   for(let b=end;b;b=prev[b]){net[prev[b]][b]-=z;net[b][prev[b]]+=z}
+  }
+ }
+ const left=x.t.map((_,j)=>net[n+1+j][end]),use=x.t.map((_,j)=>x.p.map((_,i)=>net[n+1+j][i+1]));
+ const by=timing.map((_,k)=>left.reduce((s,v,j)=>s+(x.t[j][3]===k?v:0),0));
+ return {left,use,by,total:by.reduce((s,v)=>s+v,0)}
+}
+function number(v,max){return String(v).trim()!==''&&Number.isInteger(+v)&&+v>=0&&+v<=max}
+const timing=[0,1,2],num=(k,v,l)=>'<input class="num" type="number" step="1" min="0" aria-label="'+esc(l)+'" data-num="'+k+'" value="'+esc(v)+'">';
+function work(){
+ el('work').innerHTML='<h3>Disponibilité par personne</h3>'+d.p.map((p,i)=>'<div class="line row"><b>'+esc(person(i))+'</b><label>Mobilisable (h) '+num('p,'+i+',1',p[1],person(i)+' mobilisable')+'</label><label>Déjà pris (h) '+num('p,'+i+',2',p[2],person(i)+' déjà pris')+'</label><b id="free'+i+'"></b></div>').join('')+'<h3 style="margin-top:20px">Missions du poste · heures par mois</h3>'+selected().map(j=>'<label class="row spread line">'+esc(title(j))+num('t,'+j,d.t[j].h,title(j))+'</label>').join('');
+ result()
+}
+function free(p){return number(p[1],744)&&number(p[2],744)?Number(p[1])-Number(p[2]):null}
+function calc(){
+ const ids=selected();
+ if(!ids.length||!d.p.length||d.p.some(p=>free(p)===null)||ids.some(j=>!number(d.t[j].h,100000)||!Number(d.t[j].h)))return null;
+ const x={t:ids.map(j=>[title(j),+d.t[j].h,0,0]),p:d.p.map((p,i)=>[person(i),Math.max(0,free(p)),ids.map(j=>{let t=d.t[j];return t.v[i]===4?2:t.v[i]===3&&t.train[i]?1:0})])};
+ return {now:solve(x,0),later:solve(x,2),ids}
+}
+function analysisHTML(){
+ let r=calc();if(!r)return '<p class="info">Pour calculer la charge, cochez au moins une tâche, indiquez les heures mensuelles de chacun (zéro compris) et un besoin positif par tâche. Utilisez des heures entières.</p>';
+ let {now,later,ids}=r,pending=ids.some(j=>d.t[j].v.includes(0)),over=d.p.some(p=>free(p)<0),fmt=(a,k)=>a.use[k].flatMap((h,i)=>h?[esc(person(i))+' '+h+' h']:[]).join(', ')||'—';
+ return '<div class="info"><h2>'+now.total+' h à couvrir aujourd’hui</h2>Après les progressions cochées à l’étape 2, il resterait <b>'+later.total+' h par mois</b>. '+(pending?'Des niveaux restent à renseigner. ':'')+(over?'Attention, la charge existante dépasse déjà la capacité de certains collègues. Ce dépassement est à traiter séparément. ':'')+'</div>'+ids.map((j,k)=>'<div class="line"><b>'+esc(title(j))+' · '+d.t[j].h+' h</b><br>Aujourd’hui · '+fmt(now,k)+' · reste '+now.left[k]+' h<br>Après progression · '+fmt(later,k)+' · reste '+later.left[k]+' h</div>').join('')+'<p class="info warn">'+(pending||over?'Complétez les informations ou réexaminez la surcharge avant de décider. ':later.total?'Vérifiez si ce volume se répète, puis comparez réorganisation, temps partagé et recrutement. ':'Testez cette répartition avec les personnes concernées avant de renoncer au recrutement. ')+'Une personne à 100 % ne reçoit aucune heure supplémentaire.</p><small>Simulation à capacité constante, après apprentissage. Les heures sont divisibles et ne sont comptées qu’une fois. Réservez séparément le temps de formation. Vérifiez les horaires, les souhaits et la qualité sur des cas réels.</small>'
+}
+function result(){d.p.forEach((p,i)=>{let n=free(p);el('free'+i).textContent=n===null?'À compléter':n<0?'Surcharge de '+(-n)+' h':n+' h libres'+(+p[1]?' · '+Math.round(100*p[2]/p[1])+' % occupé':'')});el('res').innerHTML=analysisHTML()}
+function preparePrint(){
+ let html='',ids=d.p.map((_,i)=>i);
+ for(let a=0;a<ids.length;a+=7){
+ let cols=ids.slice(a,a+7);
+ html+='<div class="sheet"><b>Cairn Affinités · '+(d.demo?'Exemple fictif':'Usage interne')+'</b><h2>'+esc(d.job||'Matrice de compétences')+'</h2><div class="legend">'+legend+'</div><p>✓ Mission du poste · Tiret = non renseigné</p><table><thead><tr><th>Tâches</th>'+cols.map(i=>'<th>'+esc(person(i))+'</th>').join('')+'</tr></thead><tbody>'+d.t.map((t,j)=>'<tr><th>'+(t.on?'✓ ':'')+esc(title(j))+'</th>'+cols.map(i=>'<td>'+dot(t.v[i])+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
+ }
+ if(selected().length)html+='<div class="sheet"><h2>Compétences du poste</h2>'+report(true)+'</div>';
+ if(calc())html+='<div class="sheet"><h2>Capacité mensuelle</h2>'+d.p.map((p,i)=>'<p>'+esc(person(i))+' · '+p[2]+' h prises sur '+p[1]+' h</p>').join('')+analysisHTML()+'</div>';
+ el('paper').innerHTML=html
+}
+function safeReplace(){return !dirty||confirm('Remplacer la matrice ? Enregistrez-la avant de continuer pour conserver les modifications.')}
+el('blank').onclick=()=>{if(safeReplace())start(false)};el('example').onclick=()=>{if(safeReplace())start(true)};
+el('plus').onclick=()=>{if(d.p.length>=40)return alert('Maximum de 40 personnes.');d.p.push(['','','']);d.t.forEach(t=>{t.v.push(0);t.train.push(false)});mark();draw();el('names').lastElementChild.querySelector('input').focus()};
+el('insert').onclick=()=>{let arr=bank[names[+el('bank').value]].filter(s=>!d.t.some(t=>t.name===s));if(d.t.length+arr.length>120)return alert('Maximum de 120 tâches.');d.t.push(...arr.map(task));el('filter').checked=false;mark();draw()};
+el('custom').onclick=()=>{if(d.t.length>=120)return alert('Maximum de 120 tâches.');d.t.push(task(''));el('filter').checked=false;el('editor').hidden=false;mark();draw();el('editor').lastElementChild.querySelector('input').focus()};
+el('edit').onclick=()=>el('editor').hidden=!el('editor').hidden;
+el('filter').onchange=table;
+document.addEventListener('input',e=>{
+ let u=e.target,a=u.dataset;
+ if(a.person!==undefined){d.p[a.person][0]=u.value;table()}
+ else if(a.name!==undefined){d.t[a.name].name=u.value;table()}
+ else if(u.id==='job')d.job=u.value;
+ else if(a.num){let [type,i,k]=a.num.split(',');if(type==='p')d.p[i][k]=u.value;else d.t[i].h=u.value;result()}
+ else return;mark()
+});
+document.addEventListener('change',e=>{
+ let a=e.target.dataset;
+ if(a.pick!==undefined){d.t[a.pick].on=e.target.checked;mark();table()}
+ if(a.train){let [j,i]=a.train.split(',');d.t[j].train[i]=e.target.checked;mark()}
+});
+document.addEventListener('click',e=>{
+ let b=e.target.closest('button');if(!b)return;let a=b.dataset;
+ if(a.tab!==undefined){if(+a.tab>0&&(!d.p.length||d.p.some(p=>!p[0].trim())||d.t.some(t=>!t.name.trim())||[d.p.map(p=>p[0]),d.t.map(t=>t.name)].some(list=>new Set(list.map(s=>s.trim().toLowerCase())).size!==list.length)))return alert('Indiquez des noms distincts pour les personnes et les tâches. Retirez les lignes inutiles.');show(+a.tab)}
+ if(a.drop!==undefined&&confirm('Retirer cette personne et ses niveaux ?')){if(d.p.length===1)return alert('Conservez une personne.');d.p.splice(+a.drop,1);d.t.forEach(t=>{t.v.splice(+a.drop,1);t.train.splice(+a.drop,1)});mark();draw()}
+ if(a.remove!==undefined&&confirm('Supprimer cette tâche et ses évaluations ?')){d.t.splice(+a.remove,1);mark();draw()}
+ if(a.cell){cell=a.cell.split(',').map(Number);let [j,i]=cell;el('who').textContent=person(i)+' · '+title(j);el('choices').innerHTML=[4,3,2,1,0].map(n=>'<button data-value="'+n+'">'+dot(n)+'<span>'+levels[n]+'<br><small>'+explain[n]+'</small></span></button>').join('');el('picker').showModal()}
+ if(a.value!==undefined){let [j,i]=cell;d.t[j].v[i]=+a.value;if(+a.value!==3)d.t[j].train[i]=false;el('picker').close();mark();table();document.querySelector('[data-cell="'+cell.join(',')+'"]').focus({preventScroll:true})}
+});
+function valid(x){
+ let str=(s,n)=>typeof s==='string'&&s.length<=n,qty=v=>v===''||str(v,16)&&Number.isFinite(+v);
+ return x?.version==='matrix2'&&typeof x.demo==='boolean'&&str(x.job,80)&&Array.isArray(x.p)&&x.p.length>0&&x.p.length<=40&&x.p.every(p=>Array.isArray(p)&&p.length===3&&str(p[0],48)&&qty(p[1])&&qty(p[2]))&&Array.isArray(x.t)&&x.t.length<=120&&x.t.every(t=>str(t.name,100)&&typeof t.on==='boolean'&&qty(t.h)&&[t.v,t.train].every(a=>Array.isArray(a)&&a.length===x.p.length)&&t.v.every(n=>[0,1,2,3,4].includes(n))&&t.train.every(n=>typeof n==='boolean'))
+}
+function printAll(){preparePrint();window.print()} window.onbeforeprint=preparePrint;el('pdf').onclick=printAll;
+el('save').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));a.download='Cairn-Matrice.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);el('status').textContent='Export demandé · fichier JSON'};
+el('load').onclick=()=>el('file').click();el('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;e.target.value='';try{if(f.size>500000)throw Error();let x=JSON.parse(await f.text());if(!valid(x))throw Error();if(safeReplace()){d=x;dirty=false;el('filter').checked=false;el('editor').hidden=true;draw();show(0)}}catch{alert('Choisissez un export JSON de cette matrice.')}}
+start(true);
+</script></body></html>
