@@ -1,0 +1,173 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ai-je besoin de recruter ? · Cairn Affinités</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f6f0;color:#113936;font:16px/1.5 system-ui,sans-serif}main,header,footer{max-width:1120px;padding:18px 24px;margin:auto}header,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{border-bottom:1px solid #d6ddd4}.brand{font-size:21px;letter-spacing:-.7px}.brand:before{content:"";display:inline-block;width:25px;height:7px;background:#144441;border-radius:60%;box-shadow:2px -8px #2b8877,0 -16px #fa9362;margin:16px 10px 0 0}button,input,select,textarea,.btn{font:inherit;border:1px solid #b9ccc5;background:white;color:inherit;border-radius:10px;padding:10px 12px;max-width:100%;min-width:0}button,.btn{cursor:pointer;font-size:14px;font-weight:650;text-decoration:none}button:hover,.btn:hover{border-color:#12816d}.primary{background:#10594e;color:white;border-color:#10594e}h1,h2,h3,p{margin:0 0 10px}h1,h2{font:normal clamp(35px,5vw,56px)/1.08 Georgia;letter-spacing:-1.3px}h2{font-size:30px}h3{font-size:18px}small,.sub,footer{color:#4d6661;font-size:14px}.tag{font-size:12px;font-weight:750;color:#136b59;letter-spacing:1.55px;text-transform:uppercase;margin-bottom:10px}.hero{padding:25px 0 12px}.grid,.thirds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.thirds{grid-template-columns:repeat(3,minmax(0,1fr))}.card,details{background:white;border:1px solid #dbe3da;border-radius:19px;padding:24px;margin:17px 0}.dark{background:#103c39;color:white;border:none}.dark .tag,.dark small{color:#bbe4d7}.dark h2{color:#ffc19d;font-size:35px}.note{background:#e5f1e9;padding:16px;border-radius:12px;margin:14px 0}.warm{background:#fff1df}label{display:block;font-size:14px;font-weight:650}input:not([type=checkbox]),select,textarea{display:block;width:100%;margin-top:5px;font-weight:400;font-size:16px}input[type=checkbox]{accent-color:#086458;width:19px;height:19px;flex-shrink:0}textarea{min-height:75px}summary{cursor:pointer;font-weight:bold}a{color:inherit}.tick{display:flex;align-items:flex-start;gap:9px;padding:8px 0;cursor:pointer;font-size:15px;font-weight:400}.left{justify-content:flex-start}.task{display:grid;grid-template-columns:2fr 1fr 1fr 1.5fr auto;align-items:end;gap:10px;border-bottom:1px solid #dce5df;padding:12px 0}.who{display:grid;grid-template-columns:2fr 1fr auto;gap:10px;align-items:end;padding:6px 0}.scroll{overflow:auto;max-height:68vh}table{width:100%;border-spacing:0;font-size:14px;text-align:left}th,td{padding:10px 7px;border-bottom:1px solid #dce5df;min-width:141px;max-width:220px;overflow-wrap:anywhere}th{background:#f4f6f1}thead th{position:sticky;top:0;z-index:2}th:first-child{position:sticky;left:0;z-index:1}thead th:first-child{z-index:3}td select{font-size:14px;padding:9px 5px;margin:0}select.v2{background:#d6eedf;color:#124c40}select.v1{background:#fff0d9;color:#77470e}select.v3{background:#dbe7fd;color:#213e68}.metric{font:36px Georgia;color:#ffbd92}.bars{height:8px;background:#35615c;border-radius:8px;margin:10px 0}.bars i{display:block;background:#ffbc91;height:100%;border-radius:8px}.item{padding:14px 0;border-bottom:1px solid #dce5df;break-inside:avoid}#result,.wrap{overflow-wrap:anywhere}.print{display:none}.error{border-color:#bf5120}input:invalid{border-color:#b94220}li{margin:8px 0}ol{padding-left:22px}[hidden]{display:none!important}
+@media(max-width:700px){header,main,footer{padding:13px}.grid,.thirds{display:block}.grid label,.thirds>div{margin-bottom:14px}.card,details{padding:15px}.task,.who{grid-template-columns:1fr 1fr}.task label:first-child,.who label:first-child{grid-column:span 2}.task button,.who button{padding:11px 5px}.row{gap:7px}.hero{padding-top:10px}th:first-child{min-width:110px;max-width:115px}h2,.dark h2{font-size:27px}.metric{font-size:30px}}
+@page{size:A4;margin:13mm}@media print{body{background:white;font-size:10pt}header,footer,button,.no,.hero,details,#edit,#lead{display:none!important}main{padding:0}.print{display:block;white-space:pre-wrap}.card{padding:9px;margin:8px 0}.dark,.dark h2,.dark small,.dark .tag,.metric{background:white;color:#133}.thirds{display:grid}.bars{display:none}h2,.dark h2{font-size:18pt}.metric{font-size:20pt}.item,.note,.dark,.printrow{break-inside:avoid}.note{padding:9px}#decide textarea,#decide input,#decide label{display:none}.item{padding:7px 0}.printmatrix{break-before:page}#decide{break-inside:avoid}}
+</style></head><body>
+<header><b class="brand">Cairn Affinités</b><div class="row"><button id="load">Reprendre</button><input id="file" hidden type="file" accept=".json"><button id="save">Enregistrer</button><button class="primary" id="pdf">Imprimer / PDF</button></div></header>
+<main><div class="hero"><p class="tag">Avant le recrutement &nbsp; / &nbsp; Diagnostic d’équipe</p><h1>Ai-je besoin de recruter ?</h1><p>Quelles missions resteraient à confier à une nouvelle recrue une fois les solutions internes examinées ?</p></div>
+<div class="row no"><div class="row left"><button class="primary" id="new">Mon diagnostic</button><button data-demo="0">Cas 1 · Formation</button><button data-demo="1">Cas 2 · Surcharge</button><button data-demo="2">Cas 3 · Pic</button><button data-demo="3">Cas 4 · En interne</button></div><small id="state" role="status"></small></div>
+<div id="lead"></div><p class="no sub">Pour démarrer avec vos données, sélectionnez « Mon diagnostic ». Les quatre cas sont fictifs. Chaque modification recalcule les scénarios.</p>
+<div id="edit">
+<section class="card"><div class="tag">01 / Besoin réel</div><h2>Que ferait la personne dès lundi ?</h2>
+<div class="grid"><label>Poste envisagé ou service<input id="role" maxlength="90" placeholder="Ex. Assistant commercial"></label><label>Heures de mission prévues par mois pour ce poste<input id="target" type="number" min="1" max="744" step="1" placeholder="Votre repère interne"></label></div>
+<p class="sub">Choisissez un mois représentatif. Indiquez uniquement les heures supplémentaires à couvrir. Pour un remplacement, retirez la personne partante de la capacité disponible. Pour un poste à créer, estimez les heures réellement consacrées aux missions, hors réunions et autres obligations.</p>
+<div id="tasks"></div><button id="more" style="margin-top:14px">+ Ajouter une mission</button>
+<div class="note"><b>Comment estimer les heures ?</b> Par exemple, 120 devis de 15 minutes représentent 30 h par mois. Dans « Évitables », saisissez la part que vous pensez supprimer en simplifiant le processus. Elle reste à tester. Choisissez « À vérifier » si la durée du besoin est incertaine.</div></section>
+<section class="card"><div class="tag">02 / Capacité interne</div><h2>Qui a vraiment du temps ?</h2><p>Demandez à chaque collègue quelles heures sont mobilisables sur ce même mois, après ses missions actuelles, les absences et une marge pour les imprévus. Utilisez des initiales ou des rôles.</p><div id="team"></div><button id="add">+ Ajouter un collègue</button></section>
+<section class="card"><div class="tag">03 / Matrice de compétences</div><h2>Qui peut prendre le relais ?</h2>
+<p>Renseignez le niveau avec l’équipe, à partir de dossiers récents. Une personne autonome peut réaliser la mission seule. Une personne qui transmet peut également former un collègue.</p>
+<p class="sub">« À former » simule une autonomie future, sous réserve de formation et de validation. « Non prévu » exclut cette affectation. « Inconnu » signale une information manquante. Les heures de formation restent à planifier en dehors de la capacité simulée.</p>
+<div id="matrix" class="scroll"></div><div class="row" style="margin-top:16px"><small>Les heures sont partagées entre les missions, sans double comptage.</small><button class="primary" id="go">Voir mon diagnostic ↓</button></div></section>
+</div>
+<div id="result" class="wrap"></div>
+<section class="card wrap" id="decide"><div class="tag">05 / Décider ensemble</div><h2>Avant de publier une offre</h2>
+<div class="no" id="gates"></div><label>Quel résultat concret attend-on au bout de 30 jours ?<textarea id="goal" maxlength="500" placeholder="Ex. Traiter les devis standards sous 48 h et faire valider les exceptions."></textarea></label>
+<div class="grid"><label>Qui vérifie les hypothèses ?<input id="owner" maxlength="80"></label><label>Prochain point de décision<input id="date" type="date"></label></div>
+<label>Décision et raisons retenues par l’équipe<textarea id="decision" maxlength="900" placeholder="Ex. Tester le binôme sur cinq dossiers, puis mesurer le temps réel avant de décider."></textarea></label>
+<div class="print" id="record"></div><div class="note" id="ready"></div>
+<div class="row no"><button id="print2">Imprimer la synthèse</button><button id="help">Préparer une demande d’accompagnement</button></div><div id="request" hidden><label>À relire avant partage. Aucun envoi automatique.<textarea id="message" rows="7"></textarea></label><button id="copy">Copier la demande</button> <small>cairn.affinites@gmail.com</small></div></section>
+<div class="print printmatrix wrap" id="appendix"></div>
+<details><summary>Calcul, limites et confidentialité</summary><p>Le calcul répartit des heures divisibles entre les personnes disponibles et les tâches qu’elles savent traiter. Il maximise d’abord les heures récurrentes couvertes, puis les autres, en réorganisant si nécessaire les affectations. En cas d’égalité, l’ordre de saisie peut modifier la répartition proposée.</p><p>La simulation après formation suppose que toutes les personnes « À former » ont acquis l’autonomie. Les délais, coûts de formation, horaires simultanés, habilitations, congés et contraintes de coordination doivent être vérifiés par le manager. La comparaison au volume du poste est indicative. Les résultats ne mesurent pas la performance des personnes.</p><p>Aucun compte ni transmission automatique. Les exports contiennent les informations saisies en clair. Limitez les données personnelles et conservez vos fichiers dans un emplacement protégé.</p></details>
+</main><footer>Cairn Affinités · Aide à la décision pour les TPE et PME · Enregistrez le fichier JSON avant de fermer cette page.</footer>
+<script>
+const $=id=>document.getElementById(id),esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),hours=n=>n.toLocaleString('fr-FR')+' h';
+const levels=['Non prévu','À former','Autonome','Transmet','Inconnu'],timing=['Récurrent','Ponctuel','À vérifier'],checks=['Les volumes et leur durée reposent sur des dossiers ou des commandes vérifiés.','Les collègues ont confirmé leur disponibilité et leur accord, sans surcharge.','Les économies et formations retenues ont été testées, ou ne sont pas nécessaires.','Les tâches restantes peuvent former un poste cohérent avec un responsable et des objectifs.'];
+const examples=[
+['Assistant commercial',[['Préparer les devis',30,0,0],['Mettre à jour le fichier clients',28,8,0],['Relancer les devis',16,0,0]],[['ADV',18,[3,2,2]],['Accueil',32,[1,2,0]],['Commerce',16,[0,0,2]]]],
+['Comptable clients',[['Rapprocher les règlements',75,5,0],['Suivre les impayés',60,0,0],['Contrôler la facturation',40,0,0]],[['Comptabilité',15,[3,2,3]],['Administration',12,[1,2,0]]]],
+['Renfort logistique',[['Préparer les expéditions',95,5,1],['Traiter les retours',18,0,0]],[['Atelier',20,[2,0]],['Logistique',22,[3,3]]]],
+['Coordination des commandes',[['Vérifier les commandes',24,0,0],['Confirmer les délais',16,0,0]],[['Service client',20,[2,3]],['ADV',26,[3,0]]]]
+];
+function fresh(i){let [role,t,p]=i<0?['',[['','','0',2]],[['','',[4]]]]:structuredClone(examples[i]);return {v:1,example:i,role,target:i<0?'':'140',t,p,goal:'',owner:'',date:'',decision:'',gates:[false,false,false,false]}}
+let d=fresh(0),dirty=false;
+// Réseau de flot. Chaque personne ne dispose que d’une arête de capacité vers la source.
+function solve(x,mode){
+ const n=x.p.length,m=x.t.length,end=n+m+1,net=Array.from({length:end+1},()=>Array(end+1).fill(0));
+ const demand=x.t.map(t=>+t[1]-(mode?+t[2]:0));
+ x.p.forEach((p,i)=>{net[0][i+1]=+p[1];p[2].forEach((l,j)=>{if(l===2||l===3||mode===2&&l===1)net[i+1][n+1+j]=+p[1]})});
+ for(let k of [0,2,1]){
+  x.t.forEach((t,j)=>{if(t[3]===k)net[n+1+j][end]=demand[j]});
+  while(true){
+   let prev=Array(end+1).fill(-1),q=[0];prev[0]=0;
+   for(let a=0;a<q.length&&prev[end]===-1;a++)for(let b=1;b<=end;b++)if(net[q[a]][b]>0&&prev[b]===-1){prev[b]=q[a];q.push(b)}
+   if(prev[end]===-1)break;
+   let z=Infinity;for(let b=end;b;b=prev[b])z=Math.min(z,net[prev[b]][b]);
+   for(let b=end;b;b=prev[b]){net[prev[b]][b]-=z;net[b][prev[b]]+=z}
+  }
+ }
+ const left=x.t.map((_,j)=>net[n+1+j][end]),use=x.t.map((_,j)=>x.p.map((_,i)=>net[n+1+j][i+1]));
+ const by=timing.map((_,k)=>left.reduce((s,v,j)=>s+(x.t[j][3]===k?v:0),0));
+ return {left,use,by,total:by.reduce((s,v)=>s+v,0)}
+}
+function number(v,max){return String(v).trim()!==''&&Number.isInteger(+v)&&+v>=0&&+v<=max}
+function issue(){
+ if(!d.t.length||!d.p.length)return 'Ajoutez au moins une mission et une personne. Si vous travaillez seul, indiquez vos propres disponibilités.';
+ if(d.t.some(t=>!t[0].trim()||!number(t[1],100000)||!number(t[2],+t[1])||+t[1]===0))return 'Pour chaque mission, précisez le nom et les heures entières à couvrir (1 à 100 000). Les heures évitables doivent être comprises entre zéro et la charge.';
+ if(d.p.some(p=>!p[0].trim()||!number(p[1],744)))return 'Précisez chaque rôle et ses heures disponibles en nombres entiers, zéro compris.';
+ for(let rows of [d.t,d.p])if(new Set(rows.map(r=>r[0].trim().toLowerCase())).size!==rows.length)return 'Donnez des noms distincts aux missions et aux collègues pour éviter de les compter deux fois.';
+ if(d.target!==''&&(!number(d.target,744)||+d.target===0))return 'Indiquez un volume de poste entre 1 et 744 heures ou laissez la case vide.';
+ return ''
+}
+function options(arr,v){return arr.map((s,i)=>'<option value="'+i+'" '+(v===i?'selected':'')+'>'+s+'</option>').join('')}
+function field(label,key,v,num=false){return '<label>'+label+'<input data-k="'+key+'" value="'+esc(v)+'" '+(num?'type="number" min="0" step="1"':'maxlength="85"')+'></label>'}
+function draw(){
+ for(let k of ['role','target','goal','owner','date','decision'])$(k).value=d[k];
+ $('tasks').innerHTML=d.t.map((t,i)=>'<div class="task">'+field('Mission '+(i+1),'t:'+i+':0',t[0])+field('Besoin (h/mois)','t:'+i+':1',t[1],true)+field('Évitables (h)','t:'+i+':2',t[2],true)+'<label>Durée<select data-k="t:'+i+':3">'+options(timing,t[3])+'</select></label><button data-del="t:'+i+'" aria-label="Retirer la mission '+(i+1)+'">Retirer</button></div>').join('');
+ $('team').innerHTML=d.p.map((p,i)=>'<div class="who">'+field('Rôle ou initiales','p:'+i+':0',p[0])+field('Heures libres / mois','p:'+i+':1',p[1],true)+'<button data-del="p:'+i+'" aria-label="Retirer le collègue '+(i+1)+'">Retirer</button></div>').join('');
+ $('gates').innerHTML=checks.map((q,i)=>'<label class="tick"><input type="checkbox" data-g="'+i+'" '+(d.gates[i]?'checked':'')+'>'+q+'</label>').join('');
+ matrix();update()
+}
+function matrix(){
+ $('matrix').innerHTML='<table><thead><tr><th>Mission</th>'+d.p.map((p,i)=>'<th>'+esc(p[0]||'Rôle '+(i+1))+'</th>').join('')+'</tr></thead><tbody>'+d.t.map((t,j)=>'<tr><th>'+esc(t[0]||'Mission '+(j+1))+'</th>'+d.p.map((p,i)=>'<td><select class="v'+p[2][j]+'" data-k="m:'+i+':'+j+'" aria-label="'+esc(t[0]+' · '+p[0])+'">'+options(levels,p[2][j])+'</select></td>').join('')+'</tr>').join('')+'</tbody></table>'
+}
+function diagnosis(a,b,c,unknown){
+ if(unknown)return 'Vérifier les hypothèses avant de trancher';
+ if(!a.total)return 'Tester une répartition interne';
+ if(!b.total)return 'Tester la simplification avant de recruter';
+ if(!c.total)return 'Tester la montée en compétences';
+ if(!c.by[0])return 'Prévoir un renfort ponctuel';
+ if(!d.target)return 'Chiffrer le poste envisagé';
+ if(c.by[0]<+d.target)return 'Redimensionner le poste envisagé';
+ return 'Un recrutement mérite d’être étudié'
+}
+function update(){
+ $('state').textContent=(d.example>=0?'Base fictive · ':'')+(dirty?'À enregistrer':'Calcul local');
+ $('request').hidden=true;
+ let err=issue();for(let id of ['pdf','print2','help'])$(id).disabled=!!err;
+ $('decide').hidden=!!err;
+ if(err){$('lead').innerHTML='<div class="note">'+err+'</div>';$('result').innerHTML='<p class="note warm">'+err+'</p>';$('appendix').textContent='';return}
+ let scenarios=[0,1,2].map(m=>solve(d,m)),[a,b,c]=scenarios,vol=d.t.reduce((s,t)=>s+Number(t[1]),0),cap=d.p.reduce((s,p)=>s+Number(p[1]),0),unknown=d.p.some(p=>p[2].includes(4))||d.t.some(t=>t[3]===2),title=diagnosis(a,b,c,unknown);
+ let bar='<div class="card dark"><div class="tag">'+(d.example>=0?'Cas fictif · ':'')+esc(d.role||'Diagnostic')+' · Heures non couvertes par mois</div><h2>'+title+'</h2><p>'+hours(vol)+' de besoin déclaré pour '+hours(cap)+' disponibles dans l’équipe.</p><div class="thirds">'+scenarios.map((v,i)=>'<div><div>'+['Avec les compétences actuelles','Après simplification','Après formation aussi'][i]+'</div><div class="metric">'+hours(v.total)+'</div><div class="bars"><i style="width:'+100*v.total/vol+'%"></i></div><small>'+hours(v.by[0])+' récurrentes · '+hours(v.by[1])+' ponctuelles'+(v.by[2]?' · '+hours(v.by[2])+' incertaines':'')+'</small></div>').join('')+'</div></div>';
+ $('lead').innerHTML=bar;
+ let txt='Après simplification et formation simulées, '+hours(c.by[0])+' par mois restent à couvrir durablement.';
+ if(d.target)txt+=' Cela représente '+(100*c.by[0]/Number(d.target)).toLocaleString('fr-FR',{maximumFractionDigits:1})+' % des '+hours(+d.target)+' prévues pour le poste.';
+ if(unknown)txt+=' Certaines informations manquent. Les niveaux inconnus sont exclus du calcul et les missions à vérifier sont isolées.';
+ let html='<div class="print">'+bar+'</div><section class="card"><div class="tag">04 / Lecture du diagnostic</div><h2>'+title+'</h2><p>'+txt+'</p><p class="sub">Les deux derniers scénarios supposent des changements réussis. Vérifiez leur faisabilité et le temps de transition avant toute décision.</p>';
+ if(d.target&&vol<+d.target)txt+=' Même avant tout changement, les missions déclarées laissent '+hours(+d.target-vol)+' du poste sans contenu identifié.';
+ let plan=[],train=[],fragile=[],actions=[],missing=[];
+ for(let [j,t] of d.t.entries()){
+  let name=esc(t[0]),auto=d.p.filter(p=>[2,3].includes(p[2][j])),mentors=d.p.filter(p=>p[2][j]===3);
+  function alloc(v){return v.use[j].map((n,i)=>n?esc(d.p[i][0])+' '+hours(n):'').filter(Boolean).join(' · ')||'Aucune heure affectée'}
+  if(+t[2])actions.push(name+' · Vérifier sur une semaine si '+hours(+t[2])+' par mois peuvent réellement disparaître, sans déplacer le travail.');
+  if(auto.length===1)fragile.push(name+' · '+esc(auto[0][0])+' est le seul relais autonome déclaré. Documenter un cas et prévoir une doublure.');
+  if(!auto.length)fragile.push(name+' · Aucune autonomie confirmée. Organiser une démonstration ou solliciter une expertise extérieure.');
+  for(let [i,p] of d.p.entries()){
+   if(p[2][j]===1&&c.use[j][i])train.push(name+' · '+esc(p[0])+' pourrait prendre '+hours(c.use[j][i])+' par mois. '+(mentors.length?'Valider la disponibilité du formateur '+esc(mentors[0][0])+'.':'Trouver un formateur qualifié.')+' Prévoir le temps de tutorat, puis faire traiter trois cas dont une exception avant de confirmer l’autonomie.');
+   if(p[2][j]===4)missing.push(name+' · Confirmer le niveau de '+esc(p[0])+'.')
+  }
+  if(t[3]===2)missing.push(name+' · Vérifier la récurrence avec les volumes des trois derniers mois.');
+  if(c.left[j])plan.push(name+' · '+hours(c.left[j])+' / mois · '+timing[t[3]]);
+  html+='<div class="item"><b>'+name+' · '+hours(+t[1])+' · '+timing[t[3]]+'</b><br>Possible aujourd’hui · '+alloc(a)+'<br>Après simplification seule · '+alloc(b)+'<br>Après formation aussi · '+alloc(c)+'<br><b>Reste à couvrir · '+[a,b,c].map(v=>hours(v.left[j])).join(' → ')+'</b></div>'
+ }
+ const block=(t,arr)=>arr.length?'<h3>'+t+'</h3><ul>'+arr.map(s=>'<li>'+s+'</li>').join('')+'</ul>':'';
+ let gap=Math.max(0,vol-d.t.reduce((s,t)=>s+Number(t[2]),0)-cap);
+ html+='<div class="note">'+hours(gap)+' manquent même si toute l’équipe était polyvalente. '+hours(c.total-gap)+' supplémentaires restent sans solution du fait des compétences ou de leur répartition dans le scénario final.</div>';
+ html+=block('Informations à compléter',missing)+block('Pistes de simplification',actions)+block('Formation à tester',train)+block('Continuité à sécuriser',fragile)+block('Missions restantes après les deux simulations',plan);
+ if(!plan.length)html+='<p class="note">Aucune mission restante dans le scénario final. Avant d’écarter le recrutement, testez la répartition et vérifiez les délais, la qualité et la charge de chacun.</p>';
+ if(c.by[1])html+='<p>Pour le pic, précisez une date de fin et comparez décalage de planning, entraide et renfort temporaire.</p>';
+ if(c.by[0])html+='<p>Pour la part durable, vérifiez que ces missions sont compatibles entre elles. Comparez un poste dédié, un temps partagé et un prestataire. Écartez les tâches ajoutées uniquement pour remplir le poste.</p>';
+ $('result').innerHTML=html+'<h3>Test terrain sur dix jours ouvrés</h3><ol><li>Jours 1 et 2 · Chronométrer un lot réel et compter le travail en attente.</li><li>Jours 3 à 8 · Tester une répartition acceptée par l’équipe. Garder la validation des tâches en apprentissage.</li><li>Jours 9 et 10 · Comparer délais, erreurs, heures supplémentaires et stock restant. Si la qualité baisse, revoir la capacité déclarée.</li></ol></section>';
+ $('appendix').innerHTML='<h2>Matrice de compétences</h2>'+d.p.map((p,i)=>'<div class="printrow item"><b>'+esc(p[0])+' · '+hours(+p[1])+' disponibles</b><br>'+d.t.map((t,j)=>esc(t[0])+' · '+levels[p[2][j]]).join('<br>')+'</div>').join('')+'<p>Hypothèses par mois, heures divisibles. Les missions récurrentes passent en premier. La formation suppose une autonomie validée et un temps de tutorat à ajouter. Document interne.</p>';
+ $('message').value='Bonjour, nous souhaitons un regard extérieur sur '+(train.length?'un projet de formation et de répartition du travail':c.by[0]?'le dimensionnement d’un poste':'l’organisation de notre équipe')+'. Nous avons estimé '+hours(vol)+' de charge mensuelle supplémentaire. Après simulation, il reste '+hours(c.by[0])+' récurrentes et '+hours(c.by[1])+' ponctuelles. Pourrions-nous en discuter ?';
+ record()
+}
+function record(){
+ $('record').textContent=checks.map((s,i)=>(d.gates[i]?'Validé · ':'À vérifier · ')+s).join('\n')+'\nRésultat à 30 jours · '+d.goal+'\nResponsable · '+d.owner+'     Prochain point · '+d.date+'\nDécision · '+d.decision;
+ $('ready').textContent=d.gates.every(Boolean)&&d.goal.trim()&&d.owner.trim()&&d.date?'Les vérifications sont renseignées. Consignez la décision avec l’équipe.':'Décision à documenter. Une case non confirmée mérite une discussion avant toute annonce.'
+}
+function modified(){dirty=true;d.gates.fill(false);$('gates').querySelectorAll('input').forEach(e=>e.checked=false)}
+$('edit').oninput=e=>{
+ let a=e.target,k=a.dataset.k;
+ if(!k){if(['role','target'].includes(a.id))d[a.id]=a.value;else return}
+ else{
+  let [kind,i,j]=k.split(':');
+  if(kind==='m'){d.p[i][2][j]=+a.value;a.className='v'+a.value}
+  else {d[kind][i][j]=j==='3'?+a.value:a.value;if(j==='0')matrix()}
+ }
+ modified();update()
+};
+$('edit').onclick=e=>{
+ let k=e.target.dataset.del;if(!k)return;
+ if(!confirm('Retirer cette ligne et les niveaux associés ?'))return;
+ let [kind,i]=k.split(':');d[kind].splice(+i,1);if(kind==='t')d.p.forEach(p=>p[2].splice(+i,1));modified();draw()
+};
+$('more').onclick=()=>{if(d.t.length>=40)return alert('Limite de 40 missions. Créez un second diagnostic par service.');d.t.push(['','','0',2]);d.p.forEach(p=>p[2].push(4));modified();draw();$('tasks').lastElementChild.querySelector('input').focus()};
+$('add').onclick=()=>{if(d.p.length>=40)return alert('Limite de 40 personnes. Travaillez par équipe.');d.p.push(['','',d.t.map(()=>4)]);modified();draw();$('team').lastElementChild.querySelector('input').focus()};
+$('decide').oninput=e=>{let a=e.target;if(a.dataset.g!==undefined)d.gates[a.dataset.g]=a.checked;else if(['goal','decision','date','owner'].includes(a.id))d[a.id]=a.value;else return;dirty=true;record();$('state').textContent='À enregistrer'};
+function replaceOK(){return !dirty||confirm('Remplacer ce diagnostic ? Les saisies non enregistrées seront perdues.')}
+function start(i){if(!replaceOK())return;d=fresh(i);dirty=false;draw();if(i===-1)$('role').focus()}
+$('new').onclick=()=>start(-1);document.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>start(+b.dataset.demo));
+$('go').onclick=()=>$('result').scrollIntoView({behavior:'smooth'});
+$('save').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));a.download='Cairn-Besoin.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);$('state').textContent='Export demandé · fichier JSON'};
+function valid(x){
+ const str=(s,n)=>typeof s==='string'&&s.length<=n,quantity=s=>(str(s,20)&&(s===''||/^-?[0-9]+([.][0-9]+)?$/.test(s)))||typeof s==='number'&&Number.isFinite(s);
+ return x?.v===1&&[-1,0,1,2,3].includes(x.example)&&str(x.role,90)&&quantity(x.target)&&str(x.goal,500)&&str(x.owner,80)&&str(x.date,10)&&str(x.decision,900)&&Array.isArray(x.gates)&&x.gates.length===4&&x.gates.every(b=>typeof b==='boolean')&&Array.isArray(x.t)&&x.t.length<=40&&x.t.every(t=>Array.isArray(t)&&t.length===4&&str(t[0],85)&&quantity(t[1])&&quantity(t[2])&&[0,1,2].includes(t[3]))&&Array.isArray(x.p)&&x.p.length<=40&&x.p.every(p=>Array.isArray(p)&&p.length===3&&str(p[0],85)&&quantity(p[1])&&Array.isArray(p[2])&&p[2].length===x.t.length&&p[2].every(i=>[0,1,2,3,4].includes(i)))
+}
+$('load').onclick=()=>$('file').click();
+$('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;e.target.value='';try{if(f.size>150000)throw Error();let x=JSON.parse(await f.text());if(!valid(x))throw Error();if(replaceOK()){d=x;dirty=false;draw()}}catch{alert('Fichier invalide. Choisissez un export JSON du diagnostic de recrutement.')}}
+$('pdf').onclick=$('print2').onclick=()=>{if(!issue())window.print()};
+$('help').onclick=()=>{$('request').hidden=false;$('message').focus()};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('message').value);$('copy').textContent='Copié'}catch{$('message').select();$('copy').textContent='Texte sélectionné'}};
+draw()
+</script></body></html>
