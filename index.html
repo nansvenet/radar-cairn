@@ -1403,6 +1403,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
         return (o[a.st[0]] - o[b.st[0]]) || (b.gap - a.gap);
       });
       var guide=guideEntretien(res.axes);
+      var suites=res.axes.map(function(a,i){return {i:i,rank:guide.findIndex(function(q){return q.theme===a.nom&&q.niveau>0;})};}).filter(function(a){return a.rank>=0;}).sort(function(a,b){return a.rank-b.rank;}).slice(0,2).map(function(a){return a.i;});
       var sujets=[res.axes.find(function(a){return a.nom===guide[0].theme;})];
       h='<a href="#cabinet" data-retourc="1" class="small">← '+esc(m.nom)+'</a><article class="livrable"><section class="feuille"><div class="entete">Cairn Affinités · Confidentiel RH</div><h2>Entretien avec '+esc(c.n)+'</h2><p>'+esc(m.nom)+'</p><h3>'+esc(sujets[0].nom)+'</h3>';
         var styles=[
@@ -1424,7 +1425,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
       var commun=tri.filter(function(a){return a.st[0]==="ok"&&Math.abs(a.cm-a.dm)<.75&&sujets.indexOf(a)<0;}).sort(function(a,b){return a.gap-b.gap;})[0];
       if(commun) h+='<div class="uxnote"><p class="label">Point commun à confirmer · '+esc(commun.nom)+'</p><p>Les réponses sont proches sur cet axe. Demandez un exemple de pratique récente.</p></div>';
       h+='<p class="small">10 questions pour le candidat et son manager, puis le radar détaillé.</p>';
-      h+='<p class="small">Décrivez une situation récente du poste. Ce radar ne mesure ni les compétences ni les chances de réussite.</p>'+notesFiche(false)+'</section>'+pagesGuide(res.axes)+pageRadar(res.axes,false)+'</article><details class="panel no-print"><summary>Approfondir avec le point de vue de la direction</summary><section>';
+      h+='<p class="small">Décrivez une situation récente du poste. Ce radar ne mesure ni les compétences ni les chances de réussite.</p>'+notesFiche(false)+'</section>'+pagesGuide(res.axes)+pageRadar(res.axes,false)+'</article><div class="uxhint no-print"><h3>Recrutement confirmé ?</h3><p>Préparez les 90 premiers jours. Vérifiez ensemble les thèmes suggérés. Aucun nom ni score ne sera repris.</p><a href="integration.html'+(suites.length?"#axes="+suites.join(","):"")+'" target="_blank" rel="noopener noreferrer">Préparer l’intégration →</a></div><details class="panel no-print"><summary>Approfondir avec le point de vue de la direction</summary><section>';
       tri.forEach(function (a) {
         var sens = a.cm > a.em ? a.d : a.g;
         h += '<div class="axis"><div class="axis-head"><h3>' + esc(a.nom) + '</h3>' +
