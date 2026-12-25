@@ -17,3 +17,11 @@ Session manuelle supplémentaire hors des 60 créneaux. Branche cairn-v2-pilote 
 - Tests — node tests/matrice.cjs enrichi (108 nouvelles lignes sur 12 existantes, 120 au total, 121 refusées, doublons, colonnes multiples, annulation, conservation des évaluations et du solde simulé de 14 h). node tests/besoin.cjs (1 500 simulations), node tests/integration.cjs, node tests/recrutement.cjs et git diff --check réussis.
 - Limites — tests Node sur interface simulée. Chromium indisponible. Collage texte uniquement, aucun chargement de fichier Excel. Aucun retour utilisateur réel.
 - Prochaine priorité — vérifier les longues matrices à l’impression et l’accessibilité clavier, notamment la perte de focus lors de la sélection des tâches du poste.
+
+## Point de vigilance avant les sessions programmées · 25 décembre 2026
+
+À intégrer aux tests de la matrice, sans compter cette note comme une session. Contrôle du code à la révision 5a51899 : le collage et la banque emploient `taskKey`, mais la validation lors du changement d’étape utilise seulement `trim().toLowerCase()` et `valid()` ne rejette pas les noms de tâches équivalents dans une sauvegarde JSON.
+
+- Cas fictif de non-régression : Léa a 20 h mobilisables, 12 h déjà prises, une mission sélectionnée de 6 h « Contrôle d’entrée » au niveau 4. Le solde attendu est 0 h. Si la même mission est saisie avec l’apostrophe droite (« Contrôle d'entrée »), le calcul peut afficher à tort 4 h à couvrir. Le collage reconnaît déjà ces deux graphies comme un doublon.
+- Attendu : contrôler les doublons de tâches avec une règle cohérente en saisie manuelle, banque, collage et import JSON, signaler toute collision avant le calcul sans fusion silencieuse des évaluations ou charges contradictoires. Contre-test : deux missions réellement distinctes de 6 h chacune pour 8 h libres doivent laisser 4 h à couvrir.
+- Résultat observé par lecture et exécution isolée du calcul et des validateurs, pas par clics dans un navigateur. À reproduire sur la dernière révision avant toute correction, puis vérifier au niveau de l’interface si possible. Aucun changement de fonctionnalité livré par cette note.
