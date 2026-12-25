@@ -3,7 +3,7 @@
 *{box-sizing:border-box}body{margin:0;color:#133b38;background:#f7f6f0;font:15px/1.5 system-ui,sans-serif}main,header,footer{max-width:1180px;margin:auto;padding:18px 26px}.row,header,nav,.legend{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid #d5dfd9}.brand{font-size:21px;letter-spacing:-.7px}.brand:before{content:"";display:inline-block;width:25px;height:7px;background:#144441;border-radius:60%;box-shadow:2px -8px #2b8877,0 -16px #fa9362;margin:16px 10px 0 0}button,input,select{font:inherit;color:inherit;padding:9px 12px;border:1px solid #c5d5ce;border-radius:9px;background:white;min-width:0;max-width:100%}button,select{cursor:pointer}button{font-weight:650;font-size:14px}button:hover{border-color:#16866c}button:disabled{opacity:.55;cursor:default}.primary,nav button[aria-pressed=true]{background:#10594e;color:white;border-color:#10594e}nav button{flex:1;padding:13px 6px}h1,h2{font:normal clamp(31px,4vw,47px)/1.1 Georgia;letter-spacing:-1px;margin:12px 0}h2{font-size:29px}h3,p{margin:6px 0 12px}.tag,small,footer{color:#4d6661;font-size:14px}.tag{font-weight:750;letter-spacing:1.6px;text-transform:uppercase;font-size:12px;color:#0b6d59;margin-top:12px}.panel{margin:17px 0;background:white;border-radius:18px;border:1px solid #dce5df;padding:20px;overflow-wrap:anywhere}.spread{justify-content:space-between}.legend{gap:10px 23px;margin:16px 0}.legend span{display:flex;align-items:center;gap:6px;font-size:14px}.dot{display:inline-grid;place-items:center;width:27px;height:27px;border-radius:50%;font:700 14px system-ui;color:white;print-color-adjust:exact;flex-shrink:0}.c4{background:#08775a}.c3{background:#ffbf40;color:#533500}.c2{background:#e56121;color:#251203}.c1{background:#b63445}.c0{background:white;color:#778481;border:1px dashed #93a8a2}.scroll{overflow:auto;max-height:62vh;border:1px solid #dae4de;border-radius:12px}table{width:100%;border-spacing:0;text-align:center;font-size:14px}th,td{border-bottom:1px solid #e4eae6;padding:4px;min-width:101px}th{background:#eef4ef;overflow-wrap:anywhere}thead th{position:sticky;top:0;z-index:3;padding:11px 6px}th:first-child{text-align:left;min-width:260px;max-width:300px;position:sticky;left:0;z-index:2;padding-left:13px}thead th:first-child{z-index:4}tbody th{background:white;font-weight:550}tr.on td,tr.on th{background:#ecf7f0}td button{border:0;background:transparent;padding:5px;width:100%}td button:hover{background:#dbece6}th label{display:flex;align-items:center;gap:8px;cursor:pointer}input[type=checkbox]{width:19px;height:19px;accent-color:#086458;flex-shrink:0}.info{padding:14px;background:#e6f2eb;border-radius:10px;margin:12px 0}.warn{background:#fff0db}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:10px}.grid label{display:flex;align-items:center;gap:6px}.grid input{width:100%}.grid button{padding:9px}.stats{display:grid;grid-template-columns:repeat(4,1fr);background:#103c39;color:white;border-radius:15px;gap:10px;padding:20px;margin-top:18px}.stats b{font:33px Georgia;color:#ffbe97;display:block}.line{padding:13px 0;border-bottom:1px solid #dce5df;break-inside:avoid}.line label{display:flex;align-items:center;gap:6px;margin:5px 0}summary{cursor:pointer;font-weight:650}dialog{border:none;border-radius:20px;width:min(410px,94vw);color:inherit}dialog::backdrop{background:#103c3999}dialog button{display:flex;gap:9px;align-items:center;margin:7px 0;width:100%;text-align:left}a{color:inherit}.num{width:95px}.print{display:none}[hidden]{display:none!important}
 @media(max-width:680px){main,header,footer{padding:12px}.panel{padding:12px}.stats{grid-template-columns:1fr 1fr}.legend{gap:7px}.legend span{font-size:12px}nav{gap:5px}nav button{font-size:13px}th:first-child{min-width:137px;max-width:144px;padding:5px;font-size:12px}th,td{min-width:74px}.scroll{max-height:65vh}.dot{width:25px;height:25px}.grid{grid-template-columns:1fr}input,select{font-size:16px}}
 @page{size:A4 landscape;margin:12mm}@media print{body{background:white;font-size:10pt}header,main{padding:0}header,.no,nav,footer,main>section,dialog{display:none!important}.print{display:block}.sheet{break-before:page}.sheet:first-child{break-before:auto}th,td,th:first-child{position:static!important;min-width:0!important;padding:5px!important;font-size:10pt!important}tr{break-inside:avoid}.stats{background:white;color:#143b38;border:1px solid}.stats b{color:#143b38}input,button{display:none}.line{padding:6px 0}}
-</style></head><body>
+.risks{grid-template-columns:repeat(4,1fr);margin:10px 0}.risks div{border-top:4px solid #b63445;background:#fcf1ef;padding:10px;border-radius:8px;font-size:14px}.risks b{display:block;font:30px Georgia}.risks div:nth-child(2){border-color:#d49724;background:#fff6e3}.risks div:nth-child(3){border-color:#08775a;background:#edf7ef}.risks div:last-child{border-color:#728886;background:#eef2f4}@media(max-width:700px){.risks{display:grid;grid-template-columns:1fr 1fr}}@media print{.risks{display:grid}.sheet li{break-inside:avoid}}</style></head><body>
 <header><b class="brand">Cairn Affinités</b><div class="row"><button id="blank">Ma matrice</button><button id="example">Exemple</button><button id="load">Reprendre</button><input id="file" type="file" accept=".json" hidden><button id="save">Enregistrer</button><button class="primary" id="pdf">Imprimer / PDF</button></div></header>
 <main><div class="no"><div class="row spread"><p class="tag">Avant de recruter · Compétences de l’équipe</p><small id="status" role="status"></small></div>
 <h1>Qui sait faire quoi ?</h1><p>Évaluez les tâches de l’équipe, puis cochez celles que vous envisagez de confier à la prochaine recrue.</p></div>
@@ -14,10 +14,11 @@
 <div class="panel"><div class="row spread"><strong id="counter"></strong><label><input id="filter" type="checkbox"> Futur poste uniquement</label></div>
 <div class="legend" id="key"></div><p class="sub"><small>Cliquez sur un rond pour changer le niveau. Un tiret correspond à une case non renseignée. Sur mobile, faites défiler le tableau latéralement.</small></p>
 <div class="scroll" id="table"></div><div class="row spread" style="margin-top:14px"><small id="picked"></small><button class="primary" data-tab="1">Étudier le poste →</button></div></div>
+<div class="panel" id="board" hidden></div>
 <div class="panel"><h2>Besoins de formation par personne</h2><p>Sur toute la matrice. Une compétence absente ne justifie une formation que si la tâche entre dans le périmètre souhaité.</p><div id="skills"></div></div></section>
 <section id="s1" hidden><div class="panel"><label>Poste envisagé <input id="job" maxlength="80" placeholder="Ex. Gestionnaire ADV"></label><div id="coverage"></div><div class="row spread"><button data-tab="0">← Revoir la matrice</button><button class="primary" data-tab="2">Vérifier la charge →</button></div></div></section>
 <section id="s2" hidden><div class="panel"><h2>Combien d’heures reste-t-il ?</h2><p>Pour un même mois, renseignez le travail supplémentaire à couvrir et la capacité réelle de chacun. Déduisez congés, réunions et marge de sécurité du temps mobilisable. Incluez dans la charge les obligations existantes, hors nouvelles tâches.</p>
-<div id="work"></div><div id="res" aria-live="polite"></div><button data-tab="1">← Revoir le poste</button></div></section>
+<div id="work"></div><div id="res" aria-live="polite"></div><p class="no" id="detailLink"><a href="besoin.html" target="_blank" rel="noopener noreferrer">Comparer aussi les besoins ponctuels et les heures évitables ↗</a><br><small>Diagnostic séparé. Aucune saisie transférée. Reprenez uniquement les missions à examiner.</small></p><button data-tab="1">← Revoir le poste</button></div></section>
 <div class="print" id="paper"></div></main>
 <footer>Diagnostic local · Données déclaratives à confirmer avec l’équipe. Utilisez des prénoms ou initiales distincts. Enregistrez avant de fermer. Le fichier JSON contient vos saisies en clair. Aucun envoi automatique.</footer>
 <dialog id="picker"><h3 id="who"></h3><div id="choices"></div><button onclick="el('picker').close()">Annuler</button></dialog>
@@ -54,7 +55,29 @@ function draw(){
  el('editor').innerHTML=d.t.map((t,j)=>'<label><input data-name="'+j+'" maxlength="100" aria-label="Tâche '+(j+1)+'" value="'+esc(t.name)+'"><button data-remove="'+j+'" aria-label="Retirer la tâche '+(j+1)+'">×</button></label>').join('');
  table();message()
 }
+function continuity(only){
+ const groups=[[],[],[],[]];
+ d.t.forEach((t,j)=>{
+  if(only&&!t.on)return;
+  const at=n=>t.v.flatMap((v,i)=>v===n?[esc(person(i))]:[]);
+  const ready=at(4),near=at(3),train=at(2),missing=at(0);
+  const k=ready.length>=2?2:missing.length?3:ready.length;
+  let action;
+  if(k===3)action='Vérifier avec '+missing.join(', ')+'.'+(ready.length?' Autonomie déjà confirmée pour '+ready[0]+'.':'');
+  else if(k===2)action='Relais autonomes · '+ready.join(', ')+'.';
+  else action=(k?'Seule personne autonome · '+ready[0]+'. ':'')+(near.length?'Perfectionnement à tester avec '+near.join(', ')+'.'+(!k?' Prévoir une validation externe à ce groupe.':''):train.length?'Formation à étudier avec '+train.join(', ')+'.':'Identifier une personne à former ou une aide extérieure.');
+  groups[k].push('<li><b>'+esc(title(j))+'</b> · '+action+'</li>');
+ });
+ return groups
+}
+function board(print=false){
+ const only=!print&&el('filter').checked,groups=continuity(only);
+ if(!groups.some(g=>g.length))return '';
+ const labels=['Aucune autonomie','Une seule personne autonome','Deux relais ou plus','À vérifier'];
+ return '<h3>Continuité du travail · '+(only?'futur poste':'toute l’équipe')+'</h3><div class="grid risks">'+groups.map((g,i)=>'<div><b>'+g.length+'</b> '+labels[i]+'</div>').join('')+'<p><small>La disponibilité se vérifie à l’étape 3. Toute tâche incomplète reste à vérifier sauf si deux personnes sont déjà autonomes.</small></p>'+groups.map((g,i)=>!g.length||print&&i===2?'':print?'<div><b>'+labels[i]+'</b><ul>'+g.join('')+'</ul></div>':'<details class="line"><summary>'+labels[i]+' ('+g.length+')</summary><ul>'+g.join('')+'</ul></details>').join('')
+}
 function table(){
+ const view=board();el('board').innerHTML=view;el('board').hidden=!view;
  let total=d.p.length*d.t.length,filled=d.t.reduce((s,t)=>s+t.v.filter(Boolean).length,0);
  el('counter').textContent=d.t.length+' tâches · '+filled+' / '+total+' cases renseignées';
  el('picked').textContent=selected().length+' tâches cochées pour le poste';
@@ -116,6 +139,7 @@ function preparePrint(){
  let cols=ids.slice(a,a+7);
  html+='<div class="sheet"><b>Cairn Affinités · '+(d.demo?'Exemple fictif':'Usage interne')+'</b><h2>'+esc(d.job||'Matrice de compétences')+'</h2><div class="legend">'+legend+'</div><p>✓ Mission du poste · Tiret = non renseigné</p><table><thead><tr><th>Tâches</th>'+cols.map(i=>'<th>'+esc(person(i))+'</th>').join('')+'</tr></thead><tbody>'+d.t.map((t,j)=>'<tr><th>'+(t.on?'✓ ':'')+esc(title(j))+'</th>'+cols.map(i=>'<td>'+dot(t.v[i])+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
  }
+ if(d.t.length)html+='<div class="sheet">'+board(true)+'</div>';
  if(selected().length)html+='<div class="sheet"><h2>Compétences du poste</h2>'+report(true)+'</div>';
  if(calc())html+='<div class="sheet"><h2>Capacité mensuelle</h2>'+d.p.map((p,i)=>'<p>'+esc(person(i))+' · '+p[2]+' h prises sur '+p[1]+' h</p>').join('')+analysisHTML()+'</div>';
  el('paper').innerHTML=html
