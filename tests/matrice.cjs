@@ -63,3 +63,40 @@ assert(run('valid(JSON.parse(JSON.stringify(d)))'))
 assert(run('d.t.slice(12).every(t=>!t.on&&!t.h&&t.v.every(n=>n===0)&&t.train.every(n=>!n))'))
 assert.equal(run('calc().later.total'),14)
 console.log('Collage, doublons, limites, conservation et charge OK')
+/// Ne jamais compter deux fois une même activité, même après import.
+run("start(false);d.p=[['Léa','20','12']];d.t=[{...task('Contrôle d’entrée'),on:true,h:'6',v:[4]}]")
+assert.equal(run('calc().now.total'),0)
+for(const name of ["Contrôle d'entrée"," CONTRÔLE   D’ENTRÉE ","Contrôle\u00a0d’entrée"]){
+ ctx.alias=name
+ run('d.t[1]={...d.t[0],name:alias};draw()')
+ assert.equal(run('calc()'),null)
+ assert(!run('valid(JSON.parse(JSON.stringify(d)))'))
+ assert(get('collision').textContent.includes('1 et 2'))
+ events.click({target:{closest:()=>({dataset:{tab:'2'}})}})
+ assert.equal(run('tab'),0)
+ assert.equal(get('editor').hidden,false)
+ run('preparePrint()')
+ assert(get('paper').textContent.includes('Même tâche'))
+ assert.equal(run('reviewTasks(alias).duplicates.length'),1)
+}
+const snapshot=run('JSON.stringify(d)')
+run("d.t[1].name='Contrôle de sortie';draw()")
+assert(run('valid(d)'))
+assert.equal(run('calc().now.total'),4)
+assert.equal(get('collision').hidden,true)
+let active=''
+ctx.document.querySelector=s=>({focus:()=>{active=s}})
+get('filter').focus=()=>{active='filter'}
+const pick=(i,checked)=>events.change({target:{dataset:{pick:String(i)},checked}})
+pick(0,false);assert.equal(active,'[data-pick="0"]')
+pick(0,true);get('filter').checked=true
+pick(0,false);assert.equal(active,'[data-pick="1"]')
+pick(1,false);assert.equal(active,'filter')
+const intact=run('JSON.stringify(d)')
+let warning=''
+ctx.alert=s=>{warning=s}
+get('file').onchange({target:{files:[{size:snapshot.length,text:async()=>snapshot}]}}).then(()=>{
+ assert(warning.includes('Import refusé'))
+ assert.equal(run('JSON.stringify(d)'),intact)
+ console.log('Doublons, solde, import et focus simulé OK')
+}).catch(e=>{console.error(e);process.exitCode=1})

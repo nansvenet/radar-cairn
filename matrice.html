@@ -10,7 +10,7 @@
 <nav><button data-tab="0">1 · Matrice</button><button data-tab="1">2 · Futur poste</button><button data-tab="2">3 · Charge</button></nav>
 <section id="s0">
 <div class="panel"><div class="row spread"><b>Personnes de l’équipe</b><button id="plus">+ Une personne</button></div><div class="grid" id="names" style="margin:12px 0"></div>
-<div class="row"><select id="bank" aria-label="Bibliothèque de tâches"></select><button id="insert">Ajouter cette liste</button><button id="bulk" aria-haspopup="dialog">Coller une liste</button><button id="custom">+ Une tâche</button><button id="edit">Modifier les tâches</button></div><div id="editor" class="grid" hidden></div></div>
+<div class="row"><select id="bank" aria-label="Bibliothèque de tâches"></select><button id="insert">Ajouter cette liste</button><button id="bulk" aria-haspopup="dialog">Coller une liste</button><button id="custom">+ Une tâche</button><button id="edit">Modifier les tâches</button></div><div id="collision" class="info warn" role="alert" hidden></div><div id="editor" class="grid" hidden></div></div>
 <div class="panel"><div class="row spread"><strong id="counter"></strong><label><input id="filter" type="checkbox"> Futur poste uniquement</label></div>
 <div class="legend" id="key"></div><p class="sub"><small>Cliquez sur un rond pour changer le niveau. Un tiret correspond à une case non renseignée. Sur mobile, faites défiler le tableau latéralement.</small></p>
 <div class="scroll" id="table"></div><div class="row spread" style="margin-top:14px"><small id="picked"></small><button class="primary" data-tab="1">Étudier le poste →</button></div></div>
@@ -83,6 +83,7 @@ function board(print=false){
  return '<h3>Continuité du travail · '+(only?'futur poste':'toute l’équipe')+'</h3><div class="grid risks">'+groups.map((g,i)=>'<div><b>'+g.length+'</b> '+labels[i]+'</div>').join('')+'<p><small>La disponibilité se vérifie à l’étape 3. Toute tâche incomplète reste à vérifier sauf si deux personnes sont déjà autonomes.</small></p>'+groups.map((g,i)=>!g.length||print&&i===2?'':print?'<div><b>'+labels[i]+'</b><ul>'+g.join('')+'</ul></div>':'<details class="line"><summary>'+labels[i]+' ('+g.length+')</summary><ul>'+g.join('')+'</ul></details>').join('')
 }
 function table(){
+ checkRows();
  const view=board();el('board').innerHTML=view;el('board').hidden=!view;
  let total=d.p.length*d.t.length,filled=d.t.reduce((s,t)=>s+t.v.filter(Boolean).length,0);
  el('counter').textContent=d.t.length+' tâches · '+filled+' / '+total+' cases renseignées';
@@ -128,6 +129,7 @@ function work(){
 }
 function free(p){return number(p[1],744)&&number(p[2],744)?Number(p[1])-Number(p[2]):null}
 function calc(){
+ if(duplicateTask(d.t))return null;
  const ids=selected();
  if(!ids.length||!d.p.length||d.p.some(p=>free(p)===null)||ids.some(j=>!number(d.t[j].h,100000)||!Number(d.t[j].h)))return null;
  const x={t:ids.map(j=>[title(j),+d.t[j].h,0,0]),p:d.p.map((p,i)=>[person(i),Math.max(0,free(p)),ids.map(j=>{let t=d.t[j];return t.v[i]===4?2:t.v[i]===3&&t.train[i]?1:0})])};
@@ -140,6 +142,8 @@ function analysisHTML(){
 }
 function result(){d.p.forEach((p,i)=>{let n=free(p);el('free'+i).textContent=n===null?'À compléter':n<0?'Surcharge de '+(-n)+' h':n+' h libres'+(+p[1]?' · '+Math.round(100*p[2]/p[1])+' % occupé':'')});el('res').innerHTML=analysisHTML()}
 function preparePrint(){
+ const pair=duplicateTask(d.t);
+ if(pair){el('paper').textContent=conflictText(d.t,pair);return}
  let html='',ids=d.p.map((_,i)=>i);
  for(let a=0;a<ids.length;a+=7){
  let cols=ids.slice(a,a+7);
@@ -154,6 +158,30 @@ function safeReplace(){return !dirty||confirm('Remplacer la matrice ? Enregistre
 el('blank').onclick=()=>{if(safeReplace())start(false)};el('example').onclick=()=>{if(safeReplace())start(true)};
 el('plus').onclick=()=>{if(d.p.length>=40)return alert('Maximum de 40 personnes.');d.p.push(['','','']);d.t.forEach(t=>{t.v.push(0);t.train.push(false)});mark();draw();el('names').lastElementChild.querySelector('input').focus()};
 function taskKey(s){return s.normalize('NFC').trim().replace(/\s+/gu,' ').replace(/’/g,"'").toLocaleLowerCase('fr')}
+function duplicateTask(rows){
+ const seen=new Map();
+ for(const [j,t] of rows.entries()){
+  const key=taskKey(t.name);
+  if(!key)continue;
+  if(seen.has(key))return {first:seen.get(key),second:j};
+  seen.set(key,j)
+ }
+ return null
+}
+function conflictText(rows,pair){
+ return 'Même tâche aux lignes '+(pair.first+1)+' et '+(pair.second+1)+' (« '+rows[pair.first].name+' »). Précisez les libellés ou retirez le doublon après vérification des heures et des niveaux.'
+}
+function checkRows(){
+ const pair=duplicateTask(d.t),box=el('collision');
+ box.hidden=!pair;box.textContent=pair?conflictText(d.t,pair):'';
+ return pair
+}
+function correctRows(){
+ const pair=checkRows();if(!pair)return false;
+ show(0);el('editor').hidden=false;
+ document.querySelector('[data-name="'+pair.second+'"]').focus();
+ return true
+}
 function reviewTasks(raw){
  const available=120-d.t.length,seen=new Set(d.t.map(t=>taskKey(t.name))),add=[],duplicates=[],errors=[];
  if(raw.length>60000)return {add,duplicates,errors:['Liste trop longue. Collez moins de 60 000 caractères.'],available};
@@ -201,23 +229,31 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{
  let a=e.target.dataset;
- if(a.pick!==undefined){d.t[a.pick].on=e.target.checked;mark();table()}
+ if(a.pick!==undefined){
+  const j=Number(a.pick);
+  d.t[j].on=e.target.checked;mark();table();
+  const visible=el('filter').checked?selected():d.t.map((_,i)=>i);
+  const target=visible.find(i=>i>=j)??visible.at(-1);
+  if(target===undefined)el('filter').focus();
+  else document.querySelector('[data-pick="'+target+'"]').focus({preventScroll:target===j})
+ }
  if(a.train){let [j,i]=a.train.split(',');d.t[j].train[i]=e.target.checked;mark()}
 });
 document.addEventListener('click',e=>{
  let b=e.target.closest('button');if(!b)return;let a=b.dataset;
- if(a.tab!==undefined){if(+a.tab>0&&(!d.p.length||d.p.some(p=>!p[0].trim())||d.t.some(t=>!t.name.trim())||[d.p.map(p=>p[0]),d.t.map(t=>t.name)].some(list=>new Set(list.map(s=>s.trim().toLowerCase())).size!==list.length)))return alert('Indiquez des noms distincts pour les personnes et les tâches. Retirez les lignes inutiles.');show(+a.tab)}
+ if(a.tab!==undefined){if(+a.tab>0&&correctRows())return;if(+a.tab>0&&(!d.p.length||d.p.some(p=>!p[0].trim())||d.t.some(t=>!t.name.trim())||new Set(d.p.map(p=>p[0].trim().toLowerCase())).size!==d.p.length))return alert('Indiquez des noms distincts pour les personnes et les tâches. Retirez les lignes inutiles.');show(+a.tab)}
  if(a.drop!==undefined&&confirm('Retirer cette personne et ses niveaux ?')){if(d.p.length===1)return alert('Conservez une personne.');d.p.splice(+a.drop,1);d.t.forEach(t=>{t.v.splice(+a.drop,1);t.train.splice(+a.drop,1)});mark();draw()}
  if(a.remove!==undefined&&confirm('Supprimer cette tâche et ses évaluations ?')){d.t.splice(+a.remove,1);mark();draw()}
  if(a.cell){cell=a.cell.split(',').map(Number);let [j,i]=cell;el('who').textContent=person(i)+' · '+title(j);el('choices').innerHTML=[4,3,2,1,0].map(n=>'<button data-value="'+n+'">'+dot(n)+'<span>'+levels[n]+'<br><small>'+explain[n]+'</small></span></button>').join('');el('picker').showModal()}
  if(a.value!==undefined){let [j,i]=cell;d.t[j].v[i]=+a.value;if(+a.value!==3)d.t[j].train[i]=false;el('picker').close();mark();table();document.querySelector('[data-cell="'+cell.join(',')+'"]').focus({preventScroll:true})}
 });
-function valid(x){
+function valid(x){return validShape(x)&&!duplicateTask(x.t)}
+function validShape(x){
  let str=(s,n)=>typeof s==='string'&&s.length<=n,qty=v=>v===''||str(v,16)&&Number.isFinite(+v);
  return x?.version==='matrix2'&&typeof x.demo==='boolean'&&str(x.job,80)&&Array.isArray(x.p)&&x.p.length>0&&x.p.length<=40&&x.p.every(p=>Array.isArray(p)&&p.length===3&&str(p[0],48)&&qty(p[1])&&qty(p[2]))&&Array.isArray(x.t)&&x.t.length<=120&&x.t.every(t=>str(t.name,100)&&typeof t.on==='boolean'&&qty(t.h)&&[t.v,t.train].every(a=>Array.isArray(a)&&a.length===x.p.length)&&t.v.every(n=>[0,1,2,3,4].includes(n))&&t.train.every(n=>typeof n==='boolean'))
 }
-function printAll(){preparePrint();window.print()} window.onbeforeprint=preparePrint;el('pdf').onclick=printAll;
-el('save').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));a.download='Cairn-Matrice.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);el('status').textContent='Export demandé · fichier JSON'};
-el('load').onclick=()=>el('file').click();el('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;e.target.value='';try{if(f.size>500000)throw Error();let x=JSON.parse(await f.text());if(!valid(x))throw Error();if(safeReplace()){d=x;dirty=false;el('filter').checked=false;el('editor').hidden=true;draw();show(0)}}catch{alert('Choisissez un export JSON de cette matrice.')}}
+function printAll(){if(correctRows())return;preparePrint();window.print()} window.onbeforeprint=preparePrint;el('pdf').onclick=printAll;
+el('save').onclick=()=>{if(correctRows())return;let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));a.download='Cairn-Matrice.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);el('status').textContent='Export demandé · fichier JSON'};
+el('load').onclick=()=>el('file').click();el('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;e.target.value='';try{if(f.size>500000)throw Error();let x=JSON.parse(await f.text());if(!validShape(x))throw Error();const pair=duplicateTask(x.t);if(pair)return alert('Import refusé. '+conflictText(x.t,pair)+' Corrigez une copie du fichier JSON. La matrice ouverte reste intacte.');if(safeReplace()){d=x;dirty=false;el('filter').checked=false;el('editor').hidden=true;draw();show(0)}}catch{alert('Choisissez un export JSON de cette matrice.')}}
 start(true);
 </script></body></html>
