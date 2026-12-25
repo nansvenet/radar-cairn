@@ -8,3 +8,12 @@ Préparation hors des 60 créneaux du 26 au 30 décembre. Révision distante de 
 - Vérification — tests/matrice.cjs enrichi. Exécution de node tests/matrice.cjs, node tests/besoin.cjs (1 500 simulations), node tests/recrutement.cjs et node tests/integration.cjs réussie. git diff --check sans erreur. Exemple fictif de 12 tâches dont 5 sur le poste, 34 h puis 14 h restantes. Aucun retour utilisateur réel.
 - Limites — tests Node avec interface simulée. Chromium indisponible (lanceur présent, exécutable manquant). Rendu mobile, bureau et impression physique non vérifiés. La dépendance à un seul relais ne mesure pas à elle seule la criticité métier.
 - Priorité suivante — accélérer la saisie de tâches personnalisées par collage multiligne, dédoublonner et préserver les évaluations existantes. Vérifier les exports et le parcours clavier dès qu’un navigateur est disponible.
+
+## Session 00 bis · 25 décembre 2026 à 02 h 04 (Paris)
+Session manuelle supplémentaire hors des 60 créneaux. Branche cairn-v2-pilote vérifiée à e9cc2a1313aed3788147fe4d10c3e5b4e6dbd250. Journal relu.
+
+- Problème — une PME disposant déjà de sa liste devait ressaisir chaque tâche.
+- Changement — matrice.html permet de coller une colonne sans en-tête, avec aperçu, compteur et annulation. Les différences de casse, espaces, apostrophes et accents Unicode équivalents ne créent plus de doublons. Les entrées invalides bloquent le lot sans remplacement. Les tâches ajoutées restent vierges et hors du poste.
+- Tests — node tests/matrice.cjs enrichi (108 nouvelles lignes sur 12 existantes, 120 au total, 121 refusées, doublons, colonnes multiples, annulation, conservation des évaluations et du solde simulé de 14 h). node tests/besoin.cjs (1 500 simulations), node tests/integration.cjs, node tests/recrutement.cjs et git diff --check réussis.
+- Limites — tests Node sur interface simulée. Chromium indisponible. Collage texte uniquement, aucun chargement de fichier Excel. Aucun retour utilisateur réel.
+- Prochaine priorité — vérifier les longues matrices à l’impression et l’accessibilité clavier, notamment la perte de focus lors de la sélection des tâches du poste.
