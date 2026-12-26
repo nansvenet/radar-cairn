@@ -1331,15 +1331,18 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     var ordre=axes.map(function(a,i){
       var delta=Math.max(Math.abs(a.cm-a.dm),Math.abs(a.cm-a.em));
       return {i:i,a:a,delta:delta,priorite:delta>=1.5&&a.imp>=3?2:delta>=.75?1:0};
-    }).sort(function(a,b){return b.priorite-a.priorite||b.delta-a.delta||b.a.imp-a.a.imp||a.i-b.i;});
+    }).sort(function(a,b){return b.priorite-a.priorite||(a.priorite && b.delta-a.delta)||b.a.imp-a.a.imp||a.i-b.i;});
     var result=[];
     function ajouter(v,k){
       var a=v.a;
       result.push({theme:a.nom,qui:k%2?"Manager":"Candidat",q:questions[v.i][k],niveau:v.priorite,repere:"Candidat "+fr(a.cm)+" · Direction "+fr(a.dm)+" · Équipe "+fr(a.em)+" · Importance "+a.imp+"/5"});
     }
-    ajouter(ordre[0],0);ajouter(ordre[0],1);ajouter(ordre[0],2);
-    ordre.slice(1).forEach(function(v,i){ajouter(v,i%2);});
-    ajouter(ordre[0],3);
+    // Deux voix par thème prioritaire. En cas d’accord, répartir les relances.
+    var paires=!ordre[0].priorite?3:ordre[1].priorite?2:1;
+    ordre.slice(0,paires).forEach(function(v){ajouter(v,0);ajouter(v,1);});
+    if(paires<3) ajouter(ordre[0],2);
+    ordre.slice(paires).forEach(function(v,i){ajouter(v,(i+(paires===2?1:0))%2);});
+    if(paires===1) ajouter(ordre[0],3);
     return result;
   }
   function pagesGuide(axes){
@@ -1404,7 +1407,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
       });
       var guide=guideEntretien(res.axes);
       var suites=res.axes.map(function(a,i){return {i:i,rank:guide.findIndex(function(q){return q.theme===a.nom&&q.niveau>0;})};}).filter(function(a){return a.rank>=0;}).sort(function(a,b){return a.rank-b.rank;}).slice(0,2).map(function(a){return a.i;});
-      var sujets=[res.axes.find(function(a){return a.nom===guide[0].theme;})];
+      var sujets=suites.length?suites.map(function(i){return res.axes[i];}):[res.axes.find(function(a){return a.nom===guide[0].theme;})];
       h='<a href="#cabinet" data-retourc="1" class="small">← '+esc(m.nom)+'</a><article class="livrable"><section class="feuille"><div class="entete">Cairn Affinités · Confidentiel RH</div><h2>Entretien avec '+esc(c.n)+'</h2><p>'+esc(m.nom)+'</p><h3>'+esc(sujets[0].nom)+'</h3>';
         var styles=[
           ["des décisions plus centralisées","davantage de décisions déléguées"],
@@ -1420,10 +1423,13 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
         var ai=res.axes.indexOf(a);
         var lecture=a.st[0]==="ok"?"Les préférences exprimées sont proches du quotidien décrit par l’équipe.":"Par rapport au quotidien décrit par l’équipe, "+esc(c.n)+" préfère "+styles[ai][Number(a.cm>a.em)]+".";
         if(Math.abs(a.cm-a.dm)>=.75)lecture+=" La direction décrit un fonctionnement différent des préférences exprimées. Vérifiez ce point avec le manager du poste.";
-        h+='<p>'+lecture+'</p><p class="uxhint"><strong>'+esc(guide[0].repere)+'</strong></p><p class="small">'+(guide[0].niveau===2?"À explorer en premier":"À vérifier en entretien")+' · Voir les questions 1 à 3 du guide.</p>';
+        var ligne=guide[i*2];
+        var conseil=ligne.niveau===2?"Point prioritaire":ligne.niveau?"À clarifier":"Aucun écart marqué sur les sept thèmes. Confirmez les attentes par un exemple";
+        var renvoi=i?"questions 3 et 4":suites.length===1?"questions 1 à 3":"questions 1 et 2";
+        h+='<p>'+lecture+'</p><p class="uxhint"><strong>'+esc(ligne.repere)+'</strong></p><p class="small">'+conseil+' · Voir les '+renvoi+' du guide.</p>';
       });
       var commun=tri.filter(function(a){return a.st[0]==="ok"&&Math.abs(a.cm-a.dm)<.75&&sujets.indexOf(a)<0;}).sort(function(a,b){return a.gap-b.gap;})[0];
-      if(commun) h+='<div class="uxnote"><p class="label">Point commun à confirmer · '+esc(commun.nom)+'</p><p>Les réponses sont proches sur cet axe. Demandez un exemple de pratique récente.</p></div>';
+      if(commun && sujets.length===1) h+='<div class="uxnote"><p class="label">Point commun à confirmer · '+esc(commun.nom)+'</p><p>Les réponses sont proches sur cet axe. Demandez un exemple de pratique récente.</p></div>';
       h+='<p class="small">10 questions pour le candidat et son manager, puis le radar détaillé.</p>';
       h+='<p class="small">Décrivez une situation récente du poste. Ce radar ne mesure ni les compétences ni les chances de réussite.</p>'+notesFiche(false)+'</section>'+pagesGuide(res.axes)+pageRadar(res.axes,false)+'</article><div class="uxhint no-print"><h3>Recrutement confirmé ?</h3><p>Préparez les 90 premiers jours. Vérifiez ensemble les thèmes suggérés. Aucun nom ni score ne sera repris.</p><a href="integration.html'+(suites.length?"#axes="+suites.join(","):"")+'" target="_blank" rel="noopener noreferrer">Préparer l’intégration →</a></div><details class="panel no-print"><summary>Approfondir avec le point de vue de la direction</summary><section>';
       tri.forEach(function (a) {
