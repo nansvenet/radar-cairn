@@ -7,6 +7,7 @@
 <header><b class="brand">Cairn Affinités</b><div class="row"><button id="load">Reprendre</button><input id="file" hidden type="file" accept=".json"><button id="save">Enregistrer</button><button class="primary" id="pdf">Imprimer / PDF</button></div></header>
 <main><div class="hero"><p class="tag">Avant le recrutement &nbsp; / &nbsp; Diagnostic d’équipe</p><h1>Ai-je besoin de recruter ?</h1><p>Quelles missions resteraient à confier à une nouvelle recrue une fois les solutions internes examinées ?</p></div>
 <div class="row no"><div class="row left"><button class="primary" id="new">Mon diagnostic</button><button data-demo="0">Cas 1 · Formation</button><button data-demo="1">Cas 2 · Surcharge</button><button data-demo="2">Cas 3 · Pic</button><button data-demo="3">Cas 4 · En interne</button></div><small id="state" role="status"></small></div>
+<div class="note no" id="imported" tabindex="-1" hidden><b>Poste repris depuis la matrice.</b> Vérifiez le titre et la durée de chaque mission. « Personne 1 » correspond à la première colonne. Seules les heures libres sont reprises. Les niveaux autonomes restent autonomes, les progressions cochées deviennent « À former », les cases vides restent inconnues et les autres affectations sont exclues. Aucune économie présumée.</div>
 <div id="lead"></div><p class="no sub">Pour démarrer avec vos données, sélectionnez « Mon diagnostic ». Les quatre cas sont fictifs. Chaque modification recalcule les scénarios.</p>
 <div id="edit">
 <section class="card"><div class="tag">01 / Besoin réel</div><h2>Que ferait la personne dès lundi ?</h2>
@@ -61,16 +62,17 @@ function solve(x,mode){
  return {left,use,by,total:by.reduce((s,v)=>s+v,0)}
 }
 function number(v,max){return String(v).trim()!==''&&Number.isInteger(+v)&&+v>=0&&+v<=max}
+function missionKey(s){return s.normalize('NFC').trim().replace(/\s+/gu,' ').replace(/’/g,"'").toLocaleLowerCase('fr')}
 function issue(){
  if(!d.t.length||!d.p.length)return 'Ajoutez au moins une mission et une personne. Si vous travaillez seul, indiquez vos propres disponibilités.';
  if(d.t.some(t=>!t[0].trim()||!number(t[1],100000)||!number(t[2],+t[1])||+t[1]===0))return 'Pour chaque mission, précisez le nom et les heures entières à couvrir (1 à 100 000). Les heures évitables doivent être comprises entre zéro et la charge.';
  if(d.p.some(p=>!p[0].trim()||!number(p[1],744)))return 'Précisez chaque rôle et ses heures disponibles en nombres entiers, zéro compris.';
- for(let rows of [d.t,d.p])if(new Set(rows.map(r=>r[0].trim().toLowerCase())).size!==rows.length)return 'Donnez des noms distincts aux missions et aux collègues pour éviter de les compter deux fois.';
+ for(let rows of [d.t,d.p])if(new Set(rows.map(r=>missionKey(r[0]))).size!==rows.length)return 'Donnez des noms distincts aux missions et aux collègues pour éviter de les compter deux fois.';
  if(d.target!==''&&(!number(d.target,744)||+d.target===0))return 'Indiquez un volume de poste entre 1 et 744 heures ou laissez la case vide.';
  return ''
 }
 function options(arr,v){return arr.map((s,i)=>'<option value="'+i+'" '+(v===i?'selected':'')+'>'+s+'</option>').join('')}
-function field(label,key,v,num=false){return '<label>'+label+'<input data-k="'+key+'" value="'+esc(v)+'" '+(num?'type="number" min="0" step="1"':'maxlength="85"')+'></label>'}
+function field(label,key,v,num=false){return '<label>'+label+'<input data-k="'+key+'" value="'+esc(v)+'" '+(num?'type="number" min="0" step="1"':'maxlength="100"')+'></label>'}
 function draw(){
  for(let k of ['role','target','goal','owner','date','decision'])$(k).value=d[k];
  $('tasks').innerHTML=d.t.map((t,i)=>'<div class="task">'+field('Mission '+(i+1),'t:'+i+':0',t[0])+field('Besoin (h/mois)','t:'+i+':1',t[1],true)+field('Évitables (h)','t:'+i+':2',t[2],true)+'<label>Durée<select data-k="t:'+i+':3">'+options(timing,t[3])+'</select></label><button data-del="t:'+i+'" aria-label="Retirer la mission '+(i+1)+'">Retirer</button></div>').join('');
@@ -156,16 +158,51 @@ $('more').onclick=()=>{if(d.t.length>=40)return alert('Limite de 40 missions. Cr
 $('add').onclick=()=>{if(d.p.length>=40)return alert('Limite de 40 personnes. Travaillez par équipe.');d.p.push(['','',d.t.map(()=>4)]);modified();draw();$('team').lastElementChild.querySelector('input').focus()};
 $('decide').oninput=e=>{let a=e.target;if(a.dataset.g!==undefined)d.gates[a.dataset.g]=a.checked;else if(['goal','decision','date','owner'].includes(a.id))d[a.id]=a.value;else return;dirty=true;record();$('state').textContent='À enregistrer'};
 function replaceOK(){return !dirty||confirm('Remplacer ce diagnostic ? Les saisies non enregistrées seront perdues.')}
-function start(i){if(!replaceOK())return;d=fresh(i);dirty=false;draw();if(i===-1)$('role').focus()}
+function start(i){if(!replaceOK())return;$('imported').hidden=true;d=fresh(i);dirty=false;draw();if(i===-1)$('role').focus()}
 $('new').onclick=()=>start(-1);document.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>start(+b.dataset.demo));
 $('go').onclick=()=>$('result').scrollIntoView({behavior:'smooth'});
 $('save').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));a.download='Cairn-Besoin.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);$('state').textContent='Export demandé · fichier JSON'};
 function valid(x){
  const str=(s,n)=>typeof s==='string'&&s.length<=n,quantity=s=>(str(s,20)&&(s===''||/^-?[0-9]+([.][0-9]+)?$/.test(s)))||typeof s==='number'&&Number.isFinite(s);
- return x?.v===1&&[-1,0,1,2,3].includes(x.example)&&str(x.role,90)&&quantity(x.target)&&str(x.goal,500)&&str(x.owner,80)&&str(x.date,10)&&str(x.decision,900)&&Array.isArray(x.gates)&&x.gates.length===4&&x.gates.every(b=>typeof b==='boolean')&&Array.isArray(x.t)&&x.t.length<=40&&x.t.every(t=>Array.isArray(t)&&t.length===4&&str(t[0],85)&&quantity(t[1])&&quantity(t[2])&&[0,1,2].includes(t[3]))&&Array.isArray(x.p)&&x.p.length<=40&&x.p.every(p=>Array.isArray(p)&&p.length===3&&str(p[0],85)&&quantity(p[1])&&Array.isArray(p[2])&&p[2].length===x.t.length&&p[2].every(i=>[0,1,2,3,4].includes(i)))
+ return x?.v===1&&[-1,0,1,2,3].includes(x.example)&&str(x.role,90)&&quantity(x.target)&&str(x.goal,500)&&str(x.owner,80)&&str(x.date,10)&&str(x.decision,900)&&Array.isArray(x.gates)&&x.gates.length===4&&x.gates.every(b=>typeof b==='boolean')&&Array.isArray(x.t)&&x.t.length<=40&&x.t.every(t=>Array.isArray(t)&&t.length===4&&str(t[0],100)&&quantity(t[1])&&quantity(t[2])&&[0,1,2].includes(t[3]))&&Array.isArray(x.p)&&x.p.length<=40&&x.p.every(p=>Array.isArray(p)&&p.length===3&&str(p[0],100)&&quantity(p[1])&&Array.isArray(p[2])&&p[2].length===x.t.length&&p[2].every(i=>[0,1,2,3,4].includes(i)))
 }
 $('load').onclick=()=>$('file').click();
-$('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;e.target.value='';try{if(f.size>150000)throw Error();let x=JSON.parse(await f.text());if(!valid(x))throw Error();if(replaceOK()){d=x;dirty=false;draw()}}catch{alert('Fichier invalide. Choisissez un export JSON du diagnostic de recrutement.')}}
+function fromPost(x){
+ const bad=()=>{throw Error('Transfert invalide')};
+ const hours=(v,max)=>Number.isInteger(v)&&v>=0&&v<=max;
+ if(x?.version!=='cairn-poste-1'||typeof x.demo!=='boolean'||!Array.isArray(x.tasks)||!Array.isArray(x.team)||!x.tasks.length||!x.team.length||x.tasks.length>40||x.team.length>40)bad();
+ const next=fresh(-1),seen=new Set();
+ next.example=x.demo?0:-1;
+ next.t=x.tasks.map(t=>{
+  if(!Array.isArray(t)||t.length!==2||typeof t[0]!=='string'||!t[0].trim()||t[0].length>100||!hours(t[1],100000)||!t[1])bad();
+  const key=missionKey(t[0]);
+  if(seen.has(key))bad();
+  seen.add(key);
+  return [t[0].trim(),t[1],0,2]
+ });
+ next.p=x.team.map((p,i)=>{
+  if(!Array.isArray(p)||p.length!==2||!hours(p[0],744)||!Array.isArray(p[1])||p[1].length!==next.t.length||!p[1].every(v=>[0,1,2,4].includes(v)))bad();
+  return ['Personne '+(i+1),p[0],p[1].slice()]
+ });
+ return next
+}
+$('file').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;e.target.value='';
+ try{
+  if(file.size>150000)throw Error();
+  const raw=JSON.parse(await file.text()),post=raw?.version==='cairn-poste-1',next=post?fromPost(raw):raw;
+  if(!valid(next))throw Error();
+  if(post){
+   const msg=(next.example>=0?'Exemple fictif. ':'')+next.t.length+' mission(s) et '+next.p.length+' personne(s) dans l’ordre des colonnes. Les durées restent à confirmer. Remplacer le diagnostic affiché ? Les saisies non enregistrées seront perdues.';
+   if(!confirm(msg))return
+  }else if(!replaceOK())return;
+  d=next;dirty=post;draw();
+  $('imported').hidden=!post;
+  if(post)$('imported').focus()
+ }catch{
+  alert('Import impossible. Vérifiez le fichier Cairn-Besoin.json ou Cairn-Poste.json. Une sauvegarde de la matrice complète doit être ouverte dans la matrice.')
+ }
+};
 $('pdf').onclick=$('print2').onclick=()=>{if(!issue())window.print()};
 $('help').onclick=()=>{$('request').hidden=false;$('message').focus()};
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('message').value);$('copy').textContent='Copié'}catch{$('message').select();$('copy').textContent='Texte sélectionné'}};

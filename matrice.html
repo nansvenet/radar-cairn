@@ -41,7 +41,11 @@
 <div class="panel"><h2>Besoins de formation par personne</h2><p>Sur toute la matrice. Une compétence absente ne justifie une formation que si la tâche entre dans le périmètre souhaité.</p><div id="skills"></div></div></section>
 <section id="s1" hidden><div class="panel"><label>Poste envisagé <input id="job" maxlength="80" placeholder="Ex. Gestionnaire ADV"></label><div id="coverage"></div><div class="row spread"><button data-tab="0">← Revoir la matrice</button><button class="primary" data-tab="2">Vérifier la charge →</button></div></div></section>
 <section id="s2" hidden><div class="panel"><h2>Combien d’heures reste-t-il ?</h2><p>Pour un même mois, renseignez le travail supplémentaire à couvrir et la capacité réelle de chacun. Déduisez congés, réunions et marge de sécurité du temps mobilisable. Incluez dans la charge les obligations existantes, hors nouvelles tâches.</p>
-<div id="work"></div><div id="res" aria-live="polite"></div><p class="no" id="detailLink"><a href="besoin.html" target="_blank" rel="noopener noreferrer">Comparer aussi les besoins ponctuels et les heures évitables ↗</a><br><small>Diagnostic séparé. Aucune saisie transférée. Reprenez uniquement les missions à examiner.</small></p><button data-tab="1">← Revoir le poste</button></div></section>
+<div id="work"></div><div id="res" aria-live="polite"></div><div class="info no" id="detailLink"><h3>Comparer les pics d’activité et les heures évitables</h3>
+<p>Exportez les missions cochées (40 maximum) puis ouvrez le diagnostic dans un nouvel onglet. Cliquez sur « Reprendre » et choisissez <b>Cairn-Poste.json</b>.</p>
+<p>Le fichier local contient les intitulés, les heures libres et les niveaux utiles au calcul. Les noms sont remplacés par des numéros dans l’ordre des colonnes. Vérifiez que les intitulés ne contiennent pas de données sensibles.</p>
+<div class="row"><button id="transfer">Exporter les missions cochées</button><a href="besoin.html" target="_blank" rel="noopener noreferrer">Ouvrir le diagnostic ↗</a></div>
+<p role="status" id="transferStatus"></p></div><button data-tab="1">← Revoir le poste</button></div></section>
 <div class="print" id="paper"></div></main>
 <footer>Diagnostic local · Données déclaratives à confirmer avec l’équipe. Utilisez des prénoms ou initiales distincts. Enregistrez avant de fermer. Le fichier JSON contient vos saisies en clair. Aucun envoi automatique.</footer>
 <dialog id="batch" aria-labelledby="batchTitle">
@@ -173,7 +177,7 @@ function analysisHTML(){
  let {now,later,ids}=r,pending=ids.some(j=>d.t[j].v.includes(0)),over=d.p.some(p=>free(p)<0),fmt=(a,k)=>a.use[k].flatMap((h,i)=>h?[esc(person(i))+' '+h+' h']:[]).join(', ')||'—';
  return '<div class="info"><h2>'+now.total+' h à couvrir aujourd’hui</h2>Après les progressions cochées à l’étape 2, il resterait <b>'+later.total+' h par mois</b>. '+(pending?'Des niveaux restent à renseigner. ':'')+(over?'Attention, la charge existante dépasse déjà la capacité de certains collègues. Ce dépassement est à traiter séparément. ':'')+'</div>'+ids.map((j,k)=>'<div class="line"><b>'+esc(title(j))+' · '+d.t[j].h+' h</b><br>Aujourd’hui · '+fmt(now,k)+' · reste '+now.left[k]+' h<br>Après progression · '+fmt(later,k)+' · reste '+later.left[k]+' h</div>').join('')+'<p class="info warn">'+(pending||over?'Complétez les informations ou réexaminez la surcharge avant de décider. ':later.total?'Vérifiez si ce volume se répète, puis comparez réorganisation, temps partagé et recrutement. ':'Testez cette répartition avec les personnes concernées avant de renoncer au recrutement. ')+'Une personne à 100 % ne reçoit aucune heure supplémentaire.</p><small>Simulation à capacité constante, après apprentissage. Les heures sont divisibles et ne sont comptées qu’une fois. Réservez séparément le temps de formation. Vérifiez les horaires, les souhaits et la qualité sur des cas réels.</small>'
 }
-function result(){d.p.forEach((p,i)=>{let n=free(p);el('free'+i).textContent=n===null?'À compléter':n<0?'Surcharge de '+(-n)+' h':n+' h libres'+(+p[1]?' · '+Math.round(100*p[2]/p[1])+' % occupé':'')});el('res').innerHTML=analysisHTML()}
+function result(){el('transferStatus').textContent='';d.p.forEach((p,i)=>{let n=free(p);el('free'+i).textContent=n===null?'À compléter':n<0?'Surcharge de '+(-n)+' h':n+' h libres'+(+p[1]?' · '+Math.round(100*p[2]/p[1])+' % occupé':'')});el('res').innerHTML=analysisHTML()}
 // Les mêmes lignes restent ensemble pour comparer les groupes de collègues.
 // Réserver davantage de hauteur aux libellés longs, même sans espace.
 function printRanges(rows=d.t){
@@ -358,6 +362,31 @@ document.addEventListener('click',e=>{
  if(a.cell){cell=a.cell.split(',').map(Number);let [j,i]=cell;el('who').textContent=person(i)+' · '+title(j);el('choices').innerHTML=[4,3,2,1,0].map(n=>'<button data-value="'+n+'">'+dot(n)+'<span>'+levels[n]+'<br><small>'+explain[n]+'</small></span></button>').join('');el('picker').showModal()}
  if(a.value!==undefined){const [j,i]=cell;el('picker').close();setLevel(j,i,+a.value);focusCell(j,i)}
 });
+// Ce fichier de passage ne contient ni noms de personnes ni missions hors poste.
+function transferData(){
+ const ids=selected();
+ if(!ids.length||ids.length>40)throw Error('Sélectionnez entre 1 et 40 missions pour le diagnostic détaillé. Aucune ligne ne sera tronquée.');
+ if(!calc()||ids.some(j=>!d.t[j].name.trim()))throw Error('Vérifiez les libellés, les heures des missions et les disponibilités avant le transfert.');
+ if(d.p.some(p=>free(p)<0))throw Error('Une surcharge existe déjà. Traitez-la avant le transfert pour ne pas masquer les heures excédentaires.');
+ return {
+  version:'cairn-poste-1',demo:d.demo,
+  tasks:ids.map(j=>[title(j),Number(d.t[j].h)]),
+  team:d.p.map((p,i)=>[free(p),ids.map(j=>{
+   const t=d.t[j],level=t.v[i];
+   if(level===0)return 4;
+   if(level===4)return 2;
+   return level===3&&t.train[i]?1:0
+  })])
+ }
+}
+el('transfer').onclick=()=>{
+ let data;
+ try{data=transferData()}catch(err){el('transferStatus').textContent=err.message;return}
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
+ a.download='Cairn-Poste.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+ el('transferStatus').textContent='Export demandé pour '+data.tasks.length+' mission(s). Dans le diagnostic, choisissez « Reprendre » et ouvrez Cairn-Poste.json.'
+};
 function valid(x){return validShape(x)&&!duplicateTask(x.t)}
 function validShape(x){
  let str=(s,n)=>typeof s==='string'&&s.length<=n,qty=v=>v===''||str(v,16)&&Number.isFinite(+v);
