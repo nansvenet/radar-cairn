@@ -62,9 +62,26 @@ let tasks=steps.flatMap(s=>s.tasks),n=tasks.filter(([k])=>done[k]).length;
 $('progress').max=tasks.length;$('progress').value=n;$('count').textContent=n+' / '+tasks.length+' actions réalisées';
 $('status').textContent=(!dateAt(0)?'Ajoutez une date d’arrivée. ':new Date(dateAt(0)+'T12:00Z').getUTCDay()%6===0?'Arrivée prévue un week-end. ':'')+(dirty?'Modifications à enregistrer. ':'')+'Relisez les champs avant partage.';$('cal').disabled=!dateAt(0)}
 function render(){
-build();$('themes').innerHTML=axes.map(([s],i)=>'<label class="pill"><input type="checkbox" value="'+i+'" '+(selected.includes(i)?'checked':selected.length>=2?'disabled':'')+'>'+s+'</label>').join('');
+build();
+// Les anciens exports peuvent contenir des coches de thèmes retirés.
+const active=new Set(steps.flatMap(s=>s.tasks.map(([key])=>key)));
+const days=new Set(steps.map(s=>String(s.n)));
+for(const key of Object.keys(done))if(!active.has(key))delete done[key];
+for(const day of Object.keys(notes))if(!days.has(day))delete notes[day];
+$('themes').innerHTML=axes.map(([s],i)=>'<label class="pill"><input type="checkbox" value="'+i+'" '+(selected.includes(i)?'checked':selected.length>=2?'disabled':'')+'>'+s+'</label>').join('');
 $('timeline').innerHTML=steps.map(s=>'<section class="phase card"><div><div class="date">'+s.label+'</div><b>'+fmt(s.date)+'</b><p>'+esc(s.who)+'<br>'+s.min+' min</p></div><div><h3>'+s.title+'</h3>'+s.tasks.map(([k,t])=>'<label class="tick"><input type="checkbox" data-key="'+k+'" '+(done[k]?'checked':'')+'>'+esc(t)+'</label>').join('')+'<div class="note"><b>'+s.q+'</b><br>'+s.result+'</div>'+(s.n===0||s.n===14?'<aside class="example">'+cases[s.n===0?0:1]+'</aside>':'')+'<label class="private no">Suite décidée · Qui fait quoi et pour quand ?<textarea maxlength="650" data-note="'+s.n+'">'+esc(notes[s.n]||'')+'</textarea></label><p class="private shared" style="white-space:pre-wrap">'+esc(notes[s.n]||'')+'</p></div></section>').join('');progress()}
-$('themes').onchange=e=>{let i=+e.target.value;selected=e.target.checked?[...selected,i]:selected.filter(a=>a!==i);dirty=true;render()};
+$('themes').onchange=e=>{
+  const box=e.target,i=Number(box.value);
+  const completed=steps.some(s=>done[s.n+'_a'+i]);
+  if(!box.checked && completed && !confirm('Retirer le thème « '+axes[i][0]+' » et ses trois actions ? Les coches de ce thème seront effacées. Les notes de chaque étape seront conservées.')){
+    box.checked=true;
+    return;
+  }
+  selected=box.checked?[...selected,i]:selected.filter(a=>a!==i);
+  dirty=true;
+  render();
+  $('themes').querySelector?.('input[value="'+i+'"]')?.focus();
+};
 $('timeline').onchange=e=>{let k=e.target.dataset.key;if(k){done[k]=e.target.checked;dirty=true;progress()}};
 $('timeline').oninput=e=>{let k=e.target.dataset.note;if(k){notes[k]=e.target.value;dirty=true;progress()}};
 keys.forEach(k=>$(k).oninput=()=>{dirty=true;render()});
@@ -78,7 +95,7 @@ function start(demo){if(!replaceOK())return;let vals=demo?['Camille','Comptable'
 restore({version:'c90',fields:Object.fromEntries(keys.map((k,i)=>[k,vals[i]||''])),sample:demo,done:{},notes:{},selected:demo?[6,0]:[]});if(demo)$('go').onclick()}
 $('demo').onclick=()=>start(true);$('clear').onclick=()=>start(false);
 function download(name,content,type){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
-$('save').onclick=()=>{download('Cairn90-'+dateAt(0)+'.json',JSON.stringify(state()),'application/json');dirty=false;progress();$('status').textContent='Export demandé. Gardez le fichier JSON en lieu sûr pour reprendre le plan.'};
+$('save').onclick=()=>{download('Cairn90-'+dateAt(0)+'.json',JSON.stringify(state()),'application/json');dirty=false;progress();$('status').textContent='Export demandé. Le fichier JSON contient les notes du manager en clair. Gardez-le en lieu sûr.'};
 $('open').onclick=()=>$('file').click();$('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;e.target.value='';try{if(f.size>150000)throw Error();let s=JSON.parse(await f.text());if(replaceOK())restore(s)}catch{alert('Choisissez un fichier JSON exporté par Cairn 90.')}};
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('mail').textContent);$('status').textContent='Message copié.'}catch{let r=document.createRange();r.selectNodeContents($('mail'));getSelection().removeAllRanges();getSelection().addRange(r);$('status').textContent='Texte sélectionné. Utilisez la commande Copier.'}};
 function calendar(){
