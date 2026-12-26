@@ -52,5 +52,24 @@ async function test(){
   assert.equal(b.run('solve(d,2).total'),m.run('calc().later.total'))
  }
  console.log('Transfert OK · 34 h / 14 h · 10 équipes fictives · annulation et refus sans écrasement')
+ const draft=()=>{
+  b.run('update()')
+  b.get('help').onclick()
+  const msg=b.get('message').value
+  assert(!msg.includes('Mission fictive')&&!msg.includes('Personne 1'))
+  return msg
+ }
+ await send({version:'cairn-poste-1',demo:true,tasks:[['Mission fictive',6]],team:[[2,[2]]]})
+ assert.match(b.get('lead').innerHTML,/4 h incertaines/)
+ assert.match(draft(),/4 h par mois à couvrir.*4 h dont la récurrence reste à confirmer/)
+ b.run('d.t[0][3]=0;d.target=10')
+ assert.match(draft(),/4 h par mois à couvrir.*4 h récurrentes/)
+ assert.doesNotMatch(draft(),/à confirmer/)
+ assert.match(b.get('result').innerHTML,/4 h du poste sans contenu/)
+ b.run('d.p[0][1]=6')
+ assert.match(draft(),/0 h par mois à couvrir/)
+ b.run("d.t.push(['Pic',2,0,1],['Inconnu',3,0,2]);d.p[0][2].push(2,2);d.p[0][1]=2")
+ assert.match(draft(),/9 h par mois à couvrir.*4 h récurrentes.*2 h ponctuelles.*3 h dont la récurrence reste à confirmer/)
+ console.log('Brouillon OK · récurrence inconnue, confirmée, couverture complète et solde mixte')
 }
 test().catch(e=>{console.error(e);process.exitCode=1})
