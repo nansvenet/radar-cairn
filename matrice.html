@@ -19,6 +19,11 @@
  #paper .c4{background:#b3e8cd}#paper .c3{background:#ffe5a0}#paper .c2{background:#ffd4af}#paper .c1{background:#ffc9c9}#paper .c0{border-style:dashed}
  #paper h2,#paper h3{break-after:avoid}
 }
+#table button:focus-visible,#table input:focus-visible{outline:3px solid #124cc1;outline-offset:-2px}
+#table{scroll-padding-top:var(--head,4rem);scroll-padding-left:var(--label,260px)}
+#levelStatus{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#skipGrid:focus-visible{outline:3px solid #124cc1}
+@media(max-width:680px){#table{scroll-padding-left:var(--label,144px)}}
 </style></head><body>
 <header><b class="brand">Cairn Affinités</b><div class="row"><button id="blank">Ma matrice</button><button id="example">Exemple</button><button id="load">Reprendre</button><input id="file" type="file" accept=".json" hidden><button id="save">Enregistrer</button><button class="primary" id="pdf">Imprimer / PDF</button></div></header>
 <main><div class="no"><div class="row spread"><p class="tag">Avant de recruter · Compétences de l’équipe</p><small id="status" role="status"></small></div>
@@ -29,7 +34,9 @@
 <div class="row"><select id="bank" aria-label="Bibliothèque de tâches"></select><button id="insert">Ajouter cette liste</button><button id="bulk" aria-haspopup="dialog">Coller une liste</button><button id="custom">+ Une tâche</button><button id="edit">Modifier les tâches</button></div><div id="collision" class="info warn" role="alert" hidden></div><div id="editor" class="grid" hidden></div></div>
 <div class="panel"><div class="row spread"><strong id="counter"></strong><label><input id="filter" type="checkbox"> Futur poste uniquement</label></div>
 <div class="legend" id="key"></div><p class="sub"><small>Cliquez sur un rond pour changer le niveau. Un tiret correspond à une case non renseignée. Sur mobile, faites défiler le tableau latéralement.</small></p>
-<div class="scroll" id="table"></div><div class="row spread" style="margin-top:14px"><small id="picked"></small><button id="printPost" title="Uniquement les tâches cochées et leurs niveaux, sans la charge ni le bilan de l’équipe">Imprimer le tableau du poste</button><button class="primary" data-tab="1">Étudier le poste →</button></div></div>
+<details><summary>Raccourcis clavier</summary><p>Sur un rond, utilisez les flèches pour changer de case, Début ou Fin pour changer de colonne, et les chiffres de 1 à 4 pour indiquer le niveau. 0 remet la case à « Non renseigné ». Entrée ouvre le choix détaillé.</p></details>
+<a id="skipGrid" href="#afterGrid">Passer le tableau</a><span role="status" id="levelStatus"></span>
+<div class="scroll" id="table"></div><div class="row spread" style="margin-top:14px"><small id="picked"></small><button id="printPost" title="Uniquement les tâches cochées et leurs niveaux, sans la charge ni le bilan de l’équipe">Imprimer le tableau du poste</button><button class="primary" id="afterGrid" data-tab="1">Étudier le poste →</button></div></div>
 <div class="panel" id="board" hidden></div>
 <div class="panel"><h2>Besoins de formation par personne</h2><p>Sur toute la matrice. Une compétence absente ne justifie une formation que si la tâche entre dans le périmètre souhaité.</p><div id="skills"></div></div></section>
 <section id="s1" hidden><div class="panel"><label>Poste envisagé <input id="job" maxlength="80" placeholder="Ex. Gestionnaire ADV"></label><div id="coverage"></div><div class="row spread"><button data-tab="0">← Revoir la matrice</button><button class="primary" data-tab="2">Vérifier la charge →</button></div></div></section>
@@ -43,7 +50,7 @@
 <label for="lines">Liste de tâches</label><textarea id="lines" rows="5" aria-describedby="how" placeholder="Préparer les devis&#10;Vérifier les délais"></textarea>
 <p role="status" id="batchCount"></p><div id="batchPreview" tabindex="0" role="region" aria-label="Aperçu de la liste"></div>
 <div class="row spread"><button id="cancelBatch">Annuler</button><button class="primary" id="commitBatch">Ajouter à la matrice</button></div></dialog>
-<dialog id="picker"><h3 id="who"></h3><div id="choices"></div><button onclick="el('picker').close()">Annuler</button></dialog>
+<dialog id="picker" aria-labelledby="who"><h3 id="who"></h3><div id="choices"></div><button onclick="el('picker').close()">Annuler</button></dialog>
 <script>
 const el=id=>document.getElementById(id),esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const levels=['Non renseigné','Aucune compétence constatée','Formation nécessaire','À approfondir','Autonome'];
@@ -60,6 +67,7 @@ el('key').innerHTML=legend;el('bank').innerHTML=names.map((s,i)=>'<option value=
 let d,dirty=false,tab=0,cell;
 function task(name){return {name,on:false,h:'',v:d.p.map(()=>0),train:d.p.map(()=>false)}}
 function start(ex){
+ el('levelStatus').textContent='';
  d={version:'matrix2',demo:ex,job:ex?'Assistant commercial':'',p:ex?[['Léa','140','140'],['Hugo','140','120'],['Inès','120','108'],['Marc','140','132']]:[['','',''],['','',''],['','','']],t:[]};
  if(ex){
  let codes=['4432','4321','4221','4211','4442','3442','3444','4343','2321','2221','3244','4332'],vol={1:16,4:8,6:10,8:12,9:6};
@@ -101,13 +109,21 @@ function board(print=false){
 function table(){
  el('printPost').disabled=!selected().length;
  checkRows();
+ let box=el('table'),x=box.scrollLeft,y=box.scrollTop;
+ box.innerHTML=!d.t.length?'<p class="info">Choisissez une liste de tâches ci-dessus ou ajoutez vos propres activités.</p>':!d.p.length?'<p>Ajoutez une personne.</p>':'<table aria-label="Niveaux par personne et par tâche"><thead><tr><th>Poste · Tâche</th>'+d.p.map((p,i)=>'<th>'+esc(person(i))+'</th>').join('')+'</tr></thead><tbody>'+d.t.map((t,j)=>el('filter').checked&&!t.on?'':'<tr class="'+(t.on?'on':'')+'"><th><label><input type="checkbox" data-pick="'+j+'" '+(t.on?'checked':'')+'>'+esc(title(j))+'</label></th>'+t.v.map((n,i)=>'<td><button aria-haspopup="dialog" data-cell="'+j+','+i+'" aria-label="'+esc(person(i)+' · '+title(j)+' · '+levels[n])+'" title="'+levels[n]+'">'+dot(n)+'</button></td>').join('')+'</tr>').join('')+'</tbody></table>';
+ box.scrollLeft=x;box.scrollTop=y;
+ const header=box.querySelector?.('thead th');
+ if(header){
+  box.style.setProperty('--label',header.offsetWidth+'px');
+  box.style.setProperty('--head',header.offsetHeight+'px')
+ }
+ refreshSummary()
+}
+function refreshSummary(){
  const view=board();el('board').innerHTML=view;el('board').hidden=!view;
  let total=d.p.length*d.t.length,filled=d.t.reduce((s,t)=>s+t.v.filter(Boolean).length,0);
  el('counter').textContent=d.t.length+' tâches · '+filled+' / '+total+' cases renseignées';
  el('picked').textContent=selected().length+' tâches cochées pour le poste';
- let box=el('table'),x=box.scrollLeft,y=box.scrollTop;
- box.innerHTML=!d.t.length?'<p class="info">Choisissez une liste de tâches ci-dessus ou ajoutez vos propres activités.</p>':!d.p.length?'<p>Ajoutez une personne.</p>':'<table><thead><tr><th>Poste · Tâche</th>'+d.p.map((p,i)=>'<th>'+esc(person(i))+'</th>').join('')+'</tr></thead><tbody>'+d.t.map((t,j)=>el('filter').checked&&!t.on?'':'<tr class="'+(t.on?'on':'')+'"><th><label><input type="checkbox" data-pick="'+j+'" '+(t.on?'checked':'')+'>'+esc(title(j))+'</label></th>'+t.v.map((n,i)=>'<td><button data-cell="'+j+','+i+'" aria-label="'+esc(person(i)+' · '+title(j)+' · '+levels[n])+'" title="'+levels[n]+'">'+dot(n)+'</button></td>').join('')+'</tr>').join('')+'</tbody></table>';
- box.scrollLeft=x;box.scrollTop=y;
  el('skills').innerHTML=d.p.map((p,i)=>{let list=n=>d.t.flatMap((t,j)=>t.v[i]===n?[esc(title(j))]:[]);return '<details class="line"><summary>'+esc(person(i))+' · '+list(4).length+' en autonomie · '+list(3).length+' à approfondir · '+list(2).length+' à former</summary>'+[4,3,2,1,0].map(n=>'<p><b>'+levels[n]+'</b> · '+(list(n).join(', ')||'—')+'</p>').join('')+'</details>'}).join('')
 }
 function show(i){tab=i;for(let n=0;n<3;n++)el('s'+n).hidden=n!==i;document.querySelectorAll('nav button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));if(i===1)el('coverage').innerHTML=report(false);if(i===2)work();window.scrollTo(0,0)}
@@ -277,6 +293,51 @@ document.addEventListener('input',e=>{
  else if(a.num){let [type,i,k]=a.num.split(',');if(type==='p')d.p[i][k]=u.value;else d.t[i].h=u.value;result()}
  else return;mark()
 });
+function focusCell(j,i){
+ const button=document.querySelector('[data-cell="'+j+','+i+'"]');
+ if(!button)return;
+ button.focus({preventScroll:true});
+ button.scrollIntoView?.({block:'nearest',inline:'nearest'})
+}
+function setLevel(j,i,n){
+ const row=d.t[j];
+ if(row.v[i]===n)return;
+ row.v[i]=n;
+ if(n!==3)row.train[i]=false;
+ mark();
+ // La grille peut compter 4 800 boutons. Conserver les nœuds et le focus.
+ const button=document.querySelector('[data-cell="'+j+','+i+'"]');
+ if(button?.setAttribute){
+  button.innerHTML=dot(n);
+  button.title=levels[n];
+  button.setAttribute('aria-label',person(i)+' · '+title(j)+' · '+levels[n]);
+  refreshSummary();
+ }else table();
+ el('levelStatus').textContent=person(i)+' · '+title(j)+' · '+levels[n]
+}
+document.addEventListener('keydown',e=>{
+ const key=e.key,point=e.target.dataset?.cell;
+ if(!point||e.isComposing||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey)return;
+ const [j,i]=point.split(',').map(Number);
+ if(/^[0-4]$/.test(key)){
+  e.preventDefault();
+  if(!e.repeat)setLevel(j,i,Number(key));
+  return
+ }
+ if(e.shiftKey)return;
+ const visible=el('filter').checked?selected():d.t.map((_,k)=>k);
+ const y=visible.indexOf(j);
+ if(y<0)return;
+ const moves={
+  ArrowUp:[visible[y-1],i],ArrowDown:[visible[y+1],i],
+  ArrowLeft:[j,i-1],ArrowRight:[j,i+1],
+  Home:[j,0],End:[j,d.p.length-1]
+ };
+ if(!Object.hasOwn(moves,key))return;
+ e.preventDefault();
+ const [row,col]=moves[key];
+ if(row!==undefined&&col>=0&&col<d.p.length)focusCell(row,col)
+});
 document.addEventListener('change',e=>{
  let a=e.target.dataset;
  if(a.pick!==undefined){
@@ -295,7 +356,7 @@ document.addEventListener('click',e=>{
  if(a.drop!==undefined&&confirm('Retirer cette personne et ses niveaux ?')){if(d.p.length===1)return alert('Conservez une personne.');d.p.splice(+a.drop,1);d.t.forEach(t=>{t.v.splice(+a.drop,1);t.train.splice(+a.drop,1)});mark();draw()}
  if(a.remove!==undefined&&confirm('Supprimer cette tâche et ses évaluations ?')){d.t.splice(+a.remove,1);mark();draw()}
  if(a.cell){cell=a.cell.split(',').map(Number);let [j,i]=cell;el('who').textContent=person(i)+' · '+title(j);el('choices').innerHTML=[4,3,2,1,0].map(n=>'<button data-value="'+n+'">'+dot(n)+'<span>'+levels[n]+'<br><small>'+explain[n]+'</small></span></button>').join('');el('picker').showModal()}
- if(a.value!==undefined){let [j,i]=cell;d.t[j].v[i]=+a.value;if(+a.value!==3)d.t[j].train[i]=false;el('picker').close();mark();table();document.querySelector('[data-cell="'+cell.join(',')+'"]').focus({preventScroll:true})}
+ if(a.value!==undefined){const [j,i]=cell;el('picker').close();setLevel(j,i,+a.value);focusCell(j,i)}
 });
 function valid(x){return validShape(x)&&!duplicateTask(x.t)}
 function validShape(x){
@@ -312,6 +373,6 @@ window.onafterprint=()=>{postOnly=false;el('paper').innerHTML=''};
 el('pdf').onclick=()=>printAll();
 el('printPost').onclick=()=>printAll(true);
 el('save').onclick=()=>{if(correctRows())return;let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));a.download='Cairn-Matrice.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);el('status').textContent='Export demandé · fichier JSON'};
-el('load').onclick=()=>el('file').click();el('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;e.target.value='';try{if(f.size>500000)throw Error();let x=JSON.parse(await f.text());if(!validShape(x))throw Error();const pair=duplicateTask(x.t);if(pair)return alert('Import refusé. '+conflictText(x.t,pair)+' Corrigez une copie du fichier JSON. La matrice ouverte reste intacte.');if(safeReplace()){d=x;dirty=false;el('filter').checked=false;el('editor').hidden=true;draw();show(0)}}catch{alert('Choisissez un export JSON de cette matrice.')}}
+el('load').onclick=()=>el('file').click();el('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;e.target.value='';try{if(f.size>500000)throw Error();let x=JSON.parse(await f.text());if(!validShape(x))throw Error();const pair=duplicateTask(x.t);if(pair)return alert('Import refusé. '+conflictText(x.t,pair)+' Corrigez une copie du fichier JSON. La matrice ouverte reste intacte.');if(safeReplace()){d=x;el('levelStatus').textContent='';dirty=false;el('filter').checked=false;el('editor').hidden=true;draw();show(0)}}catch{alert('Choisissez un export JSON de cette matrice.')}}
 start(true);
 </script></body></html>
