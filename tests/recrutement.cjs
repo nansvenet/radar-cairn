@@ -135,3 +135,66 @@ assert.match(browser.debutPrive(existing),/Continuer/)
 assert(!existing.a.some(Boolean))
 for(const script of idx.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(script[1])
 console.log('Choix explicite du brouillon et syntaxe du radar OK')
+
+// Les choix restent facultatifs même après une erreur de validation.
+const fields={'ux-persist':{checked:true},'in-prenom':{value:''},'in-accord':{checked:false}}
+browser.document={getElementById:id=>fields[id]}
+browser.rendre=()=>{}
+browser.haut=()=>{}
+vm.runInNewContext(cut('function pagesRep','function cleBrouillon')+
+ 'function startForm(t){var r=S.rep;'+cut('if (t.id === "btn-debut"','if (t.id === "btn-prec"')+'}',browser)
+const candidate=begin({slug:'essai',role:'c'})
+for(const accordCandidat of [false,true]){
+ fields['in-accord'].checked=accordCandidat
+ browser.startForm({id:'btn-debut'})
+ assert.equal(candidate.etape,-1)
+ assert.match(browser.debutPrive(candidate),/id="ux-persist" checked/)
+}
+fields['ux-persist'].checked=false
+fields['in-prenom'].value='Profil fictif'
+browser.startForm({id:'btn-debut'})
+assert.equal(candidate.persist,false)
+assert.equal(candidate.etape,0)
+const nav=[]
+Object.assign(browser,{
+ window:{scrollTo(){}},location:{hash:'#cabinet'},confirm:()=>false,
+ history:{state:null,replaceState:(state,title,url)=>nav.push(url)}
+})
+vm.runInNewContext(cut('function lireHash','function pagesRep')+cut('function router','function blocMsg'),browser)
+function unload(expected){
+ let blocked=false
+ const e={preventDefault(){blocked=true}}
+ browser.prevenirSortie(e)
+ assert.equal(blocked,expected)
+ if(expected)assert.equal(e.returnValue,true)
+}
+unload(false)
+candidate.a[0]=4
+unload(true)
+const oldURL='https://example.org/index.html#c-essai'
+browser.router({oldURL})
+assert.deepEqual(nav,[oldURL])
+assert.equal(browser.S.rep,candidate)
+candidate.persist=true
+candidate.saveError=true
+unload(true)
+candidate.saveError=false
+savedDrafts.set(browser.cleBrouillon(candidate),candidate.a.join(''))
+unload(false)
+savedDrafts.delete(browser.cleBrouillon(candidate))
+unload(true)
+const wave=begin({slug:'nouveau',role:'e',w:2,x:'12'})
+browser.choisirBrouillon(wave,false,true)
+fields['in-com']={value:'Commentaire fictif'}
+unload(true)
+delete fields['in-com']
+wave.k[0]='Note fictive'
+unload(true)
+wave.code='code fictif'
+unload(false)
+wave.code=null
+browser.confirm=()=>true
+browser.router({oldURL})
+assert.equal(browser.S.rep,null)
+assert.equal(browser.S.route.vue,'cabinet')
+console.log('Sortie du radar OK · validation, stockage, commentaires, départ annulé et confirmé')

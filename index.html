@@ -1012,7 +1012,12 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     r.x.forEach(function () { r.k.push(""); });
     S.rep = r;
   }
-  function router() {
+  function router(event) {
+    if (event && event.oldURL && reponseEnCours() &&
+        !confirm("Quitter le questionnaire ? Vos choix ou commentaires non enregistrés seront perdus.")) {
+      history.replaceState(history.state, "", event.oldURL);
+      return;
+    }
     S.route = lireHash();
     S.rep=null;
     if (S.route.vue === "cabinet") S.peutGerer = true;
@@ -1021,6 +1026,22 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     else if (S.route.vue === "repondre") demarrerReponse(S.route);
     rendre();
     window.scrollTo(0, 0);
+  }
+  function reponseEnCours() {
+    var r = S.rep;
+    if (!r || !r.started || r.code) return false;
+    var champ = document.getElementById("in-com");
+    if ((champ && champ.value.trim()) || r.k.some(Boolean)) return true;
+    if (!r.a.some(Boolean)) return false;
+    if (!r.persist || r.saveError) return true;
+    // Un autre onglet peut avoir effacé ou remplacé ce brouillon.
+    try { return localStorage.getItem(cleBrouillon(r)) !== r.a.join(""); }
+    catch (e) { return true; }
+  }
+  function prevenirSortie(event) {
+    if (!reponseEnCours()) return;
+    event.preventDefault();
+    event.returnValue = true;
   }
   function blocMsg() {
     return S.msg ? '<p class="msg ' + (S.msg.ok ? "good" : "err") + '" role="status">' + esc(S.msg.t) + '</p>' : "";
@@ -1950,7 +1971,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
       r.pending ? "Un brouillon existe ici. Reprenez-le uniquement si vous en êtes l’auteur. Vous pouvez aussi commencer à zéro sans enregistrer vos choix." :
       "Sur un appareil partagé, laissez la case décochée et fermez cet onglet après utilisation. Sans sauvegarde, recharger la page efface vos choix.";
     return '<div class="stack"><p class="small">'+info+'</p>'+
-      (!r.started && !r.pending ? '<label class="consent"><input type="checkbox" id="ux-persist"> Enregistrer mes choix pour reprendre sur ce navigateur personnel. Toute personne utilisant le même lien ici pourra les lire. Les commentaires ne sont pas sauvegardés.</label>' : '')+
+      (!r.started && !r.pending ? '<label class="consent"><input type="checkbox" id="ux-persist"' + (r.optIn ? ' checked' : '') + '> Enregistrer mes choix pour reprendre sur ce navigateur personnel. Toute personne utilisant le même lien ici pourra les lire. Les commentaires ne sont pas sauvegardés.</label>' : '')+
       '<button type="button" id="btn-debut">'+(r.started ? 'Continuer' : r.pending ? 'Commencer sans reprendre ni enregistrer' : 'Commencer')+'</button>'+
       (r.pending ? '<button type="button" class="ghost" id="ux-resume">Reprendre mon brouillon</button>' : '')+
       effacerChoix(r.pending || r.started)+'</div>';
@@ -2528,6 +2549,8 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
       S.msg=null;demarrerReponse(S.route);return haut();
     }
     if (t.id === "btn-debut" || t.id === "ux-resume") {
+      var opt = document.getElementById("ux-persist");
+      if (opt) r.optIn = opt.checked;
       if (r.role === "c" && r.w !== 2) {
         var champ = document.getElementById("in-prenom"), acc = document.getElementById("in-accord");
         r.nom = champ ? champ.value.trim().slice(0, 40) : r.nom;
@@ -2536,8 +2559,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
         if (!r.nom) { S.msg = { t: "Indiquez votre prénom et votre nom pour commencer." }; rendre(); return; }
         S.msg = null;
       }
-      var opt = document.getElementById("ux-persist");
-      choisirBrouillon(r,t.id==="ux-resume",!!(opt && opt.checked));
+      choisirBrouillon(r,t.id==="ux-resume",!!r.optIn);
       var pages = pagesRep(r), prem = pages.length-1;
       for (var q = 0; q < r.a.length; q++) if (!r.a[q]) {
         for (var p = 0; p < pages.length; p++) if (q < debutPage(pages, p + 1)) { prem = p; break; }
@@ -2620,6 +2642,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
   window.addEventListener("beforeprint",function(){
     app.querySelectorAll(".notes-fiche textarea").forEach(function(t){t.nextElementSibling.textContent=t.value;});
   });
+  window.addEventListener("beforeunload", prevenirSortie);
   window.addEventListener("hashchange", router);
   document.addEventListener("click", function (ev) { var b = ev.target.closest("[data-navtop]"); if (b) location.hash = b.dataset.navtop; });
 
