@@ -79,3 +79,59 @@ for(const [i,k] of [6,5].entries()){
 assert(double.fiche.includes('questions 3 et 4'))
 assert.equal(parcours({5:{em:1}}).hash,'#axes=5')
 console.log('Guide vers Cairn 90 OK • accord, un et deux écarts, six actions ciblées')
+
+// Poste partagé, stockage local simulé et aucune transmission.
+const savedDrafts=new Map()
+const browser={S:{},localStorage:{
+ getItem:key=>savedDrafts.get(key),setItem:(k,v)=>savedDrafts.set(k,v),removeItem:k=>savedDrafts.delete(k)
+}}
+vm.runInNewContext(cut('var AXES','var S =')+cut('function cleBrouillon','function router'),browser)
+const mission={slug:'atelier',role:'e',w:1}
+function begin(route=mission){browser.demarrerReponse(route);return browser.S.rep}
+const first=begin()
+first.a[0]=4
+browser.ecrireBrouillon()
+assert.equal(savedDrafts.size,0,'Aucune écriture par défaut')
+for(const route of [mission,{...mission,role:'c'},{...mission,role:'d'},{...mission,slug:'atelier-2'},{...mission,w:2,x:'02'},{...mission,w:2,x:'03'}]){
+ const r=begin(route)
+ assert(!r.pending)
+ r.persist=true;r.a[0]=5;r.nom='Fictif';r.k[0]='Note privée'
+ browser.ecrireBrouillon()
+ assert.equal(savedDrafts.get(browser.cleBrouillon(r)),'5'+'0'.repeat(r.a.length-1))
+}
+assert.equal(savedDrafts.size,6)
+let guest=begin()
+assert(guest.pending)
+assert(!guest.a.some(Boolean))
+browser.choisirBrouillon(guest,false,false)
+guest.a[0]=2
+browser.ecrireBrouillon()
+browser.effacerBrouillon(guest)
+assert.equal(savedDrafts.size,6)
+const owner=begin()
+browser.choisirBrouillon(owner,true,false)
+assert.equal(owner.a[0],5)
+owner.a[1]=3
+browser.ecrireBrouillon()
+assert(savedDrafts.get(browser.cleBrouillon(owner)).startsWith('53'))
+browser.effacerBrouillon(owner)
+assert.equal(savedDrafts.size,5)
+assert(!begin().pending)
+browser.localStorage.setItem=()=>{throw Error('Indisponible')}
+browser.S.rep.persist=true
+browser.ecrireBrouillon()
+assert(browser.S.rep.saveError)
+console.log('Brouillons OK · six contextes, session privée, reprise, effacement ciblé et stockage refusé')
+vm.runInNewContext(cut('function debutPrive','function vueRepondre'),browser)
+const fresh=begin()
+assert.match(browser.debutPrive(fresh),/id="ux-persist">/)
+const existing=begin({...mission,role:'c'})
+const htmlDraft=browser.debutPrive(existing)
+assert.match(htmlDraft,/id="ux-resume"/)
+assert.match(htmlDraft,/Commencer sans reprendre/)
+assert.doesNotMatch(htmlDraft,/Fictif|Note privée|50000/)
+browser.choisirBrouillon(existing,false,false)
+assert.match(browser.debutPrive(existing),/Continuer/)
+assert(!existing.a.some(Boolean))
+for(const script of idx.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(script[1])
+console.log('Choix explicite du brouillon et syntaxe du radar OK')

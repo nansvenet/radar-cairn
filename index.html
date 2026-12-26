@@ -984,8 +984,18 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
   }
   function debutPage(pages, p) { var n = 0; for (var i = 0; i < p; i++) n += pages[i].q.length; return n; }
   function cleBrouillon(r) { return "cairn-radar5-" + r.slug + "-" + r.role + (r.w === 2 ? "-v2-" + r.x.join("") : ""); }
+  function choisirBrouillon(r, reprendre, memoriser) {
+    if (r.started) return;
+    if (r.pending && reprendre) r.a = r.pending;
+    r.persist = r.pending ? reprendre : memoriser;
+    r.pending = null;
+    r.started = true;
+  }
+  function effacerBrouillon(r) {
+    if (r.persist || r.pending) localStorage.removeItem(cleBrouillon(r));
+  }
   function ecrireBrouillon() {
-    var r = S.rep; if (!r || !r.slug || !r.role) return;
+    var r = S.rep; if (!r || !r.persist || !r.slug || !r.role) return;
     try { localStorage.setItem(cleBrouillon(r), r.a.join("")); r.saveError=false; } catch (e) {r.saveError=true;}
   }
   function demarrerReponse(route) {
@@ -995,7 +1005,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     if (r.slug && r.role) {
       try {
         var s = localStorage.getItem(cleBrouillon(r));
-        if (s && new RegExp("^[0-5]{" + n + "}$").test(s)) r.a = s.split("").map(Number);
+        if (s && new RegExp("^[0-5]{" + n + "}$").test(s) && /[1-5]/.test(s)) r.pending = s.split("").map(Number);
       } catch (e) {}
     }
     while (r.a.length < n) r.a.push(0);
@@ -1935,7 +1945,18 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
       </div>`);
   }
 
+  function debutPrive(r){
+    var info = r.started ? (r.persist ? "Sauvegarde locale activée." : "Sans sauvegarde locale. Fermez cet onglet après utilisation.") :
+      r.pending ? "Un brouillon existe ici. Reprenez-le uniquement si vous en êtes l’auteur. Vous pouvez aussi commencer à zéro sans enregistrer vos choix." :
+      "Sur un appareil partagé, laissez la case décochée et fermez cet onglet après utilisation. Sans sauvegarde, recharger la page efface vos choix.";
+    return '<div class="stack"><p class="small">'+info+'</p>'+
+      (!r.started && !r.pending ? '<label class="consent"><input type="checkbox" id="ux-persist"> Enregistrer mes choix pour reprendre sur ce navigateur personnel. Toute personne utilisant le même lien ici pourra les lire. Les commentaires ne sont pas sauvegardés.</label>' : '')+
+      '<button type="button" id="btn-debut">'+(r.started ? 'Continuer' : r.pending ? 'Commencer sans reprendre ni enregistrer' : 'Commencer')+'</button>'+
+      (r.pending ? '<button type="button" class="ghost" id="ux-resume">Reprendre mon brouillon</button>' : '')+
+      effacerChoix(r.pending || r.started)+'</div>';
+  }
   function effacerChoix(dispo){
+    if(dispo && S.rep.started && !S.rep.persist)return '<button type="button" class="ghost" id="ux-reset">Effacer cette session et recommencer</button>';
     return dispo?'<details><summary>Effacer mes choix sur cet appareil</summary><p class="small">Le brouillon local sera effacé. Conservez votre code si vous avez terminé. Les réponses déjà envoyées restent chez le destinataire.</p><button type="button" class="ghost" id="ux-reset">Effacer et recommencer</button></details>':'';
   }
   function vueRepondre() {
@@ -1963,18 +1984,17 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     }
 
     if (r.etape < 0) {
-      var deja = r.a.some(function (v) { return v > 0; });
-      var bouton = (deja?'<p class="uxnote">'+r.a.filter(Boolean).length+' choix déjà enregistrés ici. Si vous partagez cet appareil, vérifiez que ces réponses sont les vôtres.</p>':'')+'<div class="row"><button type="button" id="btn-debut">' + (deja ? "Reprendre" : "Commencer") + '</button></div>'+effacerChoix(deja);
+      var bouton = debutPrive(r);
       var regle = '<p class="small">Pour chaque question, deux descriptions se font face. Choisissez 1 pour la gauche, 5 pour la droite ou 3 à mi-chemin. Relisez les deux côtés à chaque question.</p>';
       if (r.w === 2) return '<div class="stack">' + retour + '<p class="label">Vague 2 · ' + roleTxt + ' · mission <span class="nt">' + esc(r.slug) + '</span></p>' +
         '<h1>Quelques questions pour aller plus loin</h1>' +
-        '<div class="row"><span class="chip num">' + total + ' questions</span><span class="chip num">≈ ' + minutes + ' min</span><span class="chip">Choix sauvegardés sur cet appareil si possible</span></div></div>' +
+        '<div class="row"><span class="chip num">' + total + ' questions</span><span class="chip num">≈ ' + minutes + ' min</span><span class="chip">Sauvegarde facultative</span></div></div>' +
         '<div class="panel stack"><p>Sur ' + (pages.length > 1 ? "certains sujets" : "un sujet") + ' (<strong>' + esc(pages.map(function (p) { return p.titre; }).join(", ")) +
         '</strong>), la direction et l\'équipe n\'ont pas décrit l\'entreprise de la même façon. C\'est fréquent et ce n\'est pas un reproche : ces questions servent à comprendre pourquoi.</p>' +
         '<p class="small">Répondez à partir de situations que vous avez réellement vécues ces derniers mois. Un commentaire libre est possible sur chaque sujet ; évitez d\'y citer des noms.</p></div>' + bouton;
       if (r.role === "c") return '<div class="stack">' + retour + (libre ? '<p class="label">Test candidat libre · gratuit</p>' : '<p class="label">Questionnaire candidat · mission <span class="nt">' + esc(r.slug) + '</span></p>') +
         '<h1>Dans quel environnement travaillez-vous le mieux ?</h1>' +
-        '<div class="row"><span class="chip num">' + total + ' questions</span><span class="chip num">≈ ' + minutes + ' min</span><span class="chip">Choix sauvegardés sur cet appareil si possible</span></div></div>' +
+        '<div class="row"><span class="chip num">' + total + ' questions</span><span class="chip num">≈ ' + minutes + ' min</span><span class="chip">Sauvegarde facultative</span></div></div>' +
         '<div class="panel stack"><p><strong>Pensez au poste où vous avez été le plus efficace et le plus à l\'aise</strong>, et décrivez comment il fonctionnait. Il n\'y a pas de bonne réponse : aucun des deux côtés n\'est meilleur que l\'autre, et des réponses « idéales » vous desserviraient en vous orientant vers un poste qui ne vous convient pas.</p>' + regle + '</div>' +
         '<div class="panel stack"><p class="label">Avant de commencer</p>' +
         (libre ? '<p class="small">Ce questionnaire n\'est pas un test de personnalité. Il décrit l\'environnement de travail dans lequel vous êtes le plus efficace. À la fin, vous recevez votre profil, à partager si vous le souhaitez. Vos réponses restent sur votre appareil : rien n\'est envoyé à Cairn Affinités, sauf si vous choisissez ensuite de rejoindre notre vivier de candidats.</p>'
@@ -1984,7 +2004,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
         '<input type="text" id="in-prenom" maxlength="40" autocomplete="name" value="' + esc(r.nom) + '">' + blocMsg() + '</div>' + bouton;
       return '<div class="stack">' + retour + '<p class="label">Questionnaire ' + roleTxt + ' · mission <span class="nt">' + esc(r.slug) + '</span></p>' +
         '<h1>Comment fonctionne vraiment votre entreprise ?</h1>' +
-        '<div class="row"><span class="chip num">' + total + ' questions</span><span class="chip num">≈ ' + minutes + ' min</span><span class="chip">Choix sauvegardés sur cet appareil si possible</span></div></div>' +
+        '<div class="row"><span class="chip num">' + total + ' questions</span><span class="chip num">≈ ' + minutes + ' min</span><span class="chip">Sauvegarde facultative</span></div></div>' +
         '<div class="panel stack"><p><strong>Décrivez ce que vous avez observé ces six derniers mois</strong>, pas ce qui serait souhaitable ni ce qui est écrit dans les documents officiels. Il n\'y a pas de bonne réponse : sur les ' + AXES.length + ' premiers thèmes, aucun des deux côtés n\'est meilleur que l\'autre.</p>' + regle +
         '<p class="small">Le même questionnaire est proposé à la direction et à l\'équipe. Cairn Affinités compare les descriptions pour recruter des personnes qui s\'y sentiront à leur place. ' +
         (r.role === "e" ? "Le radar affiche une moyenne à partir de " + MIN_TEAM + " personnes. Le destinataire du code peut accéder à vos réponses individuelles et identifier votre message." : "") + '</p></div>' + bouton;
@@ -1992,7 +2012,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
 
     var pg = pages[r.etape], k0 = debutPage(pages, r.etape), faits = r.a.filter(function (v) { return v > 0; }).length;
     var h = '<div class="stack"><p class="label">' + (r.w === 2 ? "Vague 2 · " : "") + roleTxt + ' · partie ' + (r.etape + 1) + ' sur ' + pages.length + '</p>' +
-      '<div class="uxprogress"><span id="ux-count">'+faits+' / '+total+' réponses</span><span id="ux-save">'+(r.saveError?'Sauvegarde indisponible':'')+'</span></div>'+
+      '<div class="uxprogress"><span id="ux-count">'+faits+' / '+total+' réponses</span><span id="ux-save" role="status">'+(!r.persist?"Sans sauvegarde":r.saveError?'Sauvegarde indisponible':'')+'</span></div>'+
       '<div class="progress" aria-hidden="true"><i id="barre" style="width:' + (faits / total * 100).toFixed(0) + '%"></i></div>' +
       '<h2>' + esc(pg.titre) + '</h2>' + (pg.lead ? '<p class="lead">' + esc(pg.lead) + '</p>' : "") + '</div><div>';
     pg.q.forEach(function (q, j) {
@@ -2123,11 +2143,11 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     if(d.recue)return '<section class="panel stack"><p class="label">✓ Réponse reçue</p><h1>Merci pour votre participation</h1><p>Une réponse a été enregistrée pour cette invitation.</p></section>'+(route.fiche?'<p class="uxnote">Enregistrez votre fiche personnelle avant de quitter ou de recharger cette page.</p>'+route.fiche:'');
     if(r.valider)return '<section class="panel stack"><p class="label">'+r.a.length+' réponses sur '+r.a.length+'</p><h1>Tout est prêt</h1><p>Votre réponse sera rattachée au recrutement « '+esc(d.titre)+' ». Après réception, vous ne pourrez plus la modifier ici.</p>'+err+'<button id="envoyer-rh">'+(err?"Réessayer l’envoi":"Envoyer mes réponses")+'</button><button class="ghost" id="revoir-rh">Relire mes choix</button></section>';
     if(r.etape>=0)return vueRepondre();
-    var cand=r.role==="c",nb=r.a.filter(Boolean).length;
+    var cand=r.role==="c";
     var intro=cand?"Pensez au poste où vous avez le mieux travaillé. La RH verra votre nom et vos réponses pour préparer l’entretien.":"Décrivez les six derniers mois. "+(r.role==="e"?"La RH verra l’état de votre invitation et les moyennes du groupe une fois celui-ci au complet.":"Vos réponses sur les sept thèmes serviront de référence à la RH.");
-    var h='<div class="stack"><p class="label">'+({c:"Candidature",e:"Équipe",d:"Direction"})[r.role]+' · '+r.a.length+' questions · environ '+(cand?7:6)+' min</p><h1>'+esc(d.titre)+'</h1><p class="lead">'+intro+'</p></div><section class="panel stack"><p>Choisissez 1 pour la gauche, 5 pour la droite ou 3 à mi-chemin. Chaque question a ses propres repères.</p><p class="small">Vos choix sont sauvegardés dans ce navigateur si possible. L’administrateur du tableur peut consulter les réponses individuelles après envoi. Contactez la personne qui vous invite pour toute question.</p>';
+    var h='<div class="stack"><p class="label">'+({c:"Candidature",e:"Équipe",d:"Direction"})[r.role]+' · '+r.a.length+' questions · environ '+(cand?7:6)+' min</p><h1>'+esc(d.titre)+'</h1><p class="lead">'+intro+'</p></div><section class="panel stack"><p>Choisissez 1 pour la gauche, 5 pour la droite ou 3 à mi-chemin. Chaque question a ses propres repères.</p><p class="small">L’administrateur du tableur peut consulter les réponses individuelles après envoi. Contactez la personne qui vous invite pour toute question.</p>';
     if(cand)h+='<label for="in-prenom">Prénom et nom</label><input id="in-prenom" type="text" maxlength="40" value="'+esc(r.nom)+'"><label class="consent"><input type="checkbox" id="in-accord" '+(r.accord?'checked':'')+'>J’ai lu ces informations et j’accepte de répondre.</label>';
-    return h+blocMsg()+'<button id="btn-debut">'+(nb?'Reprendre · '+nb+' choix enregistrés':'Commencer')+'</button>'+effacerChoix(nb)+'</section>';
+    return h+blocMsg()+debutPrive(r)+'</section>';
   }
 
   function rendre() {
@@ -2499,15 +2519,15 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
       document.getElementById("btn-suiv").textContent=T(suiteTexte());
       document.getElementById("ux-rest").textContent=T(restePage());
       document.getElementById("ux-count").textContent=r.a.filter(Boolean).length+" / "+r.a.length+" réponses";
-      document.getElementById("ux-save").textContent=r.saveError?"Sauvegarde indisponible":"Choix enregistré";
+      document.getElementById("ux-save").textContent=!r.persist?"Sans sauvegarde":r.saveError?"Sauvegarde indisponible":"Choix enregistré";
       document.getElementById("barre").style.width = (r.a.filter(function (x) { return x > 0; }).length / r.a.length * 100).toFixed(0) + "%";
       return;
     }
     if (t.id === "ux-reset"){
-      try {localStorage.removeItem(cleBrouillon(r));}catch(e){t.textContent="Effacement impossible";return;}
+      try {effacerBrouillon(r);}catch(e){t.textContent="Effacement impossible";return;}
       S.msg=null;demarrerReponse(S.route);return haut();
     }
-    if (t.id === "btn-debut") {
+    if (t.id === "btn-debut" || t.id === "ux-resume") {
       if (r.role === "c" && r.w !== 2) {
         var champ = document.getElementById("in-prenom"), acc = document.getElementById("in-accord");
         r.nom = champ ? champ.value.trim().slice(0, 40) : r.nom;
@@ -2516,6 +2536,8 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
         if (!r.nom) { S.msg = { t: "Indiquez votre prénom et votre nom pour commencer." }; rendre(); return; }
         S.msg = null;
       }
+      var opt = document.getElementById("ux-persist");
+      choisirBrouillon(r,t.id==="ux-resume",!!(opt && opt.checked));
       var pages = pagesRep(r), prem = pages.length-1;
       for (var q = 0; q < r.a.length; q++) if (!r.a[q]) {
         for (var p = 0; p < pages.length; p++) if (q < debutPage(pages, p + 1)) { prem = p; break; }
