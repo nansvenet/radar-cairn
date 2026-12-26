@@ -15,7 +15,7 @@
 <div id="plan"><div class="actions"><div class="row"><b id="count"></b><div class="row"><button id="cal">Agenda (.ics)</button><button id="print">Plan manager / PDF</button><button class="primary" id="welcome">Fiche d’accueil / PDF</button></div></div><progress id="progress" value="0" max="1"></progress><small id="status" role="status"></small></div>
 <div class="card dark" id="intro"></div><section id="sheet" class="shared"></section>
 <details open><summary>Message à envoyer avant l’arrivée</summary><pre id="mail"></pre><button id="copy">Copier le message</button></details>
-<p class="sub no">Dates indicatives, calculées en jours calendaires à partir de l’arrivée. Les rendez-vous du week-end passent au lundi, sauf avant l’arrivée où ils passent au vendredi. Vérifiez jours fériés, congés et horaires. L’agenda crée des rappels à la journée, sans inviter personne.</p>
+<p class="sub no">Dates indicatives, calculées en jours calendaires à partir de l’arrivée. Les rendez-vous du week-end passent au lundi, sauf avant l’arrivée où ils passent au vendredi. Vérifiez jours fériés, congés et horaires. L’agenda crée des rappels à la journée, sans inviter personne. Enregistrez le plan et reprenez le même fichier JSON pour conserver les identifiants des rendez-vous. Vérifiez les doublons après réimportation dans votre agenda. Pour une autre arrivée, choisissez « Repartir de zéro ».</p>
 <div id="timeline"></div></div>
 <details><summary>Pourquoi ce parcours ?</summary><p>La synthèse de Liu et ses collègues (2024) regroupe 83 expériences de terrain dans plusieurs contextes. Les programmes d’intégration favorisent en moyenne le maintien des nouveaux arrivants. Montrer les gestes attendus, faciliter les initiatives et créer des liens sont trois leviers complémentaires.</p><p>Les 90 jours sont un choix d’organisation de Cairn. Les pratiques citées illustrent des possibilités, sans démontrer à elles seules une baisse des départs.</p><a href="https://pubmed.ncbi.nlm.nih.gov/38376909/" target="_blank" rel="noopener">Consulter la recherche</a></details>
 </main><footer>Les notes du manager restent dans son plan et dans l’export JSON, en clair. Vérifiez la fiche d’accueil avant partage. Aucun envoi automatique.</footer>
@@ -35,6 +35,12 @@ const axes=[
 const cases=[
 '<b>Chez Akajoule</b> · Bureau d’études, 50 à 99 salariés en 2024. Après l’accueil collectif, les responsables présentent leurs activités et des projets réalisés. Le parrainage est proposé au choix de la recrue.<p><b>À essayer sans achat</b> · Deux collègues montrent chacun un dossier en cinq minutes. Demandez ensuite à la personne qui elle contacterait pour la suite.</p><a target="_blank" rel="noopener" href="https://www.akajoule.com/recrutement/">Pratique publiée</a> · <a target="_blank" rel="noopener" href="https://annuaire-entreprises.data.gouv.fr/entreprise/akajoule-521436949">Effectif INSEE</a>',
 '<b>Chez BK Systèmes</b> · Éditeur de logiciels logistiques, 50 à 99 salariés en 2023. L’entreprise organise des immersions dans d’autres services. Alice, au pôle Édition, raconte que la formation, la pratique et les échanges du premier mois lui ont permis de trouver rapidement ses repères. C’est un témoignage individuel.<p><b>À essayer sans achat</b> · Suivez un dossier pendant vingt minutes chez le collègue qui le reçoit. Faites noter une information qui lui évite de rappeler.</p><a target="_blank" rel="noopener" href="https://www.bksystemes.fr/recrutement/parcours-d-integration-35">Parcours et témoignage</a> · <a target="_blank" rel="noopener" href="https://annuaire-entreprises.data.gouv.fr/entreprise/bk-systemes-420802027">Effectif INSEE</a>'];
+// Identifiant local du plan, indépendant du nom et de la date d’arrivée.
+let agendaId='',sequence=0;
+function planId(){
+  if(!agendaId)agendaId=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+  return agendaId;
+}
 let selected=[],done={},notes={},dirty=false,steps=[],sample=false;
 function dateAt(n){let s=$('start').value;if(!/^20\d\d-\d\d-\d\d$/.test(s))return '';let d=new Date(s+'T12:00:00Z');if(!Number.isFinite(+d)||d.toISOString().slice(0,10)!==s)return '';d.setUTCDate(d.getUTCDate()+n);let w=d.getUTCDay();if(n&&(!w||w===6))d.setUTCDate(d.getUTCDate()+(n<0?(w?-1:-2):(w?2:1)));return d.toISOString().slice(0,10)}
 function fmt(s){return s?new Date(s+'T12:00Z').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):'Date à fixer'}
@@ -84,11 +90,18 @@ $('themes').onchange=e=>{
 };
 $('timeline').onchange=e=>{let k=e.target.dataset.key;if(k){done[k]=e.target.checked;dirty=true;progress()}};
 $('timeline').oninput=e=>{let k=e.target.dataset.note;if(k){notes[k]=e.target.value;dirty=true;progress()}};
-keys.forEach(k=>$(k).oninput=()=>{dirty=true;render()});
+keys.forEach(k=>$(k).oninput=()=>{
+  if(k==='start' && agendaId && dateAt(0)!==steps[1].date)sequence=Math.min(sequence+1,2147483647);
+  dirty=true;render()
+});
 $('go').onclick=()=>{$('plan').scrollIntoView({behavior:'smooth'})};
-function state(){return {version:'c90',selected,done,notes,sample,fields:Object.fromEntries(keys.map(k=>[k,$(k).value]))}}
+function state(){return {version:'c90',agendaId:planId(),sequence,selected,done,notes,sample,fields:Object.fromEntries(keys.map(k=>[k,$(k).value]))}}
 function restore(s){
 if(s.version!=='c90'||!Array.isArray(s.selected)||s.selected.length>2||new Set(s.selected).size!==s.selected.length||!s.selected.every(i=>Number.isInteger(i)&&i>=0&&i<7)||!keys.every(k=>typeof s.fields[k]==='string'&&s.fields[k].length<=220)||!Object.values(s.notes).every(x=>typeof x==='string'&&x.length<=650)||!Object.values(s.done).every(x=>typeof x==='boolean')||typeof s.done!=='object'||typeof s.notes!=='object'||Array.isArray(s.notes)||Array.isArray(s.done))throw Error();
+if(s.agendaId!==undefined && (typeof s.agendaId!=='string'||!/^[a-f0-9]{32}$/.test(s.agendaId)))throw Error();
+if(s.sequence!==undefined && (!Number.isInteger(s.sequence)||s.sequence<0||s.sequence>2147483647))throw Error();
+agendaId=s.agendaId||'';
+sequence=s.sequence||0;
 keys.forEach(k=>$(k).value=s.fields[k]);selected=s.selected;notes=s.notes;done=s.done;sample=s.sample===true;dirty=false;$('from').textContent='Choisissez jusqu’à deux thèmes discutés en entretien.';render()}
 function replaceOK(){return !dirty||confirm('Remplacer le plan en cours ? Les modifications non enregistrées seront perdues.')}
 function start(demo){if(!replaceOK())return;let vals=demo?['Camille','Comptable','Alex','Sam','2027-01-11','9 h · accueil du site','Préparer un rapprochement bancaire sur un dossier clôturé et expliquer les écarts à Alex.','Communiquer les horaires de clôture le vendredi précédent et prévoir un relais pour les urgences.']:[];
@@ -99,8 +112,8 @@ $('save').onclick=()=>{download('Cairn90-'+dateAt(0)+'.json',JSON.stringify(stat
 $('open').onclick=()=>$('file').click();$('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;e.target.value='';try{if(f.size>150000)throw Error();let s=JSON.parse(await f.text());if(replaceOK())restore(s)}catch{alert('Choisissez un fichier JSON exporté par Cairn 90.')}};
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('mail').textContent);$('status').textContent='Message copié.'}catch{let r=document.createRange();r.selectNodeContents($('mail'));getSelection().removeAllRanges();getSelection().addRange(r);$('status').textContent='Texte sélectionné. Utilisez la commande Copier.'}};
 function calendar(){
-let lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Cairn//Cairn90//FR'],stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z',id=Math.random().toString(36).slice(2);
-for(let s of steps)lines.push('BEGIN:VEVENT','UID:'+id+'-'+s.n+'@cairn90','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+s.date.replaceAll('-',''),'SUMMARY:Cairn '+s.label+' - '+s.title,'DESCRIPTION:Prévoir '+s.min+' minutes. Voir le plan Cairn 90.','TRANSP:TRANSPARENT','END:VEVENT');
+let lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Cairn//Cairn90//FR'],stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z',id=planId();
+for(let s of steps)lines.push('BEGIN:VEVENT','UID:'+id+'-'+s.n+'@cairn90','SEQUENCE:'+sequence,'DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+s.date.replaceAll('-',''),'SUMMARY:Cairn '+s.label+' - '+s.title,'DESCRIPTION:Prévoir '+s.min+' minutes. Voir le plan Cairn 90.','TRANSP:TRANSPARENT','END:VEVENT');
 return [...lines,'END:VCALENDAR',''].join('\r\n')}
 $('cal').onclick=()=>{if(dateAt(0))download('Cairn90.ics',calendar(),'text/calendar;charset=utf-8')};
 function paper(share){render();document.body.classList.toggle('welcome',share);window.print()}
