@@ -22,3 +22,47 @@ for(const id of ['invitation','exemple','etapes','ateliers','accueil']){
  assert.equal(nodes.ateliers.hidden,id==='invitation')
 }
 console.log('Accueil OK · 4 destinations, ancres, changement de vue et focus simulé')
+
+// Navigation simulée, sans stockage navigateur ni téléchargement réel.
+async function retour(page){
+ const source=fs.readFileSync(page+'.html','utf8')
+ assert.match(source,/<a [^>]*href="accueil.html"[^>]*>[^<]*Accueil/,page)
+ const controls={},events={}
+ const get=id=>controls[id]??={value:'',checked:false,focus(){},dataset:{},querySelectorAll:()=>[]}
+ let file
+ const app=vm.createContext({
+  document:{getElementById:get,querySelectorAll:()=>[],addEventListener:(k,fn)=>events[k]=fn,createElement:()=>({click(){}})},
+  window:{scrollTo(){}},location:{hash:''},structuredClone,crypto:require('node:crypto').webcrypto,
+  Blob,URL:{createObjectURL:blob=>{file=blob;return 'blob:test'}},setTimeout(){},confirm:()=>true
+ })
+ const run=s=>vm.runInContext(s,app)
+ run(source.split('<script>')[1].split('</script>')[0])
+ function check(expected){
+  let blocked=false
+  const e={preventDefault(){blocked=true}}
+  app.window.onbeforeunload(e)
+  assert.equal(blocked,expected,page)
+  if(expected)assert.equal(e.returnValue,true)
+ }
+ const edit=value=>{
+  const target={dataset:{},value}
+  if(page==='matrice')events.input({target:{...target,id:'job'}})
+  if(page==='besoin')get('edit').oninput({target:{...target,id:'role'}})
+  if(page==='integration'){get('role').value=value;get('role').oninput()}
+ }
+ const read=()=>run(page==='matrice'?'d.job':page==='besoin'?'d.role':"$('role').value")
+ check(false)
+ edit('Poste fictif')
+ check(true)
+ assert.equal(read(),'Poste fictif')
+ get('save').onclick()
+ check(false)
+ edit('Autre poste')
+ check(true)
+ await get('file').onchange({target:{files:[file]}})
+ assert.equal(read(),'Poste fictif')
+ check(false)
+ if(page==='matrice'){get('lines').value='Tâche en attente';check(true)}
+ if(page==='besoin'){get('message').oninput();check(true)}
+}
+Promise.all(['matrice','besoin','integration'].map(retour)).then(()=>console.log('Retour accueil · trois protections, export et reprise OK')).catch(e=>{console.error(e.message.slice(0,200));process.exitCode=1})

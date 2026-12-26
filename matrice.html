@@ -24,8 +24,10 @@
 #levelStatus{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #skipGrid:focus-visible{outline:3px solid #124cc1}
 @media(max-width:680px){#table{scroll-padding-left:var(--label,144px)}}
+header a.brand{display:inline-flex;align-items:center;min-height:44px;color:inherit;font-weight:700;text-decoration-thickness:1px;text-underline-offset:4px}
+header a.brand:focus-visible{outline:3px solid currentColor;outline-offset:3px}
 </style></head><body>
-<header><b class="brand">Cairn Affinités</b><div class="row"><button id="blank">Ma matrice</button><button id="example">Exemple</button><button id="load">Reprendre</button><input id="file" type="file" accept=".json" hidden><button id="save">Enregistrer</button><button class="primary" id="pdf">Imprimer / PDF</button></div></header>
+<header><a class="brand" href="accueil.html">← Accueil · Cairn Affinités</a><div class="row"><button id="blank">Ma matrice</button><button id="example">Exemple</button><button id="load">Reprendre</button><input id="file" type="file" accept=".json" hidden><button id="save">Enregistrer</button><button class="primary" id="pdf">Imprimer / PDF</button></div></header>
 <main><div class="no"><div class="row spread"><p class="tag">Avant de recruter · Compétences de l’équipe</p><small id="status" role="status"></small></div>
 <h1>Qui sait faire quoi ?</h1><p>Évaluez les tâches de l’équipe, puis cochez celles que vous envisagez de confier à la prochaine recrue.</p></div>
 <nav><button data-tab="0">1 · Matrice</button><button data-tab="1">2 · Futur poste</button><button data-tab="2">3 · Charge</button></nav>
@@ -401,7 +403,14 @@ window.onbeforeprint=preparePrint;
 window.onafterprint=()=>{postOnly=false;el('paper').innerHTML=''};
 el('pdf').onclick=()=>printAll();
 el('printPost').onclick=()=>printAll(true);
-el('save').onclick=()=>{if(correctRows())return;let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));a.download='Cairn-Matrice.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);el('status').textContent='Export demandé · fichier JSON'};
+el('save').onclick=()=>{if(correctRows())return;let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));a.download='Cairn-Matrice.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);dirty=false;el('status').textContent='Vérifiez le téléchargement du fichier JSON'};
 el('load').onclick=()=>el('file').click();el('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;e.target.value='';try{if(f.size>500000)throw Error();let x=JSON.parse(await f.text());if(!validShape(x))throw Error();const pair=duplicateTask(x.t);if(pair)return alert('Import refusé. '+conflictText(x.t,pair)+' Corrigez une copie du fichier JSON. La matrice ouverte reste intacte.');if(safeReplace()){d=x;el('levelStatus').textContent='';dirty=false;el('filter').checked=false;el('editor').hidden=true;draw();show(0)}}catch{alert('Choisissez un export JSON de cette matrice.')}}
 start(true);
+// Le navigateur gère la confirmation pour le lien Accueil, le retour et la fermeture.
+window.onbeforeunload=e=>{
+ if(dirty || el('lines').value.trim()){
+  e.preventDefault();
+  e.returnValue=true;
+ }
+};
 </script></body></html>
