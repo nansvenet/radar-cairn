@@ -29,7 +29,7 @@ a:focus-visible,summary:focus-visible,button:focus-visible{outline:3px solid #14
 <div class="card"><h3>Un point commun à confirmer</h3>Camille et l’équipe apprécient les échanges directs. Demandez à chacun comment il signalerait une erreur dans un dossier juste avant sa remise.</div>
 <details id="rad"><summary>Voir le radar et les 7 thèmes</summary><p>Chaque axe va de 1 à 5 entre deux façons de travailler. Une valeur élevée ne signifie pas une meilleure adéquation. Les données sont simulées.</p><div class="split"><div><div id="graph"></div><center><b style="color:#204edb">━ Camille</b>　<b style="color:#ad491d">┄ Équipe</b></center></div><div id="values"></div></div></details>
 <p>Ces réponses servent à préparer l’échange. Elles ne mesurent ni les compétences ni les chances de réussite dans le poste.</p><div class="row"><a class="btn" href="index.html#cabinet">Préparer un recrutement →</a><button class="plain" onclick="window.print()">Imprimer la fiche</button></div></section>
-<section class="page compact" hidden id="invitation"><h1>Votre invitation</h1><p>Si vous avez reçu un lien, ouvrez-le directement. Si vous avez uniquement un code de mission, indiquez votre rôle ci-dessous.</p><form class="card" id="join"><label for="role">Je réponds en tant que</label><select id="role"><option value="c">Candidat ou candidate</option><option value="e">Membre de l’équipe</option><option value="d">Membre de la direction</option></select><label for="code">Code de mission</label><input id="code" required maxlength="40" pattern="[a-zA-Z0-9\-]+" placeholder="comptable-finance"><button>Ouvrir mon questionnaire →</button></form></section>
+<section class="page compact" hidden id="invitation"><h1>Votre invitation</h1><p>Si vous avez reçu un lien, ouvrez-le directement. Si vous avez uniquement un code de mission, indiquez votre rôle ci-dessous.</p><form class="card" id="join"><label for="role">Je réponds en tant que</label><select id="role" required><option value="" selected disabled>Choisir mon rôle</option><option value="c">Candidat ou candidate</option><option value="e">Membre de l’équipe</option><option value="d">Membre de la direction</option></select><label for="code">Code de mission</label><input id="code" required autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="hintCode" placeholder="comptable-finance"><small id="hintCode">Jusqu’à 40 caractères, lettres sans accent, chiffres et tirets. Vérifiez le code avec la personne qui vous invite.</small><br><button>Ouvrir mon questionnaire →</button></form></section>
 <!--demo-->
 <details id="ateliers"><summary>En option · Approfondir le fonctionnement de l’équipe</summary><p>Après le recrutement, lancez une démarche distincte pour comparer le point de vue du manager et celui de l’équipe, puis choisir un atelier. Les réponses du candidat restent en dehors de ce diagnostic.</p><div class="row"><a class="link" href="test.html#exemple-direction">Voir le rapport dirigeant ↗</a><a class="link" href="test.html">Explorer le diagnostic d’équipe ↗</a></div></details>
 <footer><a href="#accueil">Cairn Affinités</a><span>Version pilote · Dossiers RH conservés dans le navigateur · Retour manuel des codes</span></footer>
@@ -46,7 +46,19 @@ if(id){
 }
 if(id==='etapes'||id==='ateliers')target.scrollIntoView();else window.scrollTo(0,0)}
 window.addEventListener('hashchange',route);route();
-el('join').onsubmit=e=>{e.preventDefault();location.href='index.html#'+el('role').value+'-'+el('code').value.toLowerCase()};
+el('join').onsubmit=e=>{
+  e.preventDefault();
+  const field=el('code'),role=el('role').value;
+  const slug=field.value.trim().toLowerCase();
+  if(!['c','d','e'].includes(role))return;
+  if(slug.length>40 || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || slug==='libre' || /^(?:(?:rh|invite)-)?r[a-f0-9]{32}$/.test(slug)){
+    field.setCustomValidity("Vérifiez le code de mission (1 à 40 lettres sans accent, chiffres ou tirets). Si vous avez reçu un lien, ouvrez-le directement.");
+    field.oninput=()=>field.setCustomValidity('');
+    field.reportValidity();
+    return;
+  }
+  location.href='index.html#'+role+'-'+slug;
+};
 const themes=['Décision','Hiérarchie','Organisation','Franc-parler','Coopération','Changement','Disponibilité'],ends=['Centralisée → déléguée','Formelle → proche','Planifiée → réactive','Avec tact → sans détour','Chacun son périmètre → tout à plusieurs','Consolider → expérimenter','Horaires cadrés → élastiques'],c=[4,3,2.5,4,3,3.5,2],t=[3.5,3,3,4,3.5,3,4];
 function xy(i,r){let a=2*Math.PI*i/7;return [240+r*Math.sin(a),179-r*Math.cos(a)]}
 const points=v=>v.map((n,i)=>xy(i,n*26).join(',')).join(' ');

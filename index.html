@@ -1531,7 +1531,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
   function formEntree() {
     return '<form id="f-entree" class="panel stack" autocomplete="off">' +
       '<label class="label" for="in-mission">Code de mission</label>' +
-      '<input type="text" id="in-mission" maxlength="40" autocapitalize="off" placeholder="ex. atelier-durand">' +
+      '<input type="text" id="in-mission" required spellcheck="false" autocapitalize="off" placeholder="ex. atelier-durand">' +
       '<p class="label">Vous répondez en tant que</p>' +
       '<div class="role-choice"><button type="submit" class="ghost chev" data-role="d" id="btn-role-d">Membre de la direction</button>' +
       '<button type="submit" class="ghost chev" data-role="e" id="btn-role-e">Membre de l\'équipe</button>' +
@@ -2579,8 +2579,15 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
       importer(document.getElementById("in-code").value);
     } else if (f.id === "f-entree") {
       var role = ev.submitter && ev.submitter.dataset.role;
-      var slug = slugify(document.getElementById("in-mission").value);
-      if (!slug || !role) { S.msg = { t: "Indiquez le code de mission, puis choisissez votre rôle." }; return rendre(); }
+      const field=document.getElementById("in-mission");
+      const slug=field.value.trim().toLowerCase();
+      if(!['c','d','e'].includes(role))return;
+      if(slug.length>40 || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || slug==='libre' || /^(?:(?:rh|invite)-)?r[a-f0-9]{32}$/.test(slug)){
+        field.setCustomValidity("Vérifiez le code de mission (1 à 40 lettres sans accent, chiffres ou tirets). Si vous avez reçu un lien, ouvrez-le directement.");
+        field.oninput=()=>field.setCustomValidity('');
+        field.reportValidity();
+        return;
+      }
       location.hash = role + "-" + slug;
     }
   });

@@ -66,3 +66,42 @@ async function retour(page){
  if(page==='besoin'){get('message').oninput();check(true)}
 }
 Promise.all(['matrice','besoin','integration'].map(retour)).then(()=>console.log('Retour accueil · trois protections, export et reprise OK')).catch(e=>{console.error(e.message.slice(0,200));process.exitCode=1})
+
+// Les deux formulaires doivent ouvrir la même mission, y compris les suffixes de doublon.
+const radar=fs.readFileSync('index.html','utf8')
+const extract=(a,b)=>radar.slice(radar.indexOf(a),radar.indexOf(b,radar.indexOf(a)))
+vm.runInNewContext(html.slice(html.indexOf("el('join').onsubmit"),html.indexOf('const themes=')),ctx)
+const reader={location,document:ctx.document,S:{},rendre(){}}
+nodes['in-mission']={focus(){},setCustomValidity(){},reportValidity(){}}
+nodes.code.setCustomValidity=nodes.code.reportValidity=()=>{}
+vm.runInNewContext(extract('var AXES','function questionsV2')+extract('function slugify','function axesValides')+extract('function lireHash','function debutPage')+
+ 'function submit(ev){'+extract('var role = ev.submitter','\n    }\n  });')+'}',reader)
+function openCode(role,value,home){
+ location.href=location.hash=''
+ if(home){
+  nodes.role.value=role;nodes.code.value=value
+  nodes.join.onsubmit({preventDefault(){}})
+  return location.href.split('#')[1]||''
+ }
+ nodes['in-mission'].value=value
+ reader.submit({submitter:{dataset:{role}}})
+ return location.hash
+}
+for(const home of [true,false]){
+ for(const role of ['d','e','c']){
+  for(const code of ['comptable-finance','a'.repeat(30)+'-2','b'.repeat(40)]){
+   const hash=openCode(role,'  '+code.toUpperCase()+' ',home)
+   assert.equal(hash,role+'-'+code)
+   location.hash='#'+hash
+   const r=reader.lireHash()
+   assert.equal(r.slug,code)
+   assert.equal(r.role,role)
+   assert.equal(reader.pagesRep(r).flatMap(p=>p.q).length,role==='c'?35:32)
+  }
+ }
+ for(const bad of ['','  ','---','-abc','abc-','abc--def','a b','a'.repeat(41),'libre','https://example.org/#e-test','invite-r'+'a'.repeat(32)]){
+  assert.equal(openCode('e',bad,home),'')
+ }
+ assert.equal(openCode('','test',home),'')
+}
+console.log('Invitations OK · deux entrées, trois rôles, 32 ou 35 questions, codes invalides refusés')
