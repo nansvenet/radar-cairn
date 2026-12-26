@@ -71,5 +71,49 @@ async function test(){
  b.run("d.t.push(['Pic',2,0,1],['Inconnu',3,0,2]);d.p[0][2].push(2,2);d.p[0][1]=2")
  assert.match(draft(),/9 h par mois à couvrir.*4 h récurrentes.*2 h ponctuelles.*3 h dont la récurrence reste à confirmer/)
  console.log('Brouillon OK · récurrence inconnue, confirmée, couverture complète et solde mixte')
+ const msg=b.get('message'),copy=b.get('copy')
+ const custom=msg.value+' Référence interne fictive.'
+ msg.value=custom;msg.oninput()
+ b.run('d.p[0][1]=3;update()')
+ assert.equal(msg.value,custom)
+ assert.equal(b.get('request').hidden,false)
+ assert.equal(copy.disabled,true)
+ assert.match(b.get('latest').textContent,/8 h par mois à couvrir/)
+ b.run("d.p[0][1]='';update()")
+ assert.equal(copy.disabled,true)
+ assert.equal(msg.value,custom)
+ b.run('d.p[0][1]=3;update()')
+ assert.equal(copy.disabled,true)
+ const copies=[]
+ b.ctx.navigator={clipboard:{writeText:async text=>copies.push(text)}}
+ await copy.onclick()
+ assert.equal(copies.length,0)
+ b.ctx.accept=false
+ b.get('regenerate').onclick()
+ assert.equal(msg.value,custom)
+ msg.value=b.get('latest').textContent+' Référence interne fictive.'
+ msg.oninput()
+ b.get('review').onclick()
+ await copy.onclick()
+ assert.deepEqual(copies,[msg.value])
+ assert(!b.run('JSON.stringify(d)').includes('Référence interne'))
+ b.run('update()')
+ assert.equal(copy.disabled,false)
+ b.run('d.p[0][1]=4;update()')
+ assert.equal(copy.disabled,true)
+ b.ctx.accept=true
+ b.get('regenerate').onclick()
+ assert.match(msg.value,/7 h par mois à couvrir/)
+ assert(!msg.value.includes('Référence interne'))
+ msg.value+=' Annotation';msg.oninput()
+ b.run('dirty=false')
+ b.ctx.accept=false
+ b.run('start(0)')
+ assert.match(msg.value,/Annotation/)
+ b.ctx.accept=true
+ await send(data)
+ assert(!msg.value.includes('Annotation'))
+ assert(b.get('request').hidden)
+ console.log('Retouches, relecture, copie simulée et séparation des dossiers OK')
 }
 test().catch(e=>{console.error(e);process.exitCode=1})

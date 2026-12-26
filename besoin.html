@@ -29,7 +29,16 @@ header a.brand:focus-visible{outline:3px solid currentColor;outline-offset:3px}
 <div class="grid"><label>Qui vérifie les hypothèses ?<input id="owner" maxlength="80"></label><label>Prochain point de décision<input id="date" type="date"></label></div>
 <label>Décision et raisons retenues par l’équipe<textarea id="decision" maxlength="900" placeholder="Ex. Tester le binôme sur cinq dossiers, puis mesurer le temps réel avant de décider."></textarea></label>
 <div class="print" id="record"></div><div class="note" id="ready"></div>
-<div class="row no"><button id="print2">Imprimer la synthèse</button><button id="help">Préparer une demande d’accompagnement</button></div><div id="request" hidden><label>Copiez vos modifications avant de recalculer ou de quitter. Le brouillon reste hors du fichier JSON. Aucun envoi automatique.<textarea id="message" rows="7"></textarea></label><button id="copy">Copier la demande</button> <small>cairn.affinites@gmail.com</small></div></section>
+<div class="row no"><button id="print2">Imprimer la synthèse</button><button id="help">Préparer une demande d’accompagnement</button></div><div id="request" class="no" hidden>
+<div id="changes" hidden class="note warm">
+<strong role="status">Le diagnostic a changé. Vérifiez votre texte avant de le copier.</strong>
+<p>Proposition à jour</p><p id="latest"></p>
+<button id="regenerate">Remplacer mon texte par cette proposition</button>
+</div>
+<label>Mon brouillon<textarea id="message" rows="7" aria-describedby="draftInfo"></textarea></label>
+<p id="draftInfo" class="sub">Vos retouches restent dans cet onglet. Copiez-les avant de quitter. Le fichier JSON exclut le brouillon. Aucun envoi automatique.</p>
+<button id="review" hidden>J’ai vérifié les chiffres de mon texte</button>
+<button id="copy">Copier la demande</button> <small>cairn.affinites@gmail.com</small></div></section>
 <div class="print printmatrix wrap" id="appendix"></div>
 <details><summary>Calcul, limites et confidentialité</summary><p>Le calcul répartit des heures divisibles entre les personnes disponibles et les tâches qu’elles savent traiter. Il maximise d’abord les heures récurrentes couvertes, puis les autres, en réorganisant si nécessaire les affectations. En cas d’égalité, l’ordre de saisie peut modifier la répartition proposée.</p><p>La simulation après formation suppose que toutes les personnes « À former » ont acquis l’autonomie. Les délais, coûts de formation, horaires simultanés, habilitations, congés et contraintes de coordination doivent être vérifiés par le manager. La comparaison au volume du poste est indicative. Les résultats ne mesurent pas la performance des personnes.</p><p>Aucun compte ni transmission automatique. Les exports contiennent les informations saisies en clair. Limitez les données personnelles et conservez vos fichiers dans un emplacement protégé.</p></details>
 </main><footer>Cairn Affinités · Aide à la décision pour les TPE et PME · Enregistrez le fichier JSON avant de fermer cette page.</footer>
@@ -44,7 +53,31 @@ const examples=[
 ];
 function fresh(i){let [role,t,p]=i<0?['',[['','','0',2]],[['','',[4]]]]:structuredClone(examples[i]);return {v:1,example:i,role,target:i<0?'':'140',t,p,goal:'',owner:'',date:'',decision:'',gates:[false,false,false,false]}}
 let d=fresh(0),dirty=false,draftEdited=false;
-$('message').oninput=()=>{draftEdited=true};
+let proposal='',reviewed='';
+function draftStatus(){
+ const stale=draftEdited && reviewed!==proposal;
+ $('changes').hidden=$('review').hidden=!stale;
+ $('latest').textContent=stale?proposal:'';
+ $('copy').disabled=stale||!$('message').value.trim()||!!issue();
+ $('copy').textContent='Copier la demande';
+}
+function resetDraft(){
+ draftEdited=false;
+ reviewed=proposal='';
+ $('message').value='';
+ $('request').hidden=true;
+ draftStatus()
+}
+$('message').oninput=()=>{draftEdited=true;draftStatus()};
+$('review').onclick=()=>{reviewed=proposal;draftStatus();$('message').focus()};
+$('regenerate').onclick=()=>{
+ if(!confirm('Remplacer votre brouillon et effacer vos retouches ?'))return;
+ $('message').value=proposal;
+ reviewed=proposal;
+ draftEdited=false;
+ draftStatus();
+ $('message').focus()
+};
 // Réseau de flot. Chaque personne ne dispose que d’une arête de capacité vers la source.
 function solve(x,mode){
  const n=x.p.length,m=x.t.length,end=n+m+1,net=Array.from({length:end+1},()=>Array(end+1).fill(0));
@@ -98,7 +131,7 @@ function diagnosis(a,b,c,unknown){
 }
 function update(){
  $('state').textContent=(d.example>=0?'Base fictive · ':'')+(dirty?'À enregistrer':'Calcul local');
- $('request').hidden=true;
+ $('copy').disabled=true;
  let err=issue();for(let id of ['pdf','print2','help'])$(id).disabled=!!err;
  $('decide').hidden=!!err;
  if(err){$('lead').innerHTML='<div class="note">'+err+'</div>';$('result').innerHTML='<p class="note warm">'+err+'</p>';$('appendix').textContent='';return}
@@ -136,8 +169,12 @@ function update(){
  if(c.by[0])html+='<p>Pour la part durable, vérifiez que ces missions sont compatibles entre elles. Comparez un poste dédié, un temps partagé et un prestataire. Écartez les tâches ajoutées uniquement pour remplir le poste.</p>';
  $('result').innerHTML=html+'<h3>Test terrain sur dix jours ouvrés</h3><ol><li>Jours 1 et 2 · Chronométrer un lot réel et compter le travail en attente.</li><li>Jours 3 à 8 · Tester une répartition acceptée par l’équipe. Garder la validation des tâches en apprentissage.</li><li>Jours 9 et 10 · Comparer délais, erreurs, heures supplémentaires et stock restant. Si la qualité baisse, revoir la capacité déclarée.</li></ol></section>';
  $('appendix').innerHTML='<h2>Matrice de compétences</h2>'+d.p.map((p,i)=>'<div class="printrow item"><b>'+esc(p[0])+' · '+hours(+p[1])+' disponibles</b><br>'+d.t.map((t,j)=>esc(t[0])+' · '+levels[p[2][j]]).join('<br>')+'</div>').join('')+'<p>Hypothèses par mois, heures divisibles. Les missions récurrentes passent en premier. La formation suppose une autonomie validée et un temps de tutorat à ajouter. Document interne.</p>';
- draftEdited=false;
- $('message').value='Bonjour, nous souhaitons un regard extérieur sur '+(train.length?'un projet de formation et de répartition du travail':c.by[0]?'le dimensionnement d’un poste':'l’organisation de notre équipe')+'. Nous avons estimé '+hours(vol)+' de charge mensuelle supplémentaire. '+bilan+' Pourrions-nous en discuter ?';
+ proposal='Bonjour, nous souhaitons un regard extérieur sur '+(train.length?'un projet de formation et de répartition du travail':c.by[0]?'le dimensionnement d’un poste':'l’organisation de notre équipe')+'. Nous avons estimé '+hours(vol)+' de charge mensuelle supplémentaire. '+bilan+' Pourrions-nous en discuter ?';
+ if(!draftEdited){
+  $('message').value=proposal;
+  reviewed=proposal;
+ }
+ draftStatus();
  record()
 }
 function record(){
@@ -163,8 +200,8 @@ $('edit').onclick=e=>{
 $('more').onclick=()=>{if(d.t.length>=40)return alert('Limite de 40 missions. Créez un second diagnostic par service.');d.t.push(['','','0',2]);d.p.forEach(p=>p[2].push(4));modified();draw();$('tasks').lastElementChild.querySelector('input').focus()};
 $('add').onclick=()=>{if(d.p.length>=40)return alert('Limite de 40 personnes. Travaillez par équipe.');d.p.push(['','',d.t.map(()=>4)]);modified();draw();$('team').lastElementChild.querySelector('input').focus()};
 $('decide').oninput=e=>{let a=e.target;if(a.dataset.g!==undefined)d.gates[a.dataset.g]=a.checked;else if(['goal','decision','date','owner'].includes(a.id))d[a.id]=a.value;else return;dirty=true;record();$('state').textContent='À enregistrer'};
-function replaceOK(){return !dirty||confirm('Remplacer ce diagnostic ? Les saisies non enregistrées seront perdues.')}
-function start(i){if(!replaceOK())return;$('imported').hidden=true;d=fresh(i);dirty=false;draw();if(i===-1)$('role').focus()}
+function replaceOK(){return !(dirty||draftEdited)||confirm('Remplacer ce diagnostic ? Le brouillon et les saisies non enregistrées seront perdus.')}
+function start(i){if(!replaceOK())return;resetDraft();$('imported').hidden=true;d=fresh(i);dirty=false;draw();if(i===-1)$('role').focus()}
 $('new').onclick=()=>start(-1);document.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>start(+b.dataset.demo));
 $('go').onclick=()=>$('result').scrollIntoView({behavior:'smooth'});
 $('save').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));a.download='Cairn-Besoin.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);dirty=false;$('state').textContent='Vérifiez le téléchargement du fichier JSON'};
@@ -199,10 +236,10 @@ $('file').onchange=async e=>{
   const raw=JSON.parse(await file.text()),post=raw?.version==='cairn-poste-1',next=post?fromPost(raw):raw;
   if(!valid(next))throw Error();
   if(post){
-   const msg=(next.example>=0?'Exemple fictif. ':'')+next.t.length+' mission(s) et '+next.p.length+' personne(s) dans l’ordre des colonnes. Les durées restent à confirmer. Remplacer le diagnostic affiché ? Les saisies non enregistrées seront perdues.';
+   const msg=(next.example>=0?'Exemple fictif. ':'')+next.t.length+' mission(s) et '+next.p.length+' personne(s) dans l’ordre des colonnes. Les durées restent à confirmer. Remplacer le diagnostic affiché ? Le brouillon et les saisies non enregistrées seront perdus.';
    if(!confirm(msg))return
   }else if(!replaceOK())return;
-  d=next;dirty=post;draw();
+  resetDraft();d=next;dirty=post;draw();
   $('imported').hidden=!post;
   if(post)$('imported').focus()
  }catch{
@@ -211,7 +248,7 @@ $('file').onchange=async e=>{
 };
 $('pdf').onclick=$('print2').onclick=()=>{if(!issue())window.print()};
 $('help').onclick=()=>{$('request').hidden=false;$('message').focus()};
-$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('message').value);$('copy').textContent='Copié'}catch{$('message').select();$('copy').textContent='Texte sélectionné'}};
+$('copy').onclick=async()=>{if($('copy').disabled)return;try{await navigator.clipboard.writeText($('message').value);$('copy').textContent='Copié'}catch{$('message').select();$('copy').textContent='Texte sélectionné'}};
 draw()
 // Le navigateur gère la confirmation pour le lien Accueil, le retour et la fermeture.
 window.onbeforeunload=e=>{
