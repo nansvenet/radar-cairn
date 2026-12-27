@@ -45,7 +45,9 @@ async function test(){
   m.ctx.size=2+i%2;m.ctx.offset=i
   m.run(`start(false);d.p=Array.from({length:size},(_,n)=>['Manager '+n,'140',String(100+n*5)])
    d.t=Array.from({length:40},(_,k)=>({...task(String(k).padStart(3,'0')+'x'.repeat(97)),on:true,h:String(k%6+1),v:d.p.map((p,n)=>(n+k+offset)%5),train:d.p.map((p,n)=>(n+k+offset)%5===3&&k%2===0)}))`)
-  await send(m.run('transferData()'))
+  const transfert=m.run('transferData()')
+  await send(transfert)
+  assert.equal(b.run('JSON.stringify(d.p.map(p=>p.slice(1)))'),JSON.stringify(transfert.team))
   assert.equal(b.events.at(-1),'confirm')
   assert(b.run('valid(JSON.parse(JSON.stringify(d)))&&d.example===-1'))
   assert.equal(b.run('solve(d,0).total'),m.run('calc().now.total'))
@@ -117,3 +119,49 @@ async function test(){
  console.log('Retouches, relecture, copie simulée et séparation des dossiers OK')
 }
 test().catch(e=>{console.error(e);process.exitCode=1})
+
+// Lecture différée des deux formats avec interventions pendant l’attente.
+async function repriseDiagnostic(){
+ const b=app('besoin.html'), m=app('matrice.html')
+ b.ctx.accept=true
+ const poste=m.run('JSON.stringify(transferData())')
+ const diagnostic=b.run('JSON.stringify(d)')
+ const lancer=()=>{
+  let fin
+  const attente=b.get('file').onchange({target:{files:[{size:100,text:()=>new Promise(resolve=>{fin=resolve})}]}})
+  return async texte=>{fin(texte);await attente}
+ }
+ const photo=()=>b.run('JSON.stringify({d,dirty,draftEdited})')
+ for(const [texte,modifier] of [
+  [poste,()=>b.get('edit').oninput({target:{dataset:{k:'p:0:1'},value:'17'}})],
+  [diagnostic,()=>b.get('decide').oninput({target:{dataset:{},id:'goal',value:'Objectif récent'}})],
+  [poste,()=>{b.get('message').value='Annotation privée';b.get('message').oninput()}],
+  [diagnostic,()=>b.run('start(2)')]
+ ]){
+  const finir=lancer()
+  modifier()
+  const avant=photo(),nb=b.events.length,brouillon=b.get('message').value
+  await finir(texte)
+  assert.equal(b.events.length,nb,'Confirmation obsolète')
+  if(b.run('dirty||draftEdited'))assert.match(b.get('state').textContent,/Import annulé/)
+  assert.equal(photo(),avant)
+  assert.equal(b.get('message').value,brouillon)
+ }
+ const ancien=lancer(),recent=lancer()
+ await recent(poste)
+ const etat=photo()
+ assert.equal(b.run('solve(d,0).total'),34)
+ assert.equal(b.run('solve(d,2).total'),14)
+ assert.equal(b.run('JSON.stringify(d.p.map(p=>p.slice(1)))'),JSON.stringify(JSON.parse(poste).team))
+ await ancien(diagnostic)
+ assert.equal(photo(),etat)
+ const obsolete=lancer(),dernier=lancer()
+ await dernier(diagnostic)
+ const nb=b.events.length
+ await obsolete('{')
+ assert.equal(b.events.length,nb)
+ assert.equal(b.run('JSON.stringify(d)'),diagnostic)
+ assert(b.get('imported').hidden)
+ console.log('Reprise diagnostic OK · heures, décisions, brouillon, changement de dossier, imports concurrents')
+}
+repriseDiagnostic().catch(e=>{console.error(e);process.exitCode=1})

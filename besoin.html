@@ -53,6 +53,7 @@ const examples=[
 ];
 function fresh(i){let [role,t,p]=i<0?['',[['','','0',2]],[['','',[4]]]]:structuredClone(examples[i]);return {v:1,example:i,role,target:i<0?'':'140',t,p,goal:'',owner:'',date:'',decision:'',gates:[false,false,false,false]}}
 let d=fresh(0),dirty=false,draftEdited=false;
+let revision=0,lecture=0;
 let proposal='',reviewed='';
 function draftStatus(){
  const stale=draftEdited && reviewed!==proposal;
@@ -68,10 +69,11 @@ function resetDraft(){
  $('request').hidden=true;
  draftStatus()
 }
-$('message').oninput=()=>{draftEdited=true;draftStatus()};
-$('review').onclick=()=>{reviewed=proposal;draftStatus();$('message').focus()};
+$('message').oninput=()=>{revision++;draftEdited=true;draftStatus()};
+$('review').onclick=()=>{revision++;reviewed=proposal;draftStatus();$('message').focus()};
 $('regenerate').onclick=()=>{
  if(!confirm('Remplacer votre brouillon et effacer vos retouches ?'))return;
+ revision++;
  $('message').value=proposal;
  reviewed=proposal;
  draftEdited=false;
@@ -181,7 +183,7 @@ function record(){
  $('record').textContent=checks.map((s,i)=>(d.gates[i]?'Validé · ':'À vérifier · ')+s).join('\n')+'\nRésultat à 30 jours · '+d.goal+'\nResponsable · '+d.owner+'     Prochain point · '+d.date+'\nDécision · '+d.decision;
  $('ready').textContent=d.gates.every(Boolean)&&d.goal.trim()&&d.owner.trim()&&d.date?'Les vérifications sont renseignées. Consignez la décision avec l’équipe.':'Décision à documenter. Une case non confirmée mérite une discussion avant toute annonce.'
 }
-function modified(){dirty=true;d.gates.fill(false);$('gates').querySelectorAll('input').forEach(e=>e.checked=false)}
+function modified(){revision++;dirty=true;d.gates.fill(false);$('gates').querySelectorAll('input').forEach(e=>e.checked=false)}
 $('edit').oninput=e=>{
  let a=e.target,k=a.dataset.k;
  if(!k){if(['role','target'].includes(a.id))d[a.id]=a.value;else return}
@@ -199,7 +201,7 @@ $('edit').onclick=e=>{
 };
 $('more').onclick=()=>{if(d.t.length>=40)return alert('Limite de 40 missions. Créez un second diagnostic par service.');d.t.push(['','','0',2]);d.p.forEach(p=>p[2].push(4));modified();draw();$('tasks').lastElementChild.querySelector('input').focus()};
 $('add').onclick=()=>{if(d.p.length>=40)return alert('Limite de 40 personnes. Travaillez par équipe.');d.p.push(['','',d.t.map(()=>4)]);modified();draw();$('team').lastElementChild.querySelector('input').focus()};
-$('decide').oninput=e=>{let a=e.target;if(a.dataset.g!==undefined)d.gates[a.dataset.g]=a.checked;else if(['goal','decision','date','owner'].includes(a.id))d[a.id]=a.value;else return;dirty=true;record();$('state').textContent='À enregistrer'};
+$('decide').oninput=e=>{let a=e.target;if(a.dataset.g!==undefined)d.gates[a.dataset.g]=a.checked;else if(['goal','decision','date','owner'].includes(a.id))d[a.id]=a.value;else return;revision++;dirty=true;record();$('state').textContent='À enregistrer'};
 function replaceOK(){return !(dirty||draftEdited)||confirm('Remplacer ce diagnostic ? Le brouillon et les saisies non enregistrées seront perdus.')}
 function start(i){if(!replaceOK())return;resetDraft();$('imported').hidden=true;d=fresh(i);dirty=false;draw();if(i===-1)$('role').focus()}
 $('new').onclick=()=>start(-1);document.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>start(+b.dataset.demo));
@@ -231,20 +233,32 @@ function fromPost(x){
 }
 $('file').onchange=async e=>{
  const file=e.target.files[0];if(!file)return;e.target.value='';
+ const demande=++lecture,origine=d,version=revision;
+ const actuelle=()=>demande===lecture && origine===d;
+ let post,next;
  try{
   if(file.size>150000)throw Error();
-  const raw=JSON.parse(await file.text()),post=raw?.version==='cairn-poste-1',next=post?fromPost(raw):raw;
+  const texte=await file.text();
+  if(!actuelle())return;
+  if(version!==revision){
+   $('state').textContent='Import annulé pour conserver vos dernières saisies. Vérifiez le diagnostic avant de reprendre le fichier.';
+   return
+  }
+  const raw=JSON.parse(texte);
+  post=raw?.version==='cairn-poste-1';
+  next=post?fromPost(raw):raw;
   if(!valid(next))throw Error();
-  if(post){
-   const msg=(next.example>=0?'Exemple fictif. ':'')+next.t.length+' mission(s) et '+next.p.length+' personne(s) dans l’ordre des colonnes. Les durées restent à confirmer. Remplacer le diagnostic affiché ? Le brouillon et les saisies non enregistrées seront perdus.';
-   if(!confirm(msg))return
-  }else if(!replaceOK())return;
-  resetDraft();d=next;dirty=post;draw();
-  $('imported').hidden=!post;
-  if(post)$('imported').focus()
  }catch{
-  alert('Import impossible. Vérifiez le fichier Cairn-Besoin.json ou Cairn-Poste.json. Une sauvegarde de la matrice complète doit être ouverte dans la matrice.')
+  if(actuelle())alert('Import impossible. Vérifiez le fichier Cairn-Besoin.json ou Cairn-Poste.json. Une sauvegarde de la matrice complète doit être ouverte dans la matrice.');
+  return
  }
+ if(post){
+  const msg=(next.example>=0?'Exemple fictif. ':'')+next.t.length+' mission(s) et '+next.p.length+' personne(s) dans l’ordre des colonnes. Les durées restent à confirmer. Remplacer le diagnostic affiché ? Le brouillon et les saisies non enregistrées seront perdus.';
+  if(!confirm(msg))return
+ }else if(!replaceOK())return;
+ resetDraft();d=next;dirty=post;draw();
+ $('imported').hidden=!post;
+ if(post)$('imported').focus()
 };
 $('pdf').onclick=$('print2').onclick=()=>{if(!issue())window.print()};
 $('help').onclick=()=>{$('request').hidden=false;$('message').focus()};
