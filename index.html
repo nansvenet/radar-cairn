@@ -716,10 +716,16 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
   function encodeReponse(r) { return "CAIRN-" + b64e(JSON.stringify(r)); }
   /* Renvoie une réponse validée, {ancien:true} pour un code d'une version précédente, ou null. */
   function decodeReponse(txt) {
-    var m = String(txt).replace(/\s+/g, "").match(/CAIRN-([A-Za-z0-9_-]+)/);
-    if (!m) return null;
+    var parts = String(txt).split("CAIRN-");
+    if (parts.length !== 2) return null;
+    // Un courriel peut couper le code sur plusieurs lignes et ajouter une signature.
+    var chunks = parts[1].slice(0, 16384).trim().split(/[^A-Za-z0-9_\s-]/, 1)[0].split(/\s+/, 256);
+    var raw = "", o;
+    for (var k = 0; k < chunks.length; k++) {
+      raw += chunks[k];
+      try { o = JSON.parse(b64d(raw)); break; } catch (e) { /* fragment incomplet */ }
+    }
     try {
-      var o = JSON.parse(b64d(m[1]));
       if (!o || typeof o !== "object") return null;
       if (typeof o.m !== "string" || !/^[a-z0-9-]{1,40}$/.test(o.m)) return null;
       if (o.r !== "d" && o.r !== "e" && o.r !== "c") return null;
@@ -1160,7 +1166,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
       blocLien("Direction", "d-" + m.id) + blocLien("Équipe", "e-" + m.id) + blocLien("Candidat", "c-" + m.id) +
       '<p class="small">Code de mission : <strong>' + esc(m.id) + '</strong></p></div></details>';
 
-    h += '<form id="f-import" class="panel stack"><h2>Importer une réponse</h2>' +
+    h += '<form id="f-import" class="panel stack no-print"><h2>Importer une réponse</h2>' +
       '<label class="small" for="in-code">Collez le code CAIRN- ou le message qui le contient. Un seul code à la fois.</label>' +
       '<textarea id="in-code" required placeholder="CAIRN-…" class="code" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>' +
       '<div class="row"><button type="submit" id="btn-import">Ajouter</button></div>' + blocMsg() + '</form>';
@@ -2349,10 +2355,29 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     try { var a = JSON.parse(localStorage.getItem(CLE_VIVIER) || "[]"); return Array.isArray(a) ? a.filter(function (x) { return x && typeof x.a === "string" && reLong(N_C).test(x.a); }) : []; } catch (e) { return []; }
   }
   function ecrireVivier(a) { localStorage.setItem(CLE_VIVIER, JSON.stringify(a)); }
-  function importerVivier(txt) {
-    if ((txt.match(/CAIRN-[A-Za-z0-9_-]{8}/g)||[]).length>1) { S.msg={t:"Plusieurs codes détectés. Importez-les un par un."}; return rendre(); }
+  function relireImport(txt, id) {
+    rendre();
+    var field = document.getElementById(id);
+    if (field) {
+      field.value = txt;
+      field.setAttribute("aria-invalid", "true");
+      field.oninput = function () { field.removeAttribute("aria-invalid"); };
+      field.focus();
+    }
+  }
+  function lireImport(txt, id) {
     var r = decodeReponse(txt);
-    if (!r) { S.msg = { t: "Ce code n'est pas lisible. Demandez au candidat de le copier en entier, de CAIRN- jusqu'au dernier caractère." }; return rendre(); }
+    if (!r) {
+      S.msg = { t: txt.split("CAIRN-").length > 2
+        ? "Plusieurs codes détectés. Gardez un seul code dans le champ et réessayez. Aucune réponse ajoutée."
+        : "Code incomplet ou illisible. Vérifiez la copie depuis CAIRN- jusqu’au dernier caractère. Aucune réponse ajoutée." };
+      relireImport(txt, id);
+    }
+    return r;
+  }
+  function importerVivier(txt) {
+    var r = lireImport(txt, "in-code-v");
+    if (!r) return;
     if (r.ancien) { S.msg = { t: "Ce code vient d'une version précédente du questionnaire." }; return rendre(); }
     if (r.m !== SLUG_LIBRE || r.r !== "c") { S.msg = { t: "Ce code appartient à la mission « " + r.m + " » : ajoutez-le dans cette mission." }; return rendre(); }
     var v = lireVivier();
@@ -2401,7 +2426,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     var h = '<div class="stack"><a href="#cabinet" data-retourv="1" class="small">← Mes recrutements</a><h1>Vivier de candidats</h1>' +
       '<p class="lead">Les candidats qui passent le test libre et acceptent d\'être proposés vous envoient un code. Ajoutez-le ici : chaque mission classera ensuite le vivier par compatibilité.</p></div>';
     h += '<section class="panel stack"><h2>Lien du test candidat libre</h2><p class="small">À partager sur LinkedIn, dans vos annonces ou par message.</p>' + blocLien("Test candidat libre", SLUG_LIBRE) + '</section>';
-    h += '<form id="f-vivier" class="panel stack"><h2>Ajouter un candidat</h2><label class="small" for="in-code-v">Collez le code reçu par e-mail (il commence par CAIRN-).</label>' +
+    h += '<form id="f-vivier" class="panel stack no-print"><h2>Ajouter un candidat</h2><label class="small" for="in-code-v">Collez le message ou le code reçu par e-mail. Un seul code CAIRN- à la fois.</label>' +
       '<textarea id="in-code-v" class="code" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>' +
       '<div class="row"><button type="submit">Ajouter au vivier</button></div>' + blocMsg() + '</form>';
     h += '<section class="stack"><h2>' + pl(v.length, "candidat") + '</h2>';
@@ -2452,9 +2477,8 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
 
   function importer(txt) {
     var m = missionCourante(); if (!m) return;
-    if ((txt.match(/CAIRN-[A-Za-z0-9_-]{8}/g)||[]).length>1) { S.msg={t:"Plusieurs codes détectés. Importez-les un par un."}; return rendre(); }
-    var r = decodeReponse(txt);
-    if (!r) { S.msg = { t: "Ce code n'est pas lisible. Demandez au répondant de le copier en entier, de CAIRN- jusqu'au dernier caractère." }; return rendre(); }
+    var r = lireImport(txt, "in-code");
+    if (!r) return;
     if (r.ancien) { S.msg = { t: "Ce code vient d'une version précédente du questionnaire. Demandez au répondant de refaire le questionnaire actuel." }; return rendre(); }
     if (r.m === SLUG_LIBRE) { S.msg = { t: "Ce code vient d'un candidat libre : ajoutez-le dans le vivier (page des missions), il apparaîtra ensuite dans le classement de cette mission." }; return rendre(); }
     if (r.m !== m.id) { S.msg = { t: "Ce code appartient à la mission « " + r.m + " », pas à celle-ci." }; return rendre(); }
@@ -2470,7 +2494,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     liste.push(nv);
     var btn = document.getElementById("btn-import"); if (btn) btn.disabled = true;
     var qui = r.r === "d" ? "direction" : "équipe";
-    S.db.doc("missions/" + m.id).update({ reponses: liste })
+    return S.db.doc("missions/" + m.id).update({ reponses: liste })
       .then(function () {
         S.msg = { ok: true, t: r.w === 2 ? "Réponse " + qui + " de vague 2 ajoutée." : r.r === "c" ? "Candidat " + r.n + " ajouté." : "Réponse " + qui + " ajoutée." };
         rendre();
@@ -2762,7 +2786,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     if (S.charge !== "absent") S.charge = "ok";
     if (S.missions.length) S.peutGerer = true;
     var actif = document.activeElement;
-    var saisie = actif && (actif.id === "in-nom" || actif.id === "in-code") && actif.value;
+    var saisie = actif && (actif.id === "in-nom" || actif.id === "in-code" || actif.id === "in-code-v") && actif.value;
     if (S.route.vue !== "direct" && S.route.vue !== "repondre" && !saisie) rendre();
   });
 })();

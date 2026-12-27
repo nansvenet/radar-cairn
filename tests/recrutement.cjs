@@ -244,3 +244,45 @@ async function retourManuel(){
  console.log('Retour manuel OK · copie, refus, sélection impossible et fichier relu par le radar')
 }
 retourManuel().catch(e=>{console.error(e);process.exitCode=1})
+
+// Import manuel RH avec messagerie et base locales simulées.
+async function importRH(){
+ const dossier={id:'atelier',reponses:[]},inputs={'in-code':{},'in-code-v':{}}
+ for(const field of Object.values(inputs))Object.assign(field,{setAttribute(){},focus(){}})
+ let writes=0,vivier=[]
+ const rh={btoa,atob,SLUG_LIBRE:'libre',document:{getElementById:id=>inputs[id]},
+  rendre(){for(const field of Object.values(inputs))field.value=''},
+  lireVivier:()=>vivier.slice(),ecrireVivier:v=>{vivier=v},
+  S:{courant:'atelier',missions:[dossier],db:{doc:()=>({update:async data=>{writes++;Object.assign(dossier,data)}})}}}
+ vm.runInNewContext(cut('var AXES','var S =')+cut('function missionCourante','function creerMission')+
+  cut('function importer(txt)','function lancerV2')+cut('function relireImport','function scoreVivier'),rh)
+ const code=(i,m='atelier')=>rh.encodeReponse({v:4,m,i,r:'c',n:'Profil fictif',a:'3'.repeat(35)})
+ const one=code('test01'),two=code('test02')
+ const mail=s=>'Bonjour, voici mon code.\n'+s+'\nMerci beaucoup'
+ await rh.importer(mail(one))
+ assert.equal(writes,1,'Le texte de signature doit rester hors du code')
+ const before=JSON.stringify(dossier)
+ for(const bad of [one,two.slice(0,-7),two+' ; '+one,two+' ; CAIRN-abc',code('test03','autre')]){
+  await rh.importer(bad)
+  assert.equal(writes,1)
+  assert.equal(JSON.stringify(dossier),before)
+  assert(!rh.S.msg.ok)
+  if(bad.includes(';'))assert.equal(inputs['in-code'].value,bad)
+ }
+ await rh.importer(mail(two.match(/.{1,24}/g).join('\r\n')))
+ assert.equal(writes,2)
+ assert.equal(dossier.reponses.length,2)
+ assert(rh.S.msg.ok)
+ assert.deepEqual(Array.from(dossier.reponses,r=>r.i),['test01','test02'])
+ assert.equal(inputs['in-code'].value,'')
+ const free=code('test04','libre')
+ rh.importerVivier(free+' ; '+two)
+ assert.equal(inputs['in-code-v'].value,free+' ; '+two)
+ assert.equal(vivier.length,0)
+ rh.importerVivier(mail(free))
+ rh.importerVivier(free)
+ assert.equal(vivier.length,1)
+ assert.match(rh.S.msg.t,/déjà/)
+ console.log('Import RH OK · signature, coupures, doublons, lots refusés et reprise mission/vivier')
+}
+importRH().catch(e=>{console.error(e);process.exitCode=1})
