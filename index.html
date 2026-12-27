@@ -1316,11 +1316,15 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     lignes.forEach(function(t,i){txt(61,205+i*91,t,Math.min(89,Math.floor(1660/t.length)),i?bleu:ink);});
     txt(65,369,signature||"Mes préférences au quotidien",39,ink,400);
     for(var j=1;j<=5;j++)s+='<polygon points="'+poly(valeurs.map(function(){return j*54;}))+'" stroke="'+cercle+'" stroke-width="2.6" fill="none"/>';
-    var lib=valeurs.map(function(a){return [["Validation","Autonomie"],["Cadre formel","Proximité"],["Planification","Adaptation"],["Tact","Franchise"],["Travail solo","Collectif"],["Continuité","Exploration"],["Stabilité","Souplesse"]][a.ai][+(a.cm>=3)];});
+    var lib=valeurs.map(function(a){return a.cm===3 ? AXES[a.ai].court : [["Validation","Autonomie"],["Cadre formel","Proximité"],["Planification","Adaptation"],["Tact","Franchise"],["Travail solo","Collectif"],["Continuité","Exploration"],["Stabilité","Souplesse"]][a.ai][+(a.cm>3)];});
     valeurs.forEach(function(v,i){
       var a=point(i,270),b=point(i,312);
       s+='<path d="M540 719L'+a.join(" ")+'" fill="none" stroke="'+cercle+'" stroke-width="2"/>';
-      txt(b[0],b[1]+13,lib[i],33,ink,700,i===0?"middle":i<4?"start":"end");
+      var align=i===0?"middle":i<4?"start":"end";
+      if(v.cm===3){
+        txt(b[0],b[1]-3,lib[i],28,ink,700,align);
+        txt(b[0],b[1]+26,"Équilibre",24,bleu,400,align);
+      }else txt(b[0],b[1]+13,lib[i],33,ink,700,align);
     });
     var pos=valeurs.map(function(v){return (3+Math.abs(v.cm-3))*54;});
     s+='<polygon points="'+poly(pos)+'" fill="url(#prisme)" fill-opacity=".72" stroke="'+bleu+'" stroke-width="7" stroke-linejoin="round"/>';
@@ -2201,7 +2205,10 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
   function profilDe(a) {
     return AXES.map(function (ax, ai) { return mean(a.slice(ai * PER, ai * PER + PER)); });
   }
-  function prenomDe(nom) { return String(nom || "").trim().split(/\s+/)[0].slice(0, 24); }
+  function signaturePublique(){
+    var champ=app.querySelector(".carte-profil .signature");
+    return champ ? champ.value.trim().slice(0,24) : "";
+  }
   function lienProfil(prenom, prof) {
     var p = b64e(JSON.stringify({ n: prenom, p: prof.map(function (v) { return Math.round(v * 10); }) }));
     return location.origin + location.pathname + (LANG !== "fr" ? "?lang=" + LANG : "") + "#profil-" + p;
@@ -2242,16 +2249,16 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
       '<footer class="doc-foot"><span>Aucun profil n\'est meilleur qu\'un autre : ce qui compte, c\'est de trouver l\'entreprise qui vous correspond.</span></footer></article>';
   }
   function vueProfilLibre(r) {
-    var prof = profilDe(r.a), prenom = prenomDe(r.nom), vv = r.viv || {};
+    var vv = r.viv || {};
     var h = '<div class="stack"><p class="label">Test candidat libre</p><h1>Votre profil de travail</h1>' +
       '<p class="lead">Voici l\'environnement dans lequel vous travaillez le mieux. Partagez-le sur vos réseaux, et rejoignez notre vivier si vous souhaitez être proposé·e à des entreprises qui fonctionnent comme vous.</p></div>';
     h += fichePersonnelle(r.nom,r.a);
-    h += '<details class="panel no-print"><summary>Autre format · Partager un lien avec mon prénom</summary>' +
+    h += '<details class="panel no-print"><summary>Autres formats · Image et lien du profil</summary>' +
       '<div class="row"><button type="button" class="grow" id="btn-image">Télécharger l\'image</button>' +
       '<button type="button" class="ghost grow" id="btn-lien">Copier le lien</button>' +
       (navigator.share ? '<button type="button" class="ghost grow" id="btn-partager-profil">Partager…</button>' : "") + '</div>' +
       '<span class="small" id="partage-etat" role="status"></span>' +
-      '<p class="small">L\'image et le lien ne montrent que votre profil général, avec votre prénom. Vos réponses détaillées et vos priorités restent privées.</p></details>';
+      '<p class="small">Ces formats reprennent les sept tendances et la signature facultative de la carte. Laissez ce champ vide pour partager sans nom. Toute personne disposant du lien peut consulter le profil et le transmettre.</p></details>';
     h += '<section class="panel stack vivier-rejoindre no-print"><p class="label">Facultatif</p><h2>Rejoindre le vivier Cairn Affinités</h2>' +
       '<p>Nous présentons des candidats à des PME et ETI dont le fonctionnement réel, mesuré auprès de leurs équipes, correspond à leur profil. Gratuit et sans engagement.</p>';
     if (vv.ok) {
@@ -2280,7 +2287,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
       '<p>Décrivez en 10 minutes l\'environnement dans lequel vous êtes le plus efficace, et recevez votre profil à partager. Gratuit, sans inscription.</p>' +
       '<div class="row cta-row"><a class="btn btn-xl btn-clair" href="#libre">Faire le test gratuit</a></div></section>';
     if (!o) return '<div class="hero"><h1>Ce lien de profil est incomplet</h1><p class="lead">Demandez à la personne de vous renvoyer le lien en entier.</p></div>' + cta;
-    return '<div class="hero"><p class="label">Profil de travail partagé</p><h1 class="nt">' + esc(o.n) + '</h1><p class="lead">L\'environnement dans lequel cette personne travaille le mieux.</p></div>' + carteProfil(o.n, o.p) + cta;
+    return '<div class="hero"><p class="label">Profil de travail partagé</p><h1 class="nt">' + esc(o.n || "Profil de travail") + '</h1><p class="lead">L\'environnement dans lequel cette personne travaille le mieux.</p></div>' + carteProfil(o.n || "Mes préférences", o.p) + cta;
   }
   /* Image à partager (1080 × 1350, format conseillé pour LinkedIn et Instagram). */
   function imageProfil(prenom, prof) {
@@ -2295,7 +2302,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     });
     txt("Cairn Affinités", 168, 140, "600 30px " + SANS, INK);
     txt(T("Là où je travaille le mieux"), 96, 230, "500 26px " + SANS, MUT);
-    txt(prenom, 96, 300, "400 64px " + SERIF, INK);
+    txt(prenom || "Mes préférences", 96, 300, "400 64px " + SERIF, INK);
     var cx = W / 2, cy = 560, R = 190, n = prof.length;
     function pt(k, v) { var a = (-90 + k * 360 / n) * Math.PI / 180, r = R * v / 5; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; }
     g.strokeStyle = LIN; g.lineWidth = 2;
@@ -2321,7 +2328,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     return new Promise(function (ok) { cv.toBlob(function (b) { ok(b); }, "image/png"); });
   }
   function telechargerImage(r, partager) {
-    var prenom = prenomDe(r.nom), prof = profilDe(r.a), etat = document.getElementById("partage-etat");
+    var prenom = signaturePublique(), prof = profilDe(r.a), etat = document.getElementById("partage-etat");
     var pret = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
     pret.then(function () { return imageProfil(prenom, prof); }).then(function (blob) {
       if (!blob) return;
@@ -2671,7 +2678,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     }
     if (t.id === "btn-image") { telechargerImage(r, false); return; }
     if (t.id === "btn-partager-profil") { telechargerImage(r, true); return; }
-    if (t.id === "btn-lien") { copierTexte(lienProfil(prenomDe(r.nom), profilDe(r.a)), t); return; }
+    if (t.id === "btn-lien") { copierTexte(lienProfil(signaturePublique(), profilDe(r.a)), t); return; }
   });
 
   app.addEventListener("submit", function (ev) {

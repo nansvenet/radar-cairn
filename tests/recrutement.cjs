@@ -454,3 +454,42 @@ for(const [mode,accord,attendu] of [['rh',false,''],['rh',true,note.value],['car
 }
 assert.equal(note.value,'Note confidentielle')
 console.log('Impression simulée OK · carte, fiche privée, consentement RH et nettoyage')
+
+// Partage simulé. Aucun appel réseau, fichier ou presse-papiers réel.
+const profilTest={...x,LANG:'fr',r:{nom:'Identité Privée',a:Array(35).fill(3),code:'CAIRN-PRIVE'},
+ t:{id:'btn-lien'},app:{querySelector:()=>({value:profilTest.alias})},
+ copierTexte:url=>{profilTest.url=url}}
+vm.runInNewContext(cut('function profilDe(', 'function radarProfilSvg('),profilTest)
+for(const alias of ['', '  Lune Bleue  ', '   ']){
+ profilTest.alias=alias
+ vm.runInNewContext('(function(){'+cut('if (t.id === "btn-lien")','\n')+'})()',profilTest)
+ const p=profilTest.url.split('#profil-')[1]
+ assert.deepStrictEqual(JSON.parse(profilTest.b64d(p)),{n:alias.trim(),p:Array(7).fill(30)})
+ assert.equal(profilTest.lireProfil(p).n,alias.trim())
+}
+for(const nuit of [true,false])for(const rythme of [3,1,5]){
+ const svg=x.carteReseau(a.axes.map((v,ai)=>({ai,cm:ai===6?rythme:3,imp:3})),'',nuit)
+ assert.equal((svg.match(/>Équilibre</g)||[]).length,rythme===3?7:6)
+ x.AXES.slice(0,rythme===3?7:6).forEach(ax=>assert(svg.includes('>'+ax.court+'<')))
+ assert(!/Identité|Privée|Mes notes|CAIRN-/.test(svg))
+ if(rythme===3)assert(!/Souplesse|Stabilité|Franchise|Autonomie/.test(svg))
+ else if(rythme===1)assert(svg.includes('Un cadre clair.')&&svg.includes('Stabilité'))
+ else assert(svg.includes('Un rythme flexible.')&&svg.includes('Souplesse'))
+}
+console.log('Signature facultative, contenu du lien et équilibre des sept axes OK')
+async function partageMobile(){
+ for(const alias of ['','Lune Bleue'])for(const fichier of [true,false]){
+  let image,partage
+  const ctx={...profilTest,document:{getElementById:()=>null},app:{querySelector:()=>({value:alias})},
+   File:class{constructor(parts,name){this.name=name}},slugify:s=>s,
+   imageProfil:n=>{image=n;return {}},navigator:{canShare:()=>fichier,share:async p=>{partage=p}}}
+  vm.runInNewContext(cut('function profilDe(', 'function radarProfilSvg(')+cut('function telechargerImage(', 'function rejoindreVivier('),ctx)
+  ctx.telechargerImage(ctx.r,true)
+  await new Promise(resolve=>setImmediate(resolve))
+  assert.equal(image,alias)
+  assert.equal(ctx.lireProfil((partage.text||partage.url).split('#profil-')[1]).n,alias)
+  if(fichier)assert.equal(partage.files[0].name,'profil-cairn-'+(alias||'candidat')+'.png')
+ }
+ console.log('Partage mobile simulé OK · fichier ou lien seul, avec et sans pseudo')
+}
+partageMobile().catch(e=>{console.error(e);process.exitCode=1})
