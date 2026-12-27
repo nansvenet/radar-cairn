@@ -286,3 +286,57 @@ async function importRH(){
  console.log('Import RH OK · signature, coupures, doublons, lots refusés et reprise mission/vivier')
 }
 importRH().catch(e=>{console.error(e);process.exitCode=1})
+
+// Sauvegardes fictives, lecture du fichier et stockage simulés.
+function restaurationRH(){
+ const db=new Map(),storage={getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v),removeItem:k=>db.delete(k)}
+ let restore,notifications=0
+ const ctx={S:{},CLE:'missions',CLE_VIVIER:'vivier',localStorage:storage,notifier(){notifications++},
+  app:{addEventListener:(type,fn)=>restore=fn},rendre(){},
+  FileReader:class{readAsText(f){this.result=f;this.onload()}}}
+ vm.runInNewContext(cut('var AXES','var S =')+cut('function lireVivier','function relireImport')+
+  cut('function lireTout','function notifier')+cut('function sauvegarder()', 'S.db = DB;'),ctx)
+ const row={v:4,r:'e',i:'test001',a:'3'.repeat(32)}
+ const file={cairn:1,missions:{atelier:{nom:'Atelier',reponses:[row,row]}},vivier:[]}
+ const run=f=>{restore({target:{id:'in-restaurer',files:[JSON.stringify(f)]}});return ctx.S.msg}
+ assert(run(file).ok)
+ assert.equal(ctx.lireTout().atelier.reponses.length,1,'Doublon dans une mission neuve')
+ const other={...row,i:'test002',r:'d'}
+ file.missions.atelier={nom:'Ancien nom',reponses:[row,other,other]}
+ const profil={i:'profil1',n:'Profil fictif',a:'4'.repeat(35)}
+ file.vivier=[profil,profil]
+ assert(run(file).ok)
+ assert(run(file).ok)
+ assert.equal(ctx.lireTout().atelier.nom,'Atelier')
+ assert.equal(ctx.lireTout().atelier.reponses.length,2)
+ assert.equal(ctx.lireVivier().length,1)
+ const before=JSON.stringify([...db])
+ const stable=notifications
+ for(const change of [
+  f=>f.missions.atelier.reponses.push({...row,a:'1'}),
+  f=>f.missions.atelier.reponses.push({...row,r:'z'}),
+  f=>f.vivier.push({...profil,a:'0'.repeat(35)}),
+  f=>f.missions.atelier.reponses.push({...row,w:2,x:'02',a:'1'.repeat(12),k:[{}]}),
+  f=>f.missions=[],f=>f.cairn=2
+ ]){
+  const copy=structuredClone(file)
+  copy.missions.nouveau={nom:'Nouveau',reponses:[]}
+  change(copy)
+  assert(!run(copy).ok)
+  assert.equal(JSON.stringify([...db]),before)
+ }
+ file.missions.nouveau={nom:'Nouveau',v2:{axes:'02'},reponses:[{...row,w:2,x:'02',a:'1'.repeat(12),k:['Essai','']}]}
+ file.vivier.push({...profil,i:'profil2'})
+ const write=storage.setItem
+ assert.equal(notifications,stable)
+ let fail=true
+ storage.setItem=(k,v)=>{if(fail&&k==='vivier'){fail=false;throw Error('quota')}write(k,v)}
+ assert(!run(file).ok)
+ assert.equal(JSON.stringify([...db]),before)
+ assert.equal(notifications,stable)
+ assert(run(file).ok)
+ assert.equal(ctx.lireTout().nouveau.reponses[0].k[0],'Essai')
+ assert.equal(ctx.lireVivier().length,2)
+ console.log('Restauration RH OK · doublons, refus avant écriture, quota, reprise et vague 2')
+}
+restaurationRH()

@@ -1109,7 +1109,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
       '<label class="label" for="in-nom">Poste et équipe</label>' +
       '<div class="row"><div class="grow"><input type="text" id="in-nom" maxlength="60" placeholder="Comptable · Finance"></div>' +
       '<button type="submit" id="btn-creer">Créer</button></div>' + blocMsg() + '</form>';
-    h += '<details class="panel"><summary>Sauvegarder ou restaurer</summary><p class="small">Vos missions sont enregistrées sur cet appareil, dans ce navigateur uniquement. Téléchargez une sauvegarde régulièrement, et restaurez-la pour retrouver vos missions sur un autre appareil.</p>' +
+    h += '<details class="panel"><summary>Sauvegarder ou restaurer</summary><p class="small">Vos missions sont enregistrées sur cet appareil, dans ce navigateur uniquement. Téléchargez une sauvegarde régulièrement, et restaurez-la pour retrouver vos missions sur un autre appareil. Les réponses déjà présentes sont conservées. Gardez ce fichier confidentiel, il contient les réponses et le vivier en clair.</p>' +
       '<div class="row"><button type="button" class="ghost grow" id="btn-sauver">Télécharger une sauvegarde</button>' +
       '<label class="btn ghost grow" for="in-restaurer">Restaurer une sauvegarde</label>' +
       '<input type="file" id="in-restaurer" accept="application/json,.json" hidden></div></details>';
@@ -2742,35 +2742,84 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
   }
+  function restaurerRadar(o) {
+    function objet(v) { return v && typeof v === "object" && !Array.isArray(v); }
+    function verifier(ok) { if (!ok) throw Error("format"); }
+    function texte(v) { return v === undefined || typeof v === "string"; }
+    var ajouts=0, doublons=0;
+    function fusion(liste, entrants, vivier) {
+      verifier(Array.isArray(liste) && Array.isArray(entrants));
+      var vus=new Set(liste.map(function(x){return x.i;}));
+      entrants.forEach(function(r){
+        verifier(objet(r) && typeof r.i==="string" && /^[a-z0-9]{6,16}$/.test(r.i));
+        verifier(typeof r.a==="string" && texte(r.n) && texte(r.t));
+        if (vivier) {
+          verifier(reLong(N_C).test(r.a) && texte(r.e) && texte(r.j) && texte(r.l));
+        } else {
+          verifier(r.v===VERSION && ["c","d","e"].includes(r.r));
+          if(r.w===2){
+            verifier(r.r!=="c" && axesValides(r.x) && reLong(r.x.length*PER2).test(r.a));
+            verifier(Array.isArray(r.k) && r.k.length===r.x.length &&
+              r.k.every(function(k){return typeof k==="string" && k.length<=MAXCOM;}));
+          } else verifier((r.w===undefined || r.w===1) && reLong(longueurV1(r.r)).test(r.a));
+        }
+        if(vus.has(r.i)){doublons++;return;}
+        vus.add(r.i);
+        liste.push(r);
+        ajouts++;
+      });
+    }
+    verifier(objet(o) && o.cairn===1 && objet(o.missions));
+    var ancien=localStorage.getItem(CLE), ancienViv=localStorage.getItem(CLE_VIVIER);
+    var cur=JSON.parse(ancien===null?"{}":ancien), viv=JSON.parse(ancienViv===null?"[]":ancienViv);
+    verifier(objet(cur) && Array.isArray(viv));
+    var nouveaux=0;
+    Object.keys(o.missions).forEach(function(id){
+      var m=o.missions[id];
+      verifier(/^[a-z0-9-]{1,40}$/.test(id) && objet(m) && typeof m.nom==="string" && texte(m.cree));
+      verifier(m.v2==null || (objet(m.v2) && axesValides(m.v2.axes) && texte(m.v2.t)));
+      if(!Object.prototype.hasOwnProperty.call(cur,id)){
+        cur[id]={nom:m.nom,cree:m.cree||"",reponses:[],exemple:m.exemple===true};
+        if(m.v2)cur[id].v2=m.v2;
+        nouveaux++;
+      }
+      fusion(cur[id].reponses,m.reponses,false);
+    });
+    var missionsModifiees=nouveaux || ajouts, tailleViv=viv.length;
+    fusion(viv,o.vivier===undefined?[]:o.vivier,true);
+    // Valider les deux collections avant toute écriture et différer la notification.
+    var modifie=false;
+    try {
+      if(missionsModifiees) {
+        localStorage.setItem(CLE,JSON.stringify(cur));
+        modifie=true;
+      }
+      if(viv.length!==tailleViv)localStorage.setItem(CLE_VIVIER,JSON.stringify(viv));
+    } catch(e) {
+      if(modifie){
+        try { if(ancien===null)localStorage.removeItem(CLE);else localStorage.setItem(CLE,ancien); }
+        catch(erreur){throw Error("partiel");}
+      }
+      throw Error("stockage");
+    }
+    return "Nouvelles missions · "+nouveaux+" — Réponses et profils ajoutés · "+ajouts+" — Doublons ignorés · "+doublons;
+  }
   app.addEventListener("change", function (ev) {
     if (ev.target.id !== "in-restaurer" || !ev.target.files[0]) return;
-    var fr_ = new FileReader();
-    fr_.onload = function () {
-      try {
-        var o = JSON.parse(fr_.result), m = o && o.missions;
-        if (!m || typeof m !== "object") throw 0;
-        var cur = lireTout(), n = 0;
-        Object.keys(m).forEach(function (id) {
-          if (!/^[a-z0-9-]{1,40}$/.test(id) || !m[id] || typeof m[id] !== "object") return;
-          var ex = cur[id], rs = Array.isArray(m[id].reponses) ? m[id].reponses : [];
-          if (ex && Array.isArray(ex.reponses)) {
-            var vus = {}; ex.reponses.forEach(function (x) { vus[x.i] = 1; });
-            rs = ex.reponses.concat(rs.filter(function (x) { return x && !vus[x.i]; }));
-          }
-          cur[id] = Object.assign({}, m[id], ex || {}, { reponses: rs }); n++;
-        });
-        ecrireTout(cur);
-        if (Array.isArray(o.vivier)) {
-          var viv = lireVivier(), vus2 = {};
-          viv.forEach(function (x) { vus2[x.i] = 1; });
-          o.vivier.forEach(function (x) { if (x && typeof x.i === "string" && typeof x.a === "string" && reLong(N_C).test(x.a) && !vus2[x.i]) { viv.push({ i: x.i, n: String(x.n || "Candidat").slice(0, 40), a: x.a, t: String(x.t || ""), e: String(x.e || ""), j: String(x.j || ""), l: String(x.l || "") }); vus2[x.i] = 1; } });
-          ecrireVivier(viv);
-        }
-        S.msg = { ok: true, t: pl(n, "mission") + " restaurée" + (n > 1 ? "s" : "") + "." };
-      } catch (e) { S.msg = { t: "Ce fichier n'est pas une sauvegarde du radar." }; }
+    var fichier=ev.target.files[0], fr_=new FileReader();
+    ev.target.value="";
+    fr_.onerror=function(){S.msg={t:"Lecture impossible. Sélectionnez à nouveau la sauvegarde."};rendre();};
+    fr_.onload=function(){
+      try { S.msg={ok:true,t:restaurerRadar(JSON.parse(fr_.result))}; }
+      catch(e){
+        S.msg={t:e.message==="partiel"?"Restauration partielle. Vérifiez vos missions avant de réessayer.":
+          e.message==="stockage"?"Enregistrement impossible. Vérifiez l’espace disponible. Données inchangées.":
+          "Restauration refusée. Vérifiez le format des missions, des réponses et du vivier. Données inchangées."};
+      }
+      if(S.msg.ok)notifier();
       rendre();
     };
-    fr_.readAsText(ev.target.files[0]);
+    fr_.readAsText(fichier);
   });
 
   S.db = DB;
