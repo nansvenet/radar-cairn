@@ -1,5 +1,5 @@
 const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict')
-const nodes={},get=id=>nodes[id]??={checked:false,value:'',focus(){},showModal(){},close(){}}
+const nodes={},get=id=>nodes[id]??={checked:false,value:'',focus(){},showModal(){this.open=true},close(){this.open=false;this.onclose?.()}}
 const html=fs.readFileSync('matrice.html','utf8'),events={}
 const ctx=vm.createContext({document:{getElementById:get,querySelectorAll:()=>[],querySelector:get,addEventListener:(k,fn)=>events[k]=fn},window:{scrollTo(){},print(){}},confirm:()=>true})
 const run=s=>vm.runInContext(s,ctx)
@@ -99,4 +99,62 @@ get('file').onchange({target:{files:[{size:snapshot.length,text:async()=>snapsho
  assert(warning.includes('Import refusé'))
  assert.equal(run('JSON.stringify(d)'),intact)
  console.log('Doublons, solde, import et focus simulé OK')
-}).catch(e=>{console.error(e);process.exitCode=1})
+}).then(repriseMatrice).catch(e=>{console.error(e);process.exitCode=1})
+
+async function repriseMatrice(){
+ const lire=f=>get('file').onchange({target:{files:[f],value:'matrice.json'}})
+ function attente(){
+  let fin
+  const p=lire({size:100,text:()=>new Promise(resolve=>{fin=resolve})})
+  return async texte=>{fin(texte);await p}
+ }
+ run('start(true)')
+ const exemple=run('JSON.stringify(d)')
+ const enCours=attente()
+ events.input({target:{id:'job',dataset:{},value:'Saisie récente'}})
+ await enCours(exemple)
+ assert.equal(run('d.job'),'Saisie récente','La lecture tardive a écrasé la saisie')
+ assert(run('dirty'))
+ const ancien=attente(),recent=attente()
+ await recent(exemple)
+ await ancien(intact)
+ assert.equal(run('JSON.stringify(d)'),exemple)
+ const reset=attente()
+ get('blank').onclick()
+ await reset(exemple)
+ assert.equal(run('d.t.length'),0)
+ const lot=attente()
+ get('lines').value='Tâches à ajouter'
+ await lot(exemple)
+ assert.equal(run('d.t.length'),0)
+ get('lines').value=''
+ let fichier
+ Object.assign(ctx,{Blob,URL:{createObjectURL:b=>{fichier=b;return 'blob:test'},revokeObjectURL(){}},setTimeout:f=>f()})
+ ctx.document.createElement=()=>({click(){},remove(){}})
+ run(`d.p=Array.from({length:40},(_,i)=>['Équipe '+i,'140','125'])
+ d.t=Array.from({length:120},(_,i)=>({...task('Contrôle '+i+' '+ 'é'.repeat(80)),v:d.p.map((_,k)=>(i+k)%5),train:d.p.map((_,k)=>(i+k)%5===3),on:i<8,h:'12'}));mark()`)
+ const complet=run('JSON.stringify(d)')
+ get('save').onclick()
+ assert(fichier.size<=500000)
+ run('start(false)')
+ await lire(fichier)
+ assert.equal(run('JSON.stringify(d)'),complet)
+ assert(!run('dirty'))
+ await lire({size:500001,text:async()=>exemple})
+ assert.equal(run('JSON.stringify(d)'),complet)
+ const precedent=fichier
+ run("d.t[0].h='12345678901234567';mark()")
+ get('save').onclick()
+ assert.match(warning,/16 caractères/)
+ assert.equal(fichier,precedent)
+ assert(run('dirty'))
+ run("d.t[0].h='12';mark()")
+ ctx.document.createElement=()=>({click(){throw Error('refus')}})
+ get('save').onclick()
+ assert(run('dirty'))
+ assert.match(get('status').textContent,/impossible/)
+ ctx.confirm=()=>false
+ await lire(new Blob([exemple]))
+ assert.equal(run('JSON.stringify(d)'),complet)
+ console.log('Reprise OK · 4 800 cellules, '+fichier.size+' octets, éditions simultanées et lectures tardives')
+}

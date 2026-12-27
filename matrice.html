@@ -70,7 +70,7 @@ const bank={
 'Management et projets':['Définir des priorités','Répartir la charge','Animer un point d’équipe','Déléguer une décision','Donner un retour','Former un binôme','Construire un budget','Piloter un projet','Suivre des indicateurs','Coordonner deux services']};
 const names=Object.keys(bank),dot=n=>'<span class="dot c'+n+'">'+(n||'–')+'</span>',legend=[4,3,2,1].map(n=>'<span>'+dot(n)+levels[n]+'</span>').join('');
 el('key').innerHTML=legend;el('bank').innerHTML=names.map((s,i)=>'<option value="'+i+'">'+s+'</option>').join('');
-let d,dirty=false,tab=0,cell;
+let d,dirty=false,tab=0,cell,revision=0,lecture=0;
 function task(name){return {name,on:false,h:'',v:d.p.map(()=>0),train:d.p.map(()=>false)}}
 function start(ex){
  el('levelStatus').textContent='';
@@ -82,7 +82,7 @@ function start(ex){
  dirty=false;el('filter').checked=false;el('editor').hidden=true;draw();show(0)
 }
 function message(){el('status').textContent=(d.demo?'Exemple fictif · ':'')+(dirty?'Modifications à enregistrer':'Données locales')}
-function mark(){dirty=true;message()}
+function mark(){revision++;dirty=true;message()}
 const person=i=>d.p[i][0].trim()||'Personne '+(i+1),title=j=>d.t[j].name.trim()||'Tâche '+(j+1);
 const selected=()=>d.t.map((t,j)=>t.on?j:-1).filter(j=>j>=0);
 function draw(){
@@ -403,8 +403,59 @@ window.onbeforeprint=preparePrint;
 window.onafterprint=()=>{postOnly=false;el('paper').innerHTML=''};
 el('pdf').onclick=()=>printAll();
 el('printPost').onclick=()=>printAll(true);
-el('save').onclick=()=>{if(correctRows())return;let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));a.download='Cairn-Matrice.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);dirty=false;el('status').textContent='Vérifiez le téléchargement du fichier JSON'};
-el('load').onclick=()=>el('file').click();el('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;e.target.value='';try{if(f.size>500000)throw Error();let x=JSON.parse(await f.text());if(!validShape(x))throw Error();const pair=duplicateTask(x.t);if(pair)return alert('Import refusé. '+conflictText(x.t,pair)+' Corrigez une copie du fichier JSON. La matrice ouverte reste intacte.');if(safeReplace()){d=x;el('levelStatus').textContent='';dirty=false;el('filter').checked=false;el('editor').hidden=true;draw();show(0)}}catch{alert('Choisissez un export JSON de cette matrice.')}}
+const tailleMax=500000;
+el('save').onclick=()=>{
+ if(correctRows())return;
+ if(!validShape(d))return alert('Enregistrement impossible. Vérifiez les heures saisies (16 caractères maximum).');
+ const fichier=new Blob([JSON.stringify(d)],{type:'application/json'});
+ if(fichier.size>tailleMax)return alert('Cette matrice dépasse la limite de 500 Ko. Réduisez sa taille avant de la sauvegarder.');
+ let url;
+ try{
+  const a=document.createElement('a');
+  url=URL.createObjectURL(fichier);
+  a.href=url;
+  a.download='Cairn-Matrice.json';
+  a.click();
+  dirty=false;
+  el('status').textContent='Vérifiez le téléchargement du fichier JSON'
+ }catch{
+  el('status').textContent='Téléchargement impossible. Gardez cette page ouverte et réessayez.'
+ }finally{
+  if(url)setTimeout(()=>URL.revokeObjectURL(url),3000)
+ }
+};
+el('load').onclick=()=>el('file').click();
+el('file').onchange=async e=>{
+ const f=e.target.files[0];
+ if(!f)return;
+ e.target.value='';
+ const demande=++lecture,origine=d,version=revision;
+ if(f.size>tailleMax)return alert('Import refusé. Le fichier dépasse 500 Ko. La matrice ouverte reste intacte.');
+ let x;
+ try{
+  const contenu=await f.text();
+  if(demande!==lecture || origine!==d)return;
+  if(version!==revision || el('batch').open || el('lines').value.trim()){
+   el('status').textContent='Import annulé pour conserver votre saisie. Enregistrez vos modifications avant de reprendre le fichier.';
+   return
+  }
+  x=JSON.parse(contenu);
+  if(!validShape(x))throw Error()
+ }catch{
+  if(demande===lecture && origine===d)alert('Choisissez un export JSON de cette matrice.');
+  return
+ }
+ const pair=duplicateTask(x.t);
+ if(pair)return alert('Import refusé. '+conflictText(x.t,pair)+' Corrigez une copie du fichier JSON. La matrice ouverte reste intacte.');
+ if(!safeReplace())return;
+ d=x;
+ el('levelStatus').textContent='';
+ dirty=false;
+ el('filter').checked=false;
+ el('editor').hidden=true;
+ draw();
+ show(0)
+};
 start(true);
 // Le navigateur gère la confirmation pour le lien Accueil, le retour et la fermeture.
 window.onbeforeunload=e=>{
