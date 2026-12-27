@@ -2368,24 +2368,58 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     txt(location.host + location.pathname.replace(/index\.html$/, "").replace(/\/$/, ""), W - 96, H - 110, "600 24px " + SANS, INK, "right");
     return new Promise(function (ok) { cv.toBlob(function (b) { ok(b); }, "image/png"); });
   }
-  function telechargerImage(r, partager) {
-    var prenom = signaturePublique(), prof = profilDe(r.a), etat = document.getElementById("partage-etat");
-    var pret = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
-    pret.then(function () { return imageProfil(prenom, prof); }).then(function (blob) {
-      if (!blob) return;
-      var nom = "profil-cairn-" + (slugify(prenom) || "candidat") + ".png";
-      var fichier = null;
-      try { fichier = new File([blob], nom, { type: "image/png" }); } catch (e) {}
-      if (partager && fichier && navigator.canShare && navigator.canShare({ files: [fichier] })) {
-        navigator.share({ files: [fichier], title: T("Mon profil de travail"), text: lienProfil(prenom, prof) }).catch(function () {});
-        return;
+  async function telechargerImage(r, partager) {
+    var etat=document.getElementById("partage-etat");
+    if(!etat || !etat.isConnected)return;
+    var prenom=signaturePublique(), prof=profilDe(r.a), blob, url, a;
+    var essai=etat.essai=(etat.essai||0)+1;
+    function actif(){return etat.isConnected && etat.essai===essai;}
+    etat.textContent="Préparation de l’image…";
+    try {
+      if(document.fonts)await document.fonts.ready;
+      blob=await imageProfil(prenom,prof);
+      if(!blob || !blob.size)throw Error("image");
+    } catch(e) {
+      if(actif())etat.textContent="Création de l’image impossible. Utilisez « Copier le lien » ou téléchargez la carte ci-dessus.";
+      return;
+    }
+    if(!actif())return;
+    if(prenom!==signaturePublique()){
+      etat.textContent="Signature modifiée. Relancez la préparation du profil.";
+      return;
+    }
+    var nom="profil-cairn-"+(slugify(prenom)||"candidat")+".png";
+    if(partager){
+      try {
+        var lien=lienProfil(prenom,prof), message={title:T("Mon profil de travail"),url:lien};
+        if(navigator.canShare){
+          try {
+            var fichier=new File([blob],nom,{type:"image/png"});
+            if(navigator.canShare({files:[fichier]}))message={title:message.title,files:[fichier],text:lien};
+          } catch(e) { /* Conserver le lien seul si les fichiers sont incompatibles. */ }
+        }
+        etat.textContent=message.files?"Partage de l’image et du lien…":"Partage du lien seul…";
+        await navigator.share(message);
+        if(actif())etat.textContent=message.files?"Image et lien transmis au système de partage.":"Lien seul transmis au système de partage.";
+      } catch(e) {
+        if(actif())etat.textContent=e && e.name==="AbortError"?"Partage annulé.":"Partage indisponible. Utilisez « Copier le lien » ou téléchargez l’image.";
       }
-      if (partager && navigator.share) { navigator.share({ title: T("Mon profil de travail"), url: lienProfil(prenom, prof) }).catch(function () {}); return; }
-      var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nom;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
-      if (etat) etat.textContent = T("Image téléchargée.");
-    });
+      return;
+    }
+    try {
+      a=document.createElement("a");
+      url=URL.createObjectURL(blob);
+      a.href=url;
+      a.download=nom;
+      document.body.appendChild(a);
+      a.click();
+      etat.textContent="Téléchargement demandé. Vérifiez vos téléchargements.";
+    } catch(e) {
+      etat.textContent="Téléchargement impossible. Utilisez « Copier le lien » ou réessayez.";
+    } finally {
+      if(a)a.remove();
+      if(url)setTimeout(function(){URL.revokeObjectURL(url);},2000);
+    }
   }
   function rejoindreVivier() {
     var r = S.rep;

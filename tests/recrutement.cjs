@@ -480,10 +480,10 @@ console.log('Signature facultative, contenu du lien et équilibre des sept axes 
 async function partageMobile(){
  for(const alias of ['','Lune Bleue'])for(const fichier of [true,false]){
   let image,partage
-  const ctx={...profilTest,document:{getElementById:()=>null},app:{querySelector:()=>({value:alias})},
+  const ctx={...profilTest,document:{getElementById:()=>({isConnected:true})},app:{querySelector:()=>({value:alias})},
    File:class{constructor(parts,name){this.name=name}},slugify:s=>s,
-   imageProfil:n=>{image=n;return {}},navigator:{canShare:()=>fichier,share:async p=>{partage=p}}}
-  vm.runInNewContext(cut('function profilDe(', 'function radarProfilSvg(')+cut('function telechargerImage(', 'function rejoindreVivier('),ctx)
+   imageProfil:n=>{image=n;return {size:12}},navigator:{canShare:()=>fichier,share:async p=>{partage=p}}}
+  vm.runInNewContext(cut('function profilDe(', 'function radarProfilSvg(')+cut('async function telechargerImage(', 'function rejoindreVivier('),ctx)
   ctx.telechargerImage(ctx.r,true)
   await new Promise(resolve=>setImmediate(resolve))
   assert.equal(image,alias)
@@ -537,3 +537,60 @@ async function copieProfil(){
  console.log('Lien candidat OK · copie, refus, sélection impossible et signature modifiée')
 }
 copieProfil().catch(e=>{console.error(e);process.exitCode=1})
+
+// Aucun fichier transmis. Les deux sorties du profil libre sont simulées.
+async function erreursProfil(){
+ const etat={isConnected:true,textContent:''}
+ let alias='Lune',appels=0,clics=0,retraits=0,nettoyages=0
+ const ctx={...profilTest,app:{querySelector:()=>({value:alias})},slugify:s=>s,
+  document:{getElementById:()=>etat,body:{appendChild(){}},
+   createElement:()=>({click(){clics++},remove(){retraits++}})},
+  URL:{createObjectURL:()=>'blob:fictif',revokeObjectURL(){nettoyages++}},
+  setTimeout:f=>f(),File:class{},navigator:{canShare:()=>true,share:async()=>{appels++}},
+  imageProfil:()=>null}
+ vm.runInNewContext(cut('function profilDe(', 'function radarProfilSvg(')+cut('async function telechargerImage(', 'function rejoindreVivier('),ctx)
+ const run=async mobile=>{
+  etat.textContent=''
+  await ctx.telechargerImage(ctx.r,mobile)
+  await new Promise(resolve=>setImmediate(resolve))
+  return etat.textContent
+ }
+ assert.match(await run(false),/image.*impossible/i)
+ assert.equal(clics,0)
+ ctx.imageProfil=async()=>{throw Error('canvas')}
+ assert.match(await run(false),/image.*impossible/i)
+ ctx.imageProfil=()=>({size:0})
+ assert.match(await run(false),/image.*impossible/i)
+ ctx.imageProfil=()=>({size:12})
+ for(const name of ['AbortError','NotAllowedError']){
+  ctx.navigator.share=async()=>{appels++;throw {name}}
+  assert.match(await run(true),name==='AbortError'?/annulé/i:/Copier le lien/)
+ }
+ assert.equal(appels,2)
+ assert.equal(clics,0)
+ ctx.navigator.canShare=()=>{throw Error('indisponible')}
+ ctx.navigator.share=async p=>{appels++;ctx.message=p}
+ await run(true)
+ assert(ctx.message.url.includes('#profil-')&&!ctx.message.files)
+ assert.match(await run(false),/Téléchargement demandé/)
+ ctx.document.createElement=()=>({click(){throw Error('refus')},remove(){retraits++}})
+ assert.match(await run(false),/Téléchargement impossible/)
+ assert.equal(retraits,2)
+ assert.equal(nettoyages,2)
+ ctx.imageProfil=async()=>{alias='';return {size:12}}
+ assert.match(await run(true),/Signature modifiée/)
+ assert.equal(appels,3)
+ let fin
+ ctx.imageProfil=()=>new Promise(resolve=>{fin=resolve})
+ const ancien=ctx.telechargerImage(ctx.r,true)
+ ctx.imageProfil=()=>({size:12})
+ await run(true)
+ fin({size:12})
+ await ancien
+ assert.equal(appels,4)
+ ctx.imageProfil=async()=>{etat.isConnected=false;return {size:12}}
+ await run(true)
+ assert.equal(appels,4)
+ console.log('Profil libre OK · erreurs image, annulation, refus, lien seul, nettoyage et signature obsolète')
+}
+erreursProfil().catch(e=>{console.error(e);process.exitCode=1})

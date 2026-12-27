@@ -186,3 +186,10 @@ Session manuelle supplémentaire hors des 60 créneaux. Branche cairn-v2-pilote 
 - tests/recrutement.cjs — presse-papiers absent, refus, sélection impossible, refus tardif, changement de signature par événement, code privé rejeté et copie réussie. Huit scripts Node tests/*.cjs réussis, dont 1 500 simulations de besoin et dix équipes fictives de transfert.
 - Limites — DOM et presse-papiers simulés. Chromium sans exécutable. Aucun partage réel. Changer le pseudo ne révoque pas un ancien lien et ne vide pas le presse-papiers du système.
 - Prochaine priorité — examiner les échecs silencieux du partage mobile et de la seconde image du profil libre, dont le cas où le navigateur ne produit aucun fichier.
+
+## Session 22 · 27 décembre 2026 à 18 h 12 (Paris)
+- Départ vérifié à 8d1bea731ce0b1d5f06d8b73124e6d75d07f3e32 sur cairn-v2-pilote. Échec reproduit sur le format image secondaire du profil libre. Une image absente laissait le statut vide.
+- index.html — messages distincts pour une image indisponible, le partage du lien seul, une annulation, un refus et une demande de téléchargement. Aucun nouvel envoi après annulation. Nettoyage du lien temporaire même si le clic échoue. Avant partage ou téléchargement, vérification de la signature, de la présence du panneau et de la dernière demande.
+- tests/recrutement.cjs — simulations de fichier absent ou vide, erreur de rendu, annulation et refus sans relance, détection de fichier indisponible, clic réussi ou refusé, nettoyage, changement de pseudo, demandes concurrentes et départ de la page. Huit scripts Node tests/*.cjs réussis, dont 1 500 simulations de besoin et dix équipes fictives de transfert.
+- Limites — Chromium sans exécutable. Aucun partage réel. Tester le délai de préparation sur mobile et la réception des fichiers dans le navigateur. Une action déjà confiée au système ne peut plus être annulée par le site.
+- Prochaine priorité — contrôler les délais et erreurs de téléchargement de la carte principale PNG, notamment le repli SVG et les changements de signature pendant le rendu.
