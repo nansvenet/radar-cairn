@@ -1992,11 +1992,11 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     if (r.code) {
       return '<div class="stack">' + retour + '<h1>Dernière étape · Renvoyez votre code</h1>' +
         '<p class="lead">Copiez ce code et transmettez-le uniquement à la personne qui vous a invité, par le canal convenu. Il contient vos réponses individuelles. Aucun envoi automatique.</p></div>' +
-        '<div class="panel stack"><label class="label" for="out-code">Votre code réponse</label>' +
-        '<textarea id="out-code" class="code" readonly>' + esc(r.code) + '</textarea>' +
+        '<div class="panel stack no-print"><label class="label" for="out-code">Votre code réponse</label>' +
+        '<textarea id="out-code" class="code nt" aria-label="Code de réponse confidentiel" spellcheck="false" readonly>' + esc(r.code) + '</textarea>' +
         '<div class="row">' +
         (navigator.share ? '<button type="button" class="ghost grow" id="btn-partager">Partager (SMS…)</button>' : "") +
-        '<button type="button" class="grow" id="btn-copier">Copier le code</button></div><span class="small" id="copie-etat" role="status"></span>' +
+        '<button type="button" class="grow" id="btn-copier">Copier le code</button></div><span class="small" id="copie-etat" role="status"></span>' + secoursCode() +
         '<p class="small">' + (r.role === "e"
           ? "Votre nom ne figure pas dans le code. Votre message peut vous identifier."
           : r.role === "c" ? "Le code contient le nom que vous avez indiqué, pour que votre contact vous reconnaisse. Vous pouvez lui demander la restitution de vos résultats."
@@ -2241,13 +2241,13 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
       (navigator.share ? '<button type="button" class="ghost grow" id="btn-partager-profil">Partager…</button>' : "") + '</div>' +
       '<span class="small" id="partage-etat" role="status"></span>' +
       '<p class="small">L\'image et le lien ne montrent que votre profil général, avec votre prénom. Vos réponses détaillées et vos priorités restent privées.</p></details>';
-    h += '<section class="panel stack vivier-rejoindre"><p class="label">Facultatif</p><h2>Rejoindre le vivier Cairn Affinités</h2>' +
+    h += '<section class="panel stack vivier-rejoindre no-print"><p class="label">Facultatif</p><h2>Rejoindre le vivier Cairn Affinités</h2>' +
       '<p>Nous présentons des candidats à des PME et ETI dont le fonctionnement réel, mesuré auprès de leurs équipes, correspond à leur profil. Gratuit et sans engagement.</p>';
     if (vv.ok) {
-      h += '<p class="msg good" role="status">Votre demande est prête : envoyez l\'e-mail qui vient de s\'ouvrir. Si rien ne s\'est ouvert, copiez ce code et envoyez-le à ' + esc(CFG.email || "Cairn Affinités") + '.</p>' +
-        '<textarea id="out-code" class="code" readonly>' + esc(r.code) + '</textarea>' +
+      h += '<p class="msg good" role="status">Votre demande est prête. Vérifiez le destinataire et envoyez le courriel depuis votre messagerie. Si elle ne s’ouvre pas, transmettez le code à ' + esc(CFG.email || "Cairn Affinités") + '.</p>' +
+        '<textarea id="out-code" class="code nt" aria-label="Code de réponse confidentiel" spellcheck="false" readonly>' + esc(r.code) + '</textarea>' +
         '<div class="row">' + (CFG.email ? '<a class="btn grow" href="' + lienVivier(r) + '">Ouvrir l\'e-mail</a>' : "") +
-        '<button type="button" class="ghost grow" id="btn-copier">Copier le code</button></div><span class="small" id="copie-etat" role="status"></span>';
+        '<button type="button" class="ghost grow" id="btn-copier">Copier le code</button></div><span class="small" id="copie-etat" role="status"></span>' + secoursCode();
     } else {
       h += '<form id="f-rejoindre" class="stack" autocomplete="on">' +
         '<label class="label" for="in-mail">Votre e-mail</label><input type="email" id="in-mail" maxlength="80" autocomplete="email" value="' + esc(vv.e || "") + '">' +
@@ -2497,12 +2497,46 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
       .then(function () { S.courant = null; S.confirmeSuppr = false; S.msg = null; rendre(); })
       .catch(function () { S.confirmeSuppr = false; S.msg = { t: "La mission n'a pas pu être supprimée." }; rendre(); });
   }
-  function copier() {
+  function secoursCode() {
+    return '<details><summary>Conserver le code dans un fichier</summary>' +
+      '<p class="small">Le fichier texte contient vos réponses individuelles sous une forme lisible par Cairn. Il n’est pas chiffré. Évitez les appareils partagés. Pour transmettre le code, copiez tout le contenu du fichier dans votre message privé.</p>' +
+      '<button type="button" class="ghost" id="btn-code-fichier">Télécharger le code (.txt)</button></details>';
+  }
+  async function copier() {
     var ta = document.getElementById("out-code"), etat = document.getElementById("copie-etat");
-    function repli() { ta.focus(); ta.select(); etat.textContent = T("Code sélectionné : utilisez Copier."); }
+    var r = S.rep, code = r.code;
     try {
-      navigator.clipboard.writeText(S.rep.code).then(function () { etat.textContent = T("Code copié. Collez-le dans votre message à la personne qui vous a invité."); }, repli);
-    } catch (e) { repli(); }
+      await navigator.clipboard.writeText(code);
+      etat.textContent = T(r.viv && r.viv.ok
+        ? "Code copié. Aucun envoi effectué. Collez-le dans votre courriel pour le vivier et envoyez-le."
+        : "Code copié. Aucun envoi effectué. Collez-le dans votre réponse privée à la personne qui vous a invité, puis envoyez-la.");
+    } catch (e) {
+      if (ta !== document.getElementById("out-code")) return;
+      var aide = "Sélectionnez tout le code et copiez-le manuellement, ou utilisez le fichier texte.";
+      try {
+        ta.focus();
+        ta.select();
+        aide = "Utilisez Copier sur le texte sélectionné ou conservez le code dans un fichier.";
+      } catch (ignored) {}
+      etat.textContent = T("Copie automatique impossible. " + aide);
+    }
+  }
+  function telechargerCode() {
+    var etat = document.getElementById("copie-etat"), url, a;
+    try {
+      url = URL.createObjectURL(new Blob([S.rep.code], {type:"text/plain;charset=utf-8"}));
+      a = document.createElement("a");
+      a.href = url;
+      a.download = "Cairn-code.txt";
+      document.body.appendChild(a);
+      a.click();
+      etat.textContent = T("Téléchargement demandé. Vérifiez le fichier avant de quitter. Aucun envoi effectué.");
+    } catch (e) {
+      etat.textContent = T("Téléchargement impossible. Sélectionnez et copiez le code affiché avant de quitter.");
+    } finally {
+      if (a) a.remove();
+      if (url) setTimeout(function(){URL.revokeObjectURL(url);},3000);
+    }
   }
 
   app.addEventListener("click", function (ev) {
@@ -2584,6 +2618,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
       }
       return haut();
     }
+    if (t.id === "btn-code-fichier") { telechargerCode(); return; }
     if (t.id === "btn-copier") { copier(); return; }
     if (t.dataset.nav) { location.hash = t.dataset.nav; return; }
     if (t.dataset.print) { window.print(); return; }

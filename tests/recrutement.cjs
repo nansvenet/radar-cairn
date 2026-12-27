@@ -198,3 +198,49 @@ browser.router({oldURL})
 assert.equal(browser.S.rep,null)
 assert.equal(browser.S.route.vue,'cabinet')
 console.log('Sortie du radar OK · validation, stockage, commentaires, départ annulé et confirmé')
+
+// Aucune écriture dans un vrai presse-papiers, aucun envoi.
+async function retourManuel(){
+ const code=x.encodeReponse({v:4,m:'atelier',r:'e',i:'test001',w:2,x:'02',a:'3'.repeat(12),k:['Équipe fictive','Planning']})
+ const etat={},zone={value:code,focus(){},select(){this.selected=true}}
+ let blob,download,revoked
+ const mock={S:{rep:{code}},T:String,Blob,navigator:{},document:{
+  getElementById:id=>({'out-code':zone,'copie-etat':etat}[id]),
+  createElement:()=>({click(){download=this.download},remove(){}}),body:{appendChild(){}}
+ },URL:{createObjectURL:b=>{blob=b;return 'blob:test'},revokeObjectURL:url=>{revoked=url}},setTimeout:f=>f()}
+ vm.runInNewContext(cut('function secoursCode()', 'app.addEventListener("click"'),mock)
+ Object.assign(mock,{SLUG_LIBRE:'libre',esc:String})
+ Object.assign(mock.S.rep,{slug:'atelier',role:'e',w:2,x:[0,2],a:Array(12).fill(3)})
+ vm.runInNewContext(cut('var AXES','function esc(')+cut('function pagesRep','function debutPage')+cut('function effacerChoix','function manquePage'),mock)
+ const screen=mock.vueRepondre()
+ assert(screen.includes(code)&&screen.includes('btn-code-fichier'))
+ assert.match(screen,/no-print[^]*out-code/)
+ assert.match(screen,/pas chiffré/)
+ await mock.copier()
+ assert(zone.selected)
+ assert.match(etat.textContent,/copie automatique impossible/i)
+ assert.equal(blob,undefined)
+ mock.navigator.clipboard={writeText:async()=>{throw Error('refus')}}
+ zone.select=()=>{throw Error('sélection indisponible')}
+ await mock.copier()
+ assert.match(etat.textContent,/fichier/)
+ let copied
+ mock.navigator.clipboard.writeText=async value=>{copied=value}
+ await mock.copier()
+ assert.equal(copied,code)
+ assert.match(etat.textContent,/aucun envoi/i)
+ mock.S.rep.viv={ok:true}
+ await mock.copier()
+ assert.match(etat.textContent,/vivier/)
+ mock.telechargerCode()
+ assert.equal(download,'Cairn-code.txt')
+ assert.equal(await blob.text(),code)
+ assert.equal(x.decodeReponse(await blob.text()).k[0],'Équipe fictive')
+ assert.equal(revoked,'blob:test')
+ mock.URL.createObjectURL=()=>{throw Error('refus')}
+ mock.telechargerCode()
+ assert.match(etat.textContent,/impossible/i)
+ assert.equal(zone.value,code)
+ console.log('Retour manuel OK · copie, refus, sélection impossible et fichier relu par le radar')
+}
+retourManuel().catch(e=>{console.error(e);process.exitCode=1})
