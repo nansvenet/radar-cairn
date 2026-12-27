@@ -1386,18 +1386,63 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     return svg;
   }
   function exporterProfil(zone){
-    var fichier=new Blob([dessinerProfil(zone)],{type:"image/svg+xml;charset=utf-8"}),url=URL.createObjectURL(fichier),image=new Image(),etat=zone.querySelector("[role=status]");
-    function telecharger(blob,ext){
-      var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="Cairn-Mon-style."+ext;
-      document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href);},60000);
-      etat.textContent=ext==="png"?"Carte PNG préparée.":"Export PNG indisponible. Carte vectorielle SVG préparée.";
+    var etat=zone.querySelector("[role=status]");
+    var signature=zone.querySelector(".signature").value, nuit=zone.querySelector(".fond-nuit").checked;
+    var essai=etat.essai=(etat.essai||0)+1;
+    var fichier,source,image,delai,fini=false;
+    etat.textContent="Préparation de la carte…";
+    function terminer(png,expiration){
+      if(fini)return;
+      fini=true;
+      clearTimeout(delai);
+      if(source)URL.revokeObjectURL(source);
+      if(!zone.isConnected || essai!==etat.essai)return;
+      if(signature!==zone.querySelector(".signature").value || nuit!==zone.querySelector(".fond-nuit").checked){
+        etat.textContent="Carte modifiée. Relancez le téléchargement pour utiliser le nouvel aperçu.";
+        return;
+      }
+      if(expiration){
+        etat.textContent="Délai dépassé. Réessayez ou imprimez la carte seule.";
+        return;
+      }
+      var a,url,format=png && png.size && png.type==="image/png"?"png":"svg";
+      try {
+        a=document.createElement("a");
+        url=URL.createObjectURL(format==="png"?png:fichier);
+        a.href=url;
+        a.download="Cairn-Mon-style."+format;
+        document.body.appendChild(a);
+        a.click();
+        etat.textContent=format==="png"?"Téléchargement PNG demandé. Vérifiez vos téléchargements.":"PNG indisponible. Téléchargement de la carte SVG demandé.";
+      }catch(e){
+        etat.textContent="Téléchargement impossible. Réessayez ou imprimez la carte seule.";
+      }finally{
+        if(a)a.remove();
+        if(url)setTimeout(function(){URL.revokeObjectURL(url);},60000);
+      }
     }
-    image.onload=function(){
-      URL.revokeObjectURL(url);
-      try{var toile=document.createElement("canvas");toile.width=1080;toile.height=1350;toile.getContext("2d").drawImage(image,0,0);
-      toile.toBlob(function(b){if(b)telecharger(b,"png");else telecharger(fichier,"svg");},"image/png");}catch(e){telecharger(fichier,"svg");}
-    };
-    image.onerror=function(){URL.revokeObjectURL(url);telecharger(fichier,"svg");};image.src=url;
+    try {
+      fichier=new Blob([dessinerProfil(zone)],{type:"image/svg+xml;charset=utf-8"});
+      source=URL.createObjectURL(fichier);
+      image=new Image();
+      delai=setTimeout(function(){terminer(null,true);},15000);
+      image.onload=function(){
+        if(fini)return;
+        if(!zone.isConnected || essai!==etat.essai)return terminer();
+        try {
+          var toile=document.createElement("canvas");
+          toile.width=1080;
+          toile.height=1350;
+          toile.getContext("2d").drawImage(image,0,0);
+          toile.toBlob(function(blob){terminer(blob);},"image/png");
+        }catch(e){terminer();}
+      };
+      image.onerror=function(){terminer();};
+      image.src=source;
+    }catch(e){
+      if(fichier)terminer();
+      else etat.textContent="Préparation impossible. Réessayez ou imprimez la carte seule.";
+    }
   }
 
   function guideEntretien(axes){

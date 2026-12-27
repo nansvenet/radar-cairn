@@ -594,3 +594,60 @@ async function erreursProfil(){
  console.log('Profil libre OK · erreurs image, annulation, refus, lien seul, nettoyage et signature obsolète')
 }
 erreursProfil().catch(e=>{console.error(e);process.exitCode=1})
+
+// Export principal de la carte. SVG produit par le radar, encodage PNG et horloge simulés.
+function carteCandidate(){
+ const signature={value:'Pseudo fictif'},fond={checked:false},etat={},dessin={}
+ const zone={isConnected:true,dataset:{valeurs:Array(7).fill('3:4').join(',')},
+  querySelector:k=>({'.signature':signature,'.fond-nuit':fond,'.dessin':dessin,'[role=status]':etat})[k]}
+ const images=[],clics=[],encodages=[],urls=new Map(),delais=new Set()
+ let id=0,bloquer=false
+ const ctx={...x,Blob,Image:class{constructor(){images.push(this)}},
+  URL:{createObjectURL:b=>{urls.set(++id,b);return id},revokeObjectURL:k=>urls.delete(k)},
+  setTimeout:f=>{delais.add(f);return f},clearTimeout:f=>delais.delete(f),
+  document:{body:{appendChild(){}},createElement:t=>t==='canvas'?{
+   getContext:()=>({drawImage(){}}),toBlob:fn=>encodages.push(fn)
+  }:{click(){if(bloquer)throw Error('refus');clics.push(this.download)},remove(){}}}}
+ vm.runInNewContext(cut('function dessinerProfil(', 'function guideEntretien('),ctx)
+ const lancer=()=>{ctx.exporterProfil(zone);return images.at(-1)}
+ const rendre=()=>{lancer().onload();return encodages.at(-1)}
+ const attendre=()=>{for(const f of [...delais]){delais.delete(f);f()}}
+ const png=new Blob(['simulation'],{type:'image/png'})
+ const ancien=rendre()
+ signature.value=''
+ ancien(png)
+ assert.equal(clics.length,0,'Ancienne signature exportée')
+ assert.match(etat.textContent,/modifiée/i)
+ const clair=rendre()
+ fond.checked=true
+ clair(null)
+ assert.equal(clics.length,0)
+ const lent=rendre(),recent=rendre()
+ recent(png)
+ lent(png)
+ assert.deepEqual(clics,['Cairn-Mon-style.png'])
+ assert(!dessin.innerHTML.includes('Pseudo fictif'))
+ attendre()
+ assert.equal(urls.size,0)
+ rendre()(new Blob([]))
+ lancer().onerror()
+ assert.deepEqual(clics.slice(1),Array(2).fill('Cairn-Mon-style.svg'))
+ attendre()
+ const retard=rendre()
+ attendre()
+ assert.match(etat.textContent,/délai/i)
+ retard(png)
+ assert.equal(clics.length,3)
+ bloquer=true
+ rendre()(png)
+ assert.match(etat.textContent,/impossible/i)
+ bloquer=false
+ const sortie=rendre()
+ zone.isConnected=false
+ sortie(null)
+ attendre()
+ assert.equal(clics.length,3)
+ assert.equal(urls.size,0)
+ console.log('Carte principale OK · signature, fond, concurrence, SVG, délai, refus et sortie')
+}
+carteCandidate()
