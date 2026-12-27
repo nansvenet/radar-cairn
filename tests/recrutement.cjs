@@ -4,6 +4,12 @@ function cut(a,b){return idx.slice(idx.indexOf(a),idx.indexOf(b,idx.indexOf(a)))
 const x={btoa,atob,window:{},S:{missions:[]},lireVivier:()=>[],location:{origin:'https://example.org',pathname:'/index.html'},T:String}
 vm.runInNewContext(fs.readFileSync('moteur.js','utf8')+cut('var AXES','var S =')+cut('function blocMsg','var EXEMPLE'),x)
 assert(x.vueCabinet().includes('Mes recrutements'))
+assert.match(x.vueCabinet(), /<button type="button"[^>]*id="btn-restaurer"[^>]*aria-describedby="etat-sauvegarde"/)
+let opened=0
+vm.runInNewContext('(function(){'+cut('if (t.id === "btn-restaurer")','if (t.id === "btn-sauver")')+'})()',{
+ t:{id:'btn-restaurer'}, document:{getElementById(id){assert.equal(id,'in-restaurer');return {click(){opened++}}}}
+})
+assert.equal(opened,1)
 let rows=[...'deeec'].map((r,i)=>{
 const a=r==='c'?'3'.repeat(24)+'22223333335':'3'.repeat(24)+'44443333'
 const code=x.encodeReponse({v:4,m:'finance',i:'test00'+i,r,a,n:'Camille'})
@@ -298,7 +304,33 @@ function restaurationRH(){
   cut('function lireTout','function notifier')+cut('function sauvegarder()', 'S.db = DB;'),ctx)
  const row={v:4,r:'e',i:'test001',a:'3'.repeat(32)}
  const file={cairn:1,missions:{atelier:{nom:'Atelier',reponses:[row,row]}},vivier:[]}
- const run=f=>{restore({target:{id:'in-restaurer',files:[JSON.stringify(f)]}});return ctx.S.msg}
+ const panel={},feedback={}
+ let focus=0
+ const button={closest:()=>panel,focus(){assert(panel.open);assert(feedback.textContent);focus++}}
+ ctx.document={getElementById:id=>({'btn-restaurer':button,'etat-sauvegarde':feedback})[id]}
+ const read=f=>{
+  panel.open=false
+  feedback.textContent=''
+  const n=focus, target={id:'in-restaurer',files:[f],value:'test.json',isConnected:true}
+  restore({target})
+  assert.equal(target.value,'')
+  assert.equal(focus,n+1)
+  return {ok:feedback.className.includes('good')}
+ }
+ const run=f=>read(JSON.stringify(f))
+ restore({target:{id:'in-restaurer',files:[]}})
+ assert.equal(focus,0)
+ ctx.FileReader=class{readAsText(){this.onerror()}}
+ assert(!read('illisible').ok)
+ assert.match(feedback.textContent,/Lecture impossible/)
+ ctx.FileReader=class{readAsText(f){this.result=f;this.onload()}}
+ assert(!read('{').ok)
+ assert.match(feedback.textContent,/refusée/)
+ const detached={id:'in-restaurer',files:[JSON.stringify(file)],isConnected:false}
+ restore({target:detached})
+ assert.equal(db.size,0)
+ assert.equal(focus,2)
+ const cabinet=ctx.document
  assert(run(file).ok)
  assert.equal(ctx.lireTout().atelier.reponses.length,1,'Doublon dans une mission neuve')
  const other={...row,i:'test002',r:'d'}
@@ -386,6 +418,7 @@ function restaurationRH(){
  assert.equal(removed,3)
  assert.equal(revoked,3)
  db.clear()
+ ctx.document=cabinet
  assert(run(backup).ok)
  assert.deepStrictEqual([...db],saved)
  console.log('Export RH OK · refus, vivier seul, aller-retour intégral')

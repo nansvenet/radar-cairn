@@ -1111,7 +1111,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
       '<button type="submit" id="btn-creer">Créer</button></div>' + blocMsg() + '</form>';
     h += '<details class="panel"><summary>Sauvegarder ou restaurer</summary><p class="small">Vos missions sont enregistrées sur cet appareil, dans ce navigateur uniquement. Téléchargez une sauvegarde régulièrement, et restaurez-la pour retrouver vos missions sur un autre appareil. Les réponses déjà présentes sont conservées. Gardez ce fichier confidentiel, il contient les réponses et le vivier en clair.</p>' +
       '<div class="row"><button type="button" class="ghost grow" id="btn-sauver">Télécharger une sauvegarde</button>' +
-      '<label class="btn ghost grow" for="in-restaurer">Restaurer une sauvegarde</label>' +
+      '<button type="button" class="ghost grow" id="btn-restaurer" aria-describedby="etat-sauvegarde">Restaurer une sauvegarde</button>' +
       '<input type="file" id="in-restaurer" accept="application/json,.json" hidden></div><p id="etat-sauvegarde" role="status" class="small"></p></details>';
     if (S.charge === "attente") {
       h += '<p class="small" id="etat-charge">Chargement de vos missions…</p>';
@@ -2653,6 +2653,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
       function echecPartage(e){var etat=document.getElementById("copie-etat");if(etat)etat.textContent=e.name==="AbortError"?"Partage annulé.":"Partage indisponible. Copiez le code à la place.";}
       try {navigator.share({ title:"Radar Cairn",text:r.code }).catch(echecPartage);}catch(e){echecPartage(e);}return;
     }
+    if (t.id === "btn-restaurer") { document.getElementById("in-restaurer").click(); return; }
     if (t.id === "btn-sauver") { sauvegarder(); return; }
     if (t.id === "btn-modifier") { r.code = null; r.viv = null; r.etape = 0; return haut(); }
     if (t.dataset.vivier) { S.vivier = true; S.msg = null; return haut(); }
@@ -2737,6 +2738,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
   function sauvegarder() {
     var etat=document.getElementById("etat-sauvegarde"), brut, profils, fichier, bilan;
     etat.textContent="";
+    etat.className="small";
     try {
       brut=localStorage.getItem(CLE);
       profils=localStorage.getItem(CLE_VIVIER);
@@ -2850,16 +2852,30 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     if (ev.target.id !== "in-restaurer" || !ev.target.files[0]) return;
     var fichier=ev.target.files[0], fr_=new FileReader();
     ev.target.value="";
-    fr_.onerror=function(){S.msg={t:"Lecture impossible. Sélectionnez à nouveau la sauvegarde."};rendre();};
+    function terminer(resultat){
+      if(!ev.target.isConnected)return;
+      S.msg=null;
+      if(resultat.ok)notifier();
+      else rendre();
+      var bouton=document.getElementById("btn-restaurer");
+      if(!bouton)return;
+      bouton.closest("details").open=true;
+      var etat=document.getElementById("etat-sauvegarde");
+      etat.className=resultat.ok?"msg good":"msg err";
+      etat.textContent=resultat.t;
+      bouton.focus();
+    }
+    fr_.onerror=fr_.onabort=function(){terminer({t:"Lecture impossible. Sélectionnez à nouveau la sauvegarde."});};
     fr_.onload=function(){
-      try { S.msg={ok:true,t:restaurerRadar(JSON.parse(fr_.result))}; }
+      if(!ev.target.isConnected)return;
+      var resultat;
+      try { resultat={ok:true,t:restaurerRadar(JSON.parse(fr_.result))}; }
       catch(e){
-        S.msg={t:e.message==="partiel"?"Restauration partielle. Vérifiez vos missions avant de réessayer.":
+        resultat={t:e.message==="partiel"?"Restauration partielle. Vérifiez vos missions avant de réessayer.":
           e.message==="stockage"?"Enregistrement impossible. Vérifiez l’espace disponible. Données inchangées.":
           "Restauration refusée. Vérifiez le format des missions, des réponses et du vivier. Données inchangées."};
       }
-      if(S.msg.ok)notifier();
-      rendre();
+      terminer(resultat);
     };
     fr_.readAsText(fichier);
   });

@@ -154,3 +154,10 @@ Session manuelle supplémentaire hors des 60 créneaux. Branche cairn-v2-pilote 
 - tests/recrutement.cjs — refus sans écriture, JSON invalide, accès bloqué, doublons, vivier seul, échec du clic et nettoyage du lien, export puis restauration à l’identique de deux missions et deux profils fictifs. Huit scripts Node tests/*.cjs réussis, dont 1 500 simulations de besoin et dix équipes fictives de transfert.
 - Limites — stockage, fichier et clic simulés. Exécutable Chromium absent. Aucun retour réel. Les données incompatibles restent locales sans réparation automatique. Une collection absente ne permet pas de détecter une suppression antérieure.
 - Prochaine priorité — rendre le sélecteur de fichier de restauration RH accessible au clavier et vérifier le retour du focus après lecture ou refus.
+
+## Session 18 · 27 décembre 2026 à 10 h 20 (Paris)
+- Départ vérifié à 8e3ef74a02491b01d7958606c8c26f15d691b5e9 sur cairn-v2-pilote. Le libellé de restauration associé à un champ masqué était inaccessible par tabulation. Le rendu suivant fermait le panneau.
+- index.html — bouton natif de sélection du fichier, résultat associé au bouton, réouverture du panneau et retour du focus après succès, refus ou erreur de lecture. Une lecture terminée après disparition du champ est ignorée avant toute écriture.
+- tests/recrutement.cjs — absence du bouton reproduite avant correction. Tests du déclenchement du sélecteur, annulation, erreur de lecture, JSON illisible, sélection devenue obsolète sans écriture, focus et message après restauration ou refus. Huit scripts Node tests/*.cjs réussis, dont 1 500 simulations de besoin et dix équipes fictives de transfert.
+- Limites — DOM et lecture simulés. Chromium sans exécutable. Tabulation, dialogue système et annonce par lecteur d’écran à confirmer en navigateur. Aucun retour utilisateur réel.
+- Prochaine priorité — vérifier le contenu imprimé du rapport RH et de la carte candidat pour repérer les informations confidentielles éventuellement visibles hors du livrable choisi.
