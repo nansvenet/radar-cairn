@@ -1082,9 +1082,48 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     function manuel(){zone.querySelector("details").open=true;champ.focus();champ.select();info.textContent="Sélection prête. Utilisez la commande Copier de votre appareil.";}
     try {navigator.clipboard.writeText(champ.value).then(function(){info.textContent="Copié. Collez ce texte dans votre message au destinataire.";},manuel);}catch(e){manuel();}
   }
-  function copierTexte(txt, btn) {
-    function ok() { var l = btn.textContent; btn.textContent = T("Copié"); setTimeout(function () { btn.textContent = l; }, 1500); }
-    try { navigator.clipboard.writeText(txt).then(ok, function () {}); } catch (e) {}
+  async function copierTexte(txt, btn) {
+    var profil=btn.id==="btn-lien";
+    var etat=profil && document.getElementById("etat-lien");
+    var champ=profil && document.getElementById("lien-manuel");
+    var essai;
+    if(profil){
+      if(!etat || !champ || !/#profil-[A-Za-z0-9_-]+$/.test(txt))return;
+      effacerLienManuel(false);
+      essai=champ.essai;
+      etat.textContent="Copie en cours…";
+    }
+    try {
+      await navigator.clipboard.writeText(txt);
+    } catch(e) {
+      if(!btn.isConnected)return;
+      if(!profil){btn.textContent=T("Copie impossible");return;}
+      if(champ.essai!==essai)return;
+      champ.value=txt;
+      champ.hidden=false;
+      etat.textContent="Copie automatique impossible. Sélectionnez le lien et copiez-le manuellement.";
+      try {
+        champ.focus();
+        champ.select();
+        etat.textContent="Copie automatique impossible. Copiez le lien manuellement avec la commande Copier de votre appareil.";
+      } catch(erreur) {}
+      return;
+    }
+    if(profil){
+      if(btn.isConnected && champ.essai===essai)etat.textContent="Lien copié.";
+    }else{
+      var libelle=btn.textContent;
+      btn.textContent=T("Copié");
+      setTimeout(function(){btn.textContent=libelle;},1500);
+    }
+  }
+  function effacerLienManuel(modification){
+    var champ=document.getElementById("lien-manuel"),etat=document.getElementById("etat-lien");
+    if(!champ || !etat)return;
+    champ.essai=(champ.essai||0)+1;
+    champ.value="";
+    champ.hidden=true;
+    etat.textContent=modification && etat.textContent ? "Signature modifiée. Copiez à nouveau le lien avant de le partager." : "";
   }
 
   /* ---------- Rendu : espace cabinet ---------- */
@@ -2255,8 +2294,10 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     h += fichePersonnelle(r.nom,r.a);
     h += '<details class="panel no-print"><summary>Autres formats · Image et lien du profil</summary>' +
       '<div class="row"><button type="button" class="grow" id="btn-image">Télécharger l\'image</button>' +
-      '<button type="button" class="ghost grow" id="btn-lien">Copier le lien</button>' +
+      '<button type="button" class="ghost grow" id="btn-lien" aria-describedby="etat-lien">Copier le lien</button>' +
       (navigator.share ? '<button type="button" class="ghost grow" id="btn-partager-profil">Partager…</button>' : "") + '</div>' +
+      '<p class="small" id="etat-lien" role="status"></p>' +
+      '<textarea id="lien-manuel" aria-label="Lien de mon profil à copier" aria-describedby="etat-lien" rows="3" autocomplete="off" spellcheck="false" readonly hidden></textarea>' +
       '<span class="small" id="partage-etat" role="status"></span>' +
       '<p class="small">Ces formats reprennent les sept tendances et la signature facultative de la carte. Laissez ce champ vide pour partager sans nom. Toute personne disposant du lien peut consulter le profil et le transmettre.</p></details>';
     h += '<section class="panel stack vivier-rejoindre no-print"><p class="label">Facultatif</p><h2>Rejoindre le vivier Cairn Affinités</h2>' +
@@ -2709,6 +2750,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
   });
 
   app.addEventListener("input",function(e){
+    if(e.target.matches(".signature"))effacerLienManuel(true);
     if(e.target.matches(".signature,.fond-nuit"))dessinerProfil(e.target.closest(".carte-profil"));
   });
   function imprimerFiche(mode){

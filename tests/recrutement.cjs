@@ -493,3 +493,47 @@ async function partageMobile(){
  console.log('Partage mobile simulé OK · fichier ou lien seul, avec et sans pseudo')
 }
 partageMobile().catch(e=>{console.error(e);process.exitCode=1})
+
+// Le lien public reste distinct du code confidentiel, même en cas de refus.
+async function copieProfil(){
+ const lien=profilTest.url,etat={},bouton={id:'btn-lien',isConnected:true}
+ const champ={hidden:true,value:'',focus(){this.focused=true},select(){this.selected=true}}
+ const ctx={navigator:{},T:String,document:{getElementById:id=>({
+  'lien-manuel':champ,'etat-lien':etat,'out-code':{value:'CAIRN-PRIVE'}
+ })[id]}}
+ vm.runInNewContext(cut('async function copierTexte(', '/* ---------- Rendu : espace cabinet'),ctx)
+ await ctx.copierTexte('CAIRN-PRIVE',bouton)
+ assert(champ.hidden&&!champ.value)
+ await ctx.copierTexte(lien,bouton)
+ assert.equal(champ.value,lien)
+ assert(!champ.hidden&&champ.focused&&champ.selected)
+ assert.match(etat.textContent,/manuellement/)
+ assert.match(idx,/id="lien-manuel"[^>]*readonly[^>]*hidden/)
+ ctx.navigator.clipboard={writeText:async()=>{throw Error('refus')}}
+ champ.select=()=>{throw Error('sélection indisponible')}
+ await ctx.copierTexte(lien,bouton)
+ assert.equal(champ.value,lien)
+ assert.match(etat.textContent,/Sélectionnez/)
+ let input
+ ctx.app={addEventListener:(type,fn)=>{input=fn}}
+ ctx.dessinerProfil=()=>{}
+ vm.runInNewContext(cut('app.addEventListener("input",function(e){\n    if(e.target.matches(".signature"))','function imprimerFiche('),ctx)
+ input({target:{matches:q=>q.includes('.signature'),closest:()=>({})}})
+ assert(champ.hidden&&!champ.value)
+ assert.match(etat.textContent,/nouveau/)
+ let refuse
+ ctx.navigator.clipboard.writeText=()=>new Promise((resolve,reject)=>{refuse=reject})
+ const retard=ctx.copierTexte(lien,bouton)
+ ctx.effacerLienManuel(true)
+ refuse(Error('refus tardif'))
+ await retard
+ assert(champ.hidden&&!champ.value)
+ let copie
+ ctx.navigator.clipboard.writeText=async url=>{copie=url}
+ await ctx.copierTexte(lien,bouton)
+ assert.equal(copie,lien)
+ assert.match(etat.textContent,/Lien copié/)
+ assert(champ.hidden&&!champ.value)
+ console.log('Lien candidat OK · copie, refus, sélection impossible et signature modifiée')
+}
+copieProfil().catch(e=>{console.error(e);process.exitCode=1})

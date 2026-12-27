@@ -179,3 +179,10 @@ Session manuelle supplémentaire hors des 60 créneaux. Branche cairn-v2-pilote 
 - tests/recrutement.cjs — décodage de trois liens (vide, pseudo, espaces), contenu limité à la signature et sept moyennes arrondies. Quatre partages mobiles simulés, avec ou sans fichier et pseudo. Six SVG vérifiés sur palettes claire et nuit, neutralité et rythme à 1 ou 5, sans notes privées. Huit scripts Node tests/*.cjs réussis, dont 1 500 simulations de besoin et dix équipes fictives de transfert.
 - Limites — Chromium sans exécutable. Aucun partage réel. Dimensions et lisibilité des textes sur PNG et PDF à contrôler visuellement. Les liens déjà diffusés conservent leur contenu initial.
 - Prochaine priorité — traiter le refus du presse-papiers dans copierTexte, actuellement silencieux, pour permettre une copie manuelle du lien sans exposer de code RH.
+
+## Session 21 · 27 décembre 2026 à 16 h 21 (Paris)
+- Départ vérifié à b1df4ca671b7f29120c88dd67d963c2860b27653 sur cairn-v2-pilote. Refus silencieux reproduit en l’absence de presse-papiers. Le champ de secours ne recevait aucun lien.
+- index.html — état de copie accessible et lien public en lecture seule en cas d’échec. Tentative de sélection et consigne manuelle. Changer la signature efface le lien affiché et invalide les retours tardifs. Le code de réponse RH reste séparé.
+- tests/recrutement.cjs — presse-papiers absent, refus, sélection impossible, refus tardif, changement de signature par événement, code privé rejeté et copie réussie. Huit scripts Node tests/*.cjs réussis, dont 1 500 simulations de besoin et dix équipes fictives de transfert.
+- Limites — DOM et presse-papiers simulés. Chromium sans exécutable. Aucun partage réel. Changer le pseudo ne révoque pas un ancien lien et ne vide pas le presse-papiers du système.
+- Prochaine priorité — examiner les échecs silencieux du partage mobile et de la seconde image du profil libre, dont le cas où le navigateur ne produit aucun fichier.
