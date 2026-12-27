@@ -1112,7 +1112,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     h += '<details class="panel"><summary>Sauvegarder ou restaurer</summary><p class="small">Vos missions sont enregistrées sur cet appareil, dans ce navigateur uniquement. Téléchargez une sauvegarde régulièrement, et restaurez-la pour retrouver vos missions sur un autre appareil. Les réponses déjà présentes sont conservées. Gardez ce fichier confidentiel, il contient les réponses et le vivier en clair.</p>' +
       '<div class="row"><button type="button" class="ghost grow" id="btn-sauver">Télécharger une sauvegarde</button>' +
       '<label class="btn ghost grow" for="in-restaurer">Restaurer une sauvegarde</label>' +
-      '<input type="file" id="in-restaurer" accept="application/json,.json" hidden></div></details>';
+      '<input type="file" id="in-restaurer" accept="application/json,.json" hidden></div><p id="etat-sauvegarde" role="status" class="small"></p></details>';
     if (S.charge === "attente") {
       h += '<p class="small" id="etat-charge">Chargement de vos missions…</p>';
     } else if (S.charge === "lent" && !S.missions.length) {
@@ -2735,14 +2735,50 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
   window.addEventListener("storage", function (e) { if (e.key === CLE) notifier(); if (e.key === CLE_VIVIER && S.route.vue === "cabinet") rendre(); });
 
   function sauvegarder() {
-    var blob = new Blob([JSON.stringify({ cairn: 1, date: new Date().toISOString(), missions: lireTout(), vivier: lireVivier() }, null, 1)], { type: "application/json" });
-    var a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "cairn-radar-sauvegarde-" + new Date().toISOString().slice(0, 10) + ".json";
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+    var etat=document.getElementById("etat-sauvegarde"), brut, profils, fichier, bilan;
+    etat.textContent="";
+    try {
+      brut=localStorage.getItem(CLE);
+      profils=localStorage.getItem(CLE_VIVIER);
+    } catch(e) {
+      etat.textContent="Accès au stockage impossible. Vérifiez les autorisations du navigateur.";
+      return;
+    }
+    try {
+      fichier={cairn:1,date:new Date().toISOString(),missions:JSON.parse(brut===null?"{}":brut),
+        vivier:JSON.parse(profils===null?"[]":profils)};
+      // Simuler la restauration sur un espace vide sans filtrer les données locales.
+      bilan=preparerRestauration(fichier,{},[]);
+    } catch(e) {
+      etat.textContent="Sauvegarde interrompue. Données illisibles ou incompatibles. Conservez les données du navigateur.";
+      return;
+    }
+    if(bilan.doublons){
+      etat.textContent="Sauvegarde interrompue. La restauration ignorerait des doublons. Conservez les données du navigateur.";
+      return;
+    }
+    if(!bilan.nouveaux && !bilan.ajouts){
+      etat.textContent="Aucune mission ni aucun profil à sauvegarder dans ce navigateur.";
+      return;
+    }
+    var a, url;
+    try {
+      var blob=new Blob([JSON.stringify(fichier,null,1)],{type:"application/json"});
+      a=document.createElement("a");
+      url=URL.createObjectURL(blob);
+      a.href=url;
+      a.download="cairn-radar-sauvegarde-"+fichier.date.slice(0,10)+".json";
+      document.body.appendChild(a);
+      a.click();
+      etat.textContent="Téléchargement demandé. Vérifiez le fichier dans vos téléchargements.";
+    } catch(e) {
+      etat.textContent="Téléchargement impossible. Réessayez sans effacer vos données.";
+    } finally {
+      if(a)a.remove();
+      if(url)setTimeout(function(){URL.revokeObjectURL(url);},2000);
+    }
   }
-  function restaurerRadar(o) {
+  function preparerRestauration(o,cur,viv) {
     function objet(v) { return v && typeof v === "object" && !Array.isArray(v); }
     function verifier(ok) { if (!ok) throw Error("format"); }
     function texte(v) { return v === undefined || typeof v === "string"; }
@@ -2770,8 +2806,6 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
       });
     }
     verifier(objet(o) && o.cairn===1 && objet(o.missions));
-    var ancien=localStorage.getItem(CLE), ancienViv=localStorage.getItem(CLE_VIVIER);
-    var cur=JSON.parse(ancien===null?"{}":ancien), viv=JSON.parse(ancienViv===null?"[]":ancienViv);
     verifier(objet(cur) && Array.isArray(viv));
     var nouveaux=0;
     Object.keys(o.missions).forEach(function(id){
@@ -2787,6 +2821,14 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     });
     var missionsModifiees=nouveaux || ajouts, tailleViv=viv.length;
     fusion(viv,o.vivier===undefined?[]:o.vivier,true);
+    return {nouveaux:nouveaux,ajouts:ajouts,doublons:doublons,missionsModifiees:missionsModifiees,tailleViv:tailleViv};
+  }
+  function restaurerRadar(o) {
+    var ancien=localStorage.getItem(CLE), ancienViv=localStorage.getItem(CLE_VIVIER);
+    var cur=JSON.parse(ancien===null?"{}":ancien), viv=JSON.parse(ancienViv===null?"[]":ancienViv);
+    var bilan=preparerRestauration(o,cur,viv);
+    var nouveaux=bilan.nouveaux, ajouts=bilan.ajouts, doublons=bilan.doublons;
+    var missionsModifiees=bilan.missionsModifiees, tailleViv=bilan.tailleViv;
     // Valider les deux collections avant toute écriture et différer la notification.
     var modifie=false;
     try {

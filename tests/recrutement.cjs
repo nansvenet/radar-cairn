@@ -338,5 +338,56 @@ function restaurationRH(){
  assert.equal(ctx.lireTout().nouveau.reponses[0].k[0],'Essai')
  assert.equal(ctx.lireVivier().length,2)
  console.log('Restauration RH OK · doublons, refus avant écriture, quota, reprise et vague 2')
+ const status={}, downloads=[]
+ let payload,removed=0,revoked=0
+ Object.assign(ctx,{
+  document:{getElementById:()=>status,body:{appendChild(){}},createElement:()=>({
+    click(){downloads.push(JSON.parse(payload))},remove(){removed++}
+  })},
+  Blob:class{constructor(parts){payload=parts.join('')}},
+  URL:{createObjectURL:()=>'blob:test',revokeObjectURL(){revoked++}},setTimeout:fn=>fn()
+ })
+ const saved=[...db]
+ function refused(pattern){
+  const n=downloads.length, prev=JSON.stringify([...db])
+  ctx.sauvegarder()
+  assert.equal(downloads.length,n,'Téléchargement indu')
+  assert.match(status.textContent,pattern)
+  assert.equal(JSON.stringify([...db]),prev)
+ }
+ db.set('vivier',JSON.stringify([profil,{a:'1'}]))
+ refused(/incompatible/)
+ db.set('vivier',JSON.stringify([profil,profil]))
+ refused(/doublon/)
+ db.clear()
+ refused(/Aucune/)
+ db.set('vivier',JSON.stringify([profil]))
+ for(const value of ['','{','null','[]']){
+  db.set('missions',value)
+  refused(/incompatible/)
+ }
+ db.delete('missions')
+ const get=storage.getItem
+ storage.getItem=k=>{if(k==='vivier')throw Error('bloqué');return get(k)}
+ refused(/accès/i)
+ storage.getItem=get
+ ctx.sauvegarder()
+ assert.deepEqual(downloads.pop().vivier,[profil])
+ for(const [k,v] of saved)db.set(k,v)
+ ctx.sauvegarder()
+ const backup=downloads.pop()
+ assert.deepStrictEqual(backup.missions,JSON.parse(db.get('missions')))
+ assert.deepStrictEqual(backup.vivier,JSON.parse(db.get('vivier')))
+ assert.equal(removed,2)
+ assert.equal(revoked,2)
+ const make=ctx.document.createElement
+ ctx.document.createElement=()=>({...make(),click(){throw Error("bloqué")}})
+ refused(/Téléchargement impossible/)
+ assert.equal(removed,3)
+ assert.equal(revoked,3)
+ db.clear()
+ assert(run(backup).ok)
+ assert.deepStrictEqual([...db],saved)
+ console.log('Export RH OK · refus, vivier seul, aller-retour intégral')
 }
 restaurationRH()
