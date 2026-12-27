@@ -424,3 +424,33 @@ function restaurationRH(){
  console.log('Export RH OK · refus, vivier seul, aller-retour intégral')
 }
 restaurationRH()
+
+// Impression simulée sur données fictives, sans dépendance au sélecteur CSS :has.
+assert(perso.includes('data-print="prive"') && perso.includes('data-print="carte"'))
+assert(card.includes('data-print="rh"') && card.includes('class="inclure-notes"'))
+assert(idx.includes('#app.impression-carte:not(.prive)>:not(.carte-profil)'))
+assert(idx.includes('#app.prive>:not(.detail-perso)'))
+assert(idx.includes('#app.impression-rh>:not(.livrable)'))
+assert(!idx.includes('.detail-perso summary,.carte-profil{display:none'))
+const events={}, classes=new Set(), opt={checked:false}
+const note={value:'Note confidentielle',nextElementSibling:{textContent:''}}
+let printed
+const papier={app:{
+ classList:{add:k=>classes.add(k),remove:k=>classes.delete(k),contains:k=>classes.has(k)},
+ querySelector:()=>opt,querySelectorAll:()=>[note]
+},window:{addEventListener:(k,f)=>events[k]=f,print(){
+ events.beforeprint()
+ printed=note.nextElementSibling.textContent
+ events.afterprint()
+}}}
+vm.runInNewContext(cut('function imprimerFiche(', 'window.addEventListener("beforeunload"'),papier)
+for(const [mode,accord,attendu] of [['rh',false,''],['rh',true,note.value],['carte',true,''],['prive',false,note.value],['carte',false,'']]){
+ if(mode==="rh")classes.add("impression-rh");else classes.delete("impression-rh")
+ opt.checked=accord
+ papier.imprimerFiche(mode)
+ assert.equal(printed,attendu)
+ assert.equal(note.nextElementSibling.textContent,'')
+ assert(!classes.has('prive')&&!opt.checked)
+}
+assert.equal(note.value,'Note confidentielle')
+console.log('Impression simulée OK · carte, fiche privée, consentement RH et nettoyage')

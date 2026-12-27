@@ -522,8 +522,8 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
 .livrable .imprimer-fiche{background:var(--rapport);border:0}.notes-fiche{font-size:14px}.notes-fiche textarea{min-height:60px}.note-papier{display:none}
 @media(max-width:480px){.livrable table,.livrable small{font-size:12px}.livrable th,.livrable td{padding:8px 2px}}
 @media print{
- #app:has(.livrable)>:not(.livrable){display:none!important}
- #app:has(.livrable),.wrap:has(.livrable),.livrable,.livrable .feuille{display:block;max-width:none;padding:0;box-shadow:none;border:0}
+ #app.impression-rh>:not(.livrable){display:none!important}
+ #app.impression-rh,#app.prive,.livrable,.livrable .feuille{display:block;max-width:none;padding:0;box-shadow:none;border:0}
  .livrable .feuille{border-radius:0;border-top:4px solid var(--rapport);padding-top:5mm}
  .livrable .feuille+.feuille{break-before:page}
  .livrable .feuille>*{margin-bottom:3mm}
@@ -534,16 +534,18 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
  .notes-fiche textarea,.livrable button{display:none!important}.note-papier{display:block;white-space:pre-wrap;overflow-wrap:anywhere;min-height:12mm;padding:2mm;background:#f2f6fa}
 }
 </style><style>
-.carte-profil{display:grid;grid-template-columns:1.15fr 1fr;gap:22px;align-items:center}
-.carte-profil svg{display:block;width:100%;height:auto;border-radius:12px;box-shadow:0 6px 24px #11193218}
-.carte-profil label{display:block;font-size:15px}.carte-profil input.signature{margin-top:7px;width:100%}
+.carte-profil[data-valeurs]{display:grid;grid-template-columns:1.15fr 1fr;gap:22px;align-items:center}
+.carte-profil[data-valeurs] svg{display:block;width:100%;height:auto;border-radius:12px;box-shadow:0 6px 24px #11193218}
+.carte-profil[data-valeurs] label{display:block;font-size:15px}.carte-profil[data-valeurs] input.signature{margin-top:7px;width:100%}
 .detail-perso summary{font-weight:bold;cursor:pointer;color:#204edb;margin-bottom:14px}
 .livrable .guide-rh .theme b{font-size:13px}.livrable .guide-rh .theme p{font-size:17px;font-weight:600}
-@media(max-width:620px){.carte-profil{grid-template-columns:1fr}}
+@media(max-width:620px){.carte-profil[data-valeurs]{grid-template-columns:1fr}}
 @media print{
- #app:has(.detail-perso)>:not(.detail-perso){display:none!important}
- #app:has(.detail-perso)>.detail-perso{display:block!important}
- .detail-perso summary,.carte-profil{display:none!important}
+ #app.impression-carte:not(.prive)>:not(.carte-profil),
+ #app.prive>:not(.detail-perso),.detail-perso summary,.carte-profil[data-valeurs]>.stack{display:none!important}
+ #app.impression-carte>.carte-profil{display:block;max-width:145mm;margin:auto;break-after:auto}
+ .carte-profil[data-valeurs] svg{box-shadow:none}
+ .doc-page.carte-profil{grid-template-columns:1fr}
  .livrable .guide-rh .theme{break-inside:avoid}
  .livrable .guide-rh .theme p{font-size:11pt}
  .livrable .feuille+.guide-rh{break-before:page}
@@ -1332,7 +1334,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     return s+"</svg>";
   }
   function partageProfil(valeurs){
-    return '<section class="carte-profil no-print" data-valeurs="'+valeurs.map(function(a){return a.cm+":"+a.imp;}).join(",")+'"><div class="dessin">'+carteReseau(valeurs,"",false)+'</div><div class="stack"><h2>Ma carte à partager</h2><p>Choisissez ce que vous souhaitez montrer. La carte ne contient ni employeur, ni comparaison, ni note d’entretien.</p><label>Prénom ou pseudo facultatif<input type="text" maxlength="24" autocomplete="off" class="signature" placeholder="Sans prénom"></label><label><input type="checkbox" class="fond-nuit"> Fond nuit</label><button type="button" data-exportcarte="1">Télécharger le PNG</button><small role="status">1080 × 1350 px · Aucun partage automatique</small></div></section>';
+    return '<section class="carte-profil" data-valeurs="'+valeurs.map(function(a){return a.cm+":"+a.imp;}).join(",")+'"><div class="dessin">'+carteReseau(valeurs,"",false)+'</div><div class="stack"><h2>Ma carte à partager</h2><p>Choisissez ce que vous souhaitez montrer. La carte ne contient ni employeur, ni comparaison, ni note d’entretien.</p><label>Prénom ou pseudo facultatif<input type="text" maxlength="24" autocomplete="off" class="signature" placeholder="Sans prénom"></label><label><input type="checkbox" class="fond-nuit"> Fond nuit</label><button type="button" data-exportcarte="1">Télécharger le PNG</button><button type="button" data-print="carte">Imprimer ma carte seule</button><small>Pour masquer le lien privé, désactivez les en-têtes et pieds de page du navigateur.</small><small role="status">1080 × 1350 px · Aucun partage automatique</small></div></section>';
   }
   function dessinerProfil(zone){
     var v=zone.dataset.valeurs.split(",").map(function(p,i){var a=p.split(":");return {ai:i,cm:+a[0],imp:+a[1]};});
@@ -1418,7 +1420,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
   }
   function notesFiche(perso){
     var titres=perso?["Ce que je souhaite préciser","Ce que je veux encore demander"]:["Ce que le manager peut garantir","Point à vérifier, responsable et date de retour"];
-    return '<div class="notes-fiche"><b>Mes notes</b><small>Ces notes restent à l’écran jusqu’au changement de page. Imprimez la fiche pour les conserver.</small>'+titres.map(function(t){return '<label>'+t+'<textarea rows="2" maxlength="120" placeholder="Écrire ici…"></textarea><span class="note-papier"></span></label>';}).join("")+'</div>';
+    return '<div class="notes-fiche"><b>Mes notes</b><small class="no-print">Ces notes disparaissent en quittant la page.</small>'+(perso?'':'<label class="no-print"><span><input type="checkbox" class="inclure-notes"> Inclure mes notes dans la prochaine impression RH</span></label>')+titres.map(function(t){return '<label>'+t+'<textarea rows="2" maxlength="120" placeholder="Écrire ici…"></textarea><span class="note-papier"></span></label>';}).join("")+'</div>';
   }
   function pageRadar(valeurs,perso){
     var positions=valeurs.map(function(a){return a.cm;});
@@ -1429,7 +1431,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     h+='<table><thead><tr><th>Repères de 1 à 5</th><th>'+(perso?'Moi':'Candidat')+'</th>'+(perso?'':'<th>Équipe</th>')+'<th>Imp.</th></tr></thead><tbody>';
     valeurs.forEach(function(a,i){var ax=AXES[i];h+='<tr><th>'+esc(ax.nom)+'<small>'+esc(ax.g)+' → '+esc(ax.d)+'</small></th><td>'+fr(positions[i])+'</td>'+(perso?'':'<td>'+fr(a.em)+'</td>')+'<td>'+a.imp+'/5</td></tr>';});
     h+='</tbody></table><p class="small">Chaque thème résume quatre réponses. L’importance est déclarée séparément sur 5.'+(perso?'':' La moyenne de l’équipe exclut la direction.')+'</p></section>';
-    return h+'<button type="button" class="imprimer-fiche" data-print="1">Imprimer ou enregistrer en PDF</button><small class="no-print">Dans les options d’impression, désactivez les en-têtes et pieds de page du navigateur pour masquer le lien privé.</small>';
+    return h+'<button type="button" class="imprimer-fiche" data-print="'+(perso?'prive':'rh')+'">'+(perso?'Imprimer ma fiche privée avec mes notes':'Imprimer le rapport RH ou enregistrer en PDF')+'</button><small class="no-print">Dans les options d’impression, désactivez les en-têtes et pieds de page du navigateur pour masquer le lien privé.</small>';
   }
   function vueCandidat(m, an, c) {
     var h = '<div class="stack"><a href="#cabinet" data-retourc="1" class="small">← ' + esc(m.nom) + '</a>' +
@@ -2180,6 +2182,9 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
   function rendre() {
     var v = S.route.vue;
     app.innerHTML = v==="direct"?vueDirect():v === "repondre" ? vueRepondre() : v === "rapport" ? vueRapport() : v === "approche" ? vueApproche() : v === "profil" ? vueProfilPublic(S.route.p) : vueCabinet();
+    app.classList.remove("prive");
+    app.classList.toggle("impression-carte",!!app.querySelector(".carte-profil"));
+    app.classList.toggle("impression-rh",!!app.querySelector(".livrable:not(.perso)"));
     poserIcones(app);
     var acc = v === "rapport" || v === "approche" || v === "profil" || (v === "repondre" && S.rep && !S.rep.slug);
     document.body.classList.toggle("accueil", !!acc);
@@ -2645,7 +2650,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     if (t.id === "btn-code-fichier") { telechargerCode(); return; }
     if (t.id === "btn-copier") { copier(); return; }
     if (t.dataset.nav) { location.hash = t.dataset.nav; return; }
-    if (t.dataset.print) { window.print(); return; }
+    if (t.dataset.print) { imprimerFiche(t.dataset.print); return; }
     if (t.dataset.scroll) { ev.preventDefault(); var cible = document.getElementById(t.dataset.scroll); if (cible) cible.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     if (t.dataset.invite) return copierInvitation(t);
     if (t.dataset.copie) { copierTexte(t.dataset.copie, t); return; }
@@ -2699,8 +2704,23 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
   app.addEventListener("input",function(e){
     if(e.target.matches(".signature,.fond-nuit"))dessinerProfil(e.target.closest(".carte-profil"));
   });
+  function imprimerFiche(mode){
+    if(mode==="prive")app.classList.add("prive");
+    try { window.print(); }
+    finally { app.classList.remove("prive"); }
+  }
   window.addEventListener("beforeprint",function(){
-    app.querySelectorAll(".notes-fiche textarea").forEach(function(t){t.nextElementSibling.textContent=t.value;});
+    var choix=app.querySelector(".inclure-notes");
+    var inclure=app.classList.contains("prive") || (app.classList.contains("impression-rh") && choix && choix.checked);
+    app.querySelectorAll(".notes-fiche textarea").forEach(function(t){
+      t.nextElementSibling.textContent=inclure?t.value:"";
+    });
+  });
+  window.addEventListener("afterprint",function(){
+    app.classList.remove("prive");
+    var choix=app.querySelector(".inclure-notes");
+    if(choix)choix.checked=false;
+    app.querySelectorAll(".notes-fiche textarea").forEach(function(t){t.nextElementSibling.textContent="";});
   });
   window.addEventListener("beforeunload", prevenirSortie);
   window.addEventListener("hashchange", router);
