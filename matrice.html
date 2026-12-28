@@ -32,7 +32,7 @@ header a.brand:focus-visible{outline:3px solid currentColor;outline-offset:3px}
 <h1>Qui sait faire quoi ?</h1><p>Évaluez les tâches de l’équipe, puis cochez celles que vous envisagez de confier à la prochaine recrue.</p></div>
 <nav><button data-tab="0">1 · Matrice</button><button data-tab="1">2 · Futur poste</button><button data-tab="2">3 · Charge</button></nav>
 <section id="s0">
-<div class="panel"><div class="row spread"><b>Personnes de l’équipe</b><button id="plus">+ Une personne</button></div><div class="grid" id="names" style="margin:12px 0"></div>
+<div class="panel"><div class="row spread"><b>Personnes de l’équipe</b><button id="plus">+ Une personne</button></div><div class="grid" id="names" style="margin:12px 0"></div><div id="peopleConflict" class="info warn" role="alert" hidden></div>
 <div class="row"><select id="bank" aria-label="Bibliothèque de tâches"></select><button id="insert">Ajouter cette liste</button><button id="bulk" aria-haspopup="dialog">Coller une liste</button><button id="custom">+ Une tâche</button><button id="edit">Modifier les tâches</button></div><div id="collision" class="info warn" role="alert" hidden></div><div id="editor" class="grid" hidden></div></div>
 <div class="panel"><div class="row spread"><strong id="counter"></strong><label><input id="filter" type="checkbox"> Futur poste uniquement</label></div>
 <div class="legend" id="key"></div><p class="sub"><small>Cliquez sur un rond pour changer le niveau. Un tiret correspond à une case non renseignée. Sur mobile, faites défiler le tableau latéralement.</small></p>
@@ -107,6 +107,7 @@ function continuity(only){
  return groups
 }
 function board(print=false){
+ if(duplicatePerson())return "";
  const only=!print&&el('filter').checked,groups=continuity(only);
  if(!groups.some(g=>g.length))return '';
  const labels=['Aucune autonomie','Une seule personne autonome','Deux relais ou plus','À vérifier'];
@@ -126,15 +127,20 @@ function table(){
  refreshSummary()
 }
 function refreshSummary(){
+ const conflict=duplicatePerson(),warning=el('peopleConflict');
+ warning.hidden=!conflict;
+ const notice=conflict?personWarning(conflict):'';
+ if(warning.textContent!==notice)warning.textContent=notice;
  const view=board();el('board').innerHTML=view;el('board').hidden=!view;
  let total=d.p.length*d.t.length,filled=d.t.reduce((s,t)=>s+t.v.filter(Boolean).length,0);
  el('counter').textContent=d.t.length+' tâches · '+filled+' / '+total+' cases renseignées';
  el('picked').textContent=selected().length+' tâches cochées pour le poste';
- el('skills').innerHTML=d.p.map((p,i)=>{let list=n=>d.t.flatMap((t,j)=>t.v[i]===n?[esc(title(j))]:[]);return '<details class="line"><summary>'+esc(person(i))+' · '+list(4).length+' en autonomie · '+list(3).length+' à approfondir · '+list(2).length+' à former</summary>'+[4,3,2,1,0].map(n=>'<p><b>'+levels[n]+'</b> · '+(list(n).join(', ')||'—')+'</p>').join('')+'</details>'}).join('')
+ el('skills').innerHTML=conflict?'':d.p.map((p,i)=>{let list=n=>d.t.flatMap((t,j)=>t.v[i]===n?[esc(title(j))]:[]);return '<details class="line"><summary>'+esc(person(i))+' · '+list(4).length+' en autonomie · '+list(3).length+' à approfondir · '+list(2).length+' à former</summary>'+[4,3,2,1,0].map(n=>'<p><b>'+levels[n]+'</b> · '+(list(n).join(', ')||'—')+'</p>').join('')+'</details>'}).join('')
 }
 function show(i){tab=i;for(let n=0;n<3;n++)el('s'+n).hidden=n!==i;document.querySelectorAll('nav button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));if(i===1)el('coverage').innerHTML=report(false);if(i===2)work();window.scrollTo(0,0)}
 function group(t){return t.v.includes(4)?0:t.v.includes(0)?3:t.v.includes(3)?1:2}
 function report(print){
+ const conflict=duplicatePerson();if(conflict)return personWarning(conflict);
  let ids=selected(),stat=['Déjà couvertes','À approfondir','Formation ou apport externe','À compléter'];
  if(!ids.length)return '<p class="info">Cochez les tâches du poste dans la première colonne de la matrice.</p>';
  return '<div class="stats">'+stat.map((s,i)=>'<div><b>'+ids.filter(j=>group(d.t[j])===i).length+'</b>'+s+'</div>').join('')+'</div><p>Une tâche est couverte si au moins une personne est autonome. La disponibilité se vérifie séparément. Les candidats à un perfectionnement sont à confirmer avec eux.</p>'+ids.map(j=>{
@@ -168,7 +174,7 @@ function work(){
 }
 function free(p){return number(p[1],744)&&number(p[2],744)?Number(p[1])-Number(p[2]):null}
 function calc(){
- if(duplicateTask(d.t))return null;
+ if(duplicatePerson()||duplicateTask(d.t))return null;
  const ids=selected();
  if(!ids.length||!d.p.length||d.p.some(p=>free(p)===null)||ids.some(j=>!number(d.t[j].h,100000)||!Number(d.t[j].h)))return null;
  const x={t:ids.map(j=>[title(j),+d.t[j].h,0,0]),p:d.p.map((p,i)=>[person(i),Math.max(0,free(p)),ids.map(j=>{let t=d.t[j];return t.v[i]===4?2:t.v[i]===3&&t.train[i]?1:0})])};
@@ -217,6 +223,8 @@ function matrixSheets(only=false){
  return sheets.join('')
 }
 function preparePrint(){
+ const conflict=duplicatePerson();
+ if(conflict){el('paper').textContent=personWarning(conflict);return}
  const pair=duplicateTask(d.t);
  if(pair){el('paper').textContent=conflictText(d.t,pair);return}
  if(postOnly){el('paper').innerHTML=matrixSheets(true);return}
@@ -230,10 +238,24 @@ function safeReplace(){return !dirty||confirm('Remplacer la matrice ? Enregistre
 el('blank').onclick=()=>{if(safeReplace())start(false)};el('example').onclick=()=>{if(safeReplace())start(true)};
 el('plus').onclick=()=>{if(d.p.length>=40)return alert('Maximum de 40 personnes.');d.p.push(['','','']);d.t.forEach(t=>{t.v.push(0);t.train.push(false)});mark();draw();el('names').lastElementChild.querySelector('input').focus()};
 function taskKey(s){return s.normalize('NFC').trim().replace(/\s+/gu,' ').replace(/’/g,"'").toLocaleLowerCase('fr')}
-function duplicateTask(rows){
+function duplicatePerson(){
+ return duplicateLabel(d.p,(_,i)=>person(i))
+}
+function personWarning(pair){
+ return 'Même nom dans les colonnes '+(pair.first+1)+' et '+(pair.second+1)+'. Pour deux personnes différentes, ajoutez une initiale ou le service. Pour une seule personne, vérifiez les niveaux et les heures avant de retirer la colonne en trop. Le bilan est suspendu pour éviter un double comptage.'
+}
+function correctPeople(){
+ const pair=duplicatePerson();
+ if(!pair)return false;
+ show(0);
+ document.querySelector('[data-person="'+pair.second+'"]').focus();
+ return true
+}
+function duplicateTask(rows){return duplicateLabel(rows,t=>t.name)}
+function duplicateLabel(rows,label){
  const seen=new Map();
  for(const [j,t] of rows.entries()){
-  const key=taskKey(t.name);
+  const key=taskKey(label(t,j));
   if(!key)continue;
   if(seen.has(key))return {first:seen.get(key),second:j};
   seen.set(key,j)
@@ -358,7 +380,7 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('click',e=>{
  let b=e.target.closest('button');if(!b)return;let a=b.dataset;
- if(a.tab!==undefined){if(+a.tab>0&&correctRows())return;if(+a.tab>0&&(!d.p.length||d.p.some(p=>!p[0].trim())||d.t.some(t=>!t.name.trim())||new Set(d.p.map(p=>p[0].trim().toLowerCase())).size!==d.p.length))return alert('Indiquez des noms distincts pour les personnes et les tâches. Retirez les lignes inutiles.');show(+a.tab)}
+ if(a.tab!==undefined){if(+a.tab>0&&(correctPeople()||correctRows()))return;if(+a.tab>0&&(!d.p.length||d.p.some(p=>!p[0].trim())||d.t.some(t=>!t.name.trim())))return alert('Indiquez des noms distincts pour les personnes et les tâches. Retirez les lignes inutiles.');show(+a.tab)}
  if(a.drop!==undefined&&confirm('Retirer cette personne et ses niveaux ?')){if(d.p.length===1)return alert('Conservez une personne.');d.p.splice(+a.drop,1);d.t.forEach(t=>{t.v.splice(+a.drop,1);t.train.splice(+a.drop,1)});mark();draw()}
  if(a.remove!==undefined&&confirm('Supprimer cette tâche et ses évaluations ?')){d.t.splice(+a.remove,1);mark();draw()}
  if(a.cell){cell=a.cell.split(',').map(Number);let [j,i]=cell;el('who').textContent=person(i)+' · '+title(j);el('choices').innerHTML=[4,3,2,1,0].map(n=>'<button data-value="'+n+'">'+dot(n)+'<span>'+levels[n]+'<br><small>'+explain[n]+'</small></span></button>').join('');el('picker').showModal()}
@@ -366,6 +388,7 @@ document.addEventListener('click',e=>{
 });
 // Ce fichier de passage ne contient ni noms de personnes ni missions hors poste.
 function transferData(){
+ const conflict=duplicatePerson();if(conflict)throw Error(personWarning(conflict));
  const ids=selected();
  if(!ids.length||ids.length>40)throw Error('Sélectionnez entre 1 et 40 missions pour le diagnostic détaillé. Aucune ligne ne sera tronquée.');
  if(!calc()||ids.some(j=>!d.t[j].name.trim()))throw Error('Vérifiez les libellés, les heures des missions et les disponibilités avant le transfert.');
@@ -415,7 +438,7 @@ function validShape(x){
 }
 let postOnly=false;
 function printAll(only=false){
- if(correctRows())return;
+ if(correctPeople()||correctRows())return;
  postOnly=only;preparePrint();window.print()
 }
 window.onbeforeprint=preparePrint;
