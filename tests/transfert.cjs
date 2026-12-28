@@ -165,3 +165,59 @@ async function repriseDiagnostic(){
  console.log('Reprise diagnostic OK · heures, décisions, brouillon, changement de dossier, imports concurrents')
 }
 repriseDiagnostic().catch(e=>{console.error(e);process.exitCode=1})
+
+// Du bouton de la matrice au lecteur du diagnostic, sans téléchargement externe.
+async function fichierPoste(){
+ const m=app('matrice.html'),b=app('besoin.html')
+ b.ctx.accept=true
+ let refus='clic',fichier,nom,crees=0,liberes=0
+ Object.assign(m.ctx,{Blob,setTimeout:fn=>fn(),URL:{
+  createObjectURL(blob){
+   if(refus==='url')throw Error('URL indisponible')
+   fichier=blob
+   return 'blob:test-'+(++crees)
+  },
+  revokeObjectURL(){liberes++}
+ }})
+ m.ctx.document.createElement=()=>({click(){
+  if(refus==='clic')throw Error('Téléchargement bloqué')
+  nom=this.download
+ }})
+ const exporter=m.get('transfer').onclick
+ const message=()=>m.get('transferStatus').textContent
+ m.run('mark()')
+ const avant=m.run('JSON.stringify(d)')
+ for(refus of ['clic','url']){
+  assert.doesNotThrow(exporter)
+  assert.match(message(),/impossible/i)
+  assert.match(message(),/Cairn-Poste.json/)
+  assert.equal(crees,liberes)
+  assert.equal(m.run('JSON.stringify(d)'),avant)
+  assert(m.run('dirty'))
+ }
+ refus=''
+ exporter()
+ assert.equal(nom,'Cairn-Poste.json')
+ assert.equal(crees,liberes)
+ assert.match(message(),/5 missions/)
+ assert.match(message(),/Reprendre/)
+ assert.match(message(),/Cairn-Matrice.json/)
+ assert(m.run('dirty'))
+ const contenu=await fichier.text()
+ assert.equal(contenu,m.run('JSON.stringify(transferData())'))
+ assert.doesNotMatch(contenu,/Hugo|Léa|Marc|Inès|Assistant commercial/)
+ await b.get('file').onchange({target:{files:[fichier]}})
+ assert.equal(b.run('solve(d,0).total'),34)
+ assert.equal(b.run('solve(d,2).total'),14)
+ m.run('start(true)')
+ exporter()
+ assert(!m.run('dirty'))
+ assert.doesNotMatch(message(),/Cairn-Matrice.json/)
+ const n=crees
+ m.run('d.t.forEach(t=>t.on=false)')
+ exporter()
+ assert.equal(crees,n)
+ assert.match(message(),/Sélectionnez/)
+ console.log('Fichier poste OK · refus URL et clic, reprise du Blob, 34 h puis 14 h, matrice préservée')
+}
+fichierPoste().catch(e=>{console.error(e);process.exitCode=1})

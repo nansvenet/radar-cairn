@@ -46,7 +46,7 @@ header a.brand:focus-visible{outline:3px solid currentColor;outline-offset:3px}
 <div id="work"></div><div id="res" aria-live="polite"></div><div class="info no" id="detailLink"><h3>Comparer les pics d’activité et les heures évitables</h3>
 <p>Exportez les missions cochées (40 maximum) puis ouvrez le diagnostic dans un nouvel onglet. Cliquez sur « Reprendre » et choisissez <b>Cairn-Poste.json</b>.</p>
 <p>Le fichier local contient les intitulés, les heures libres et les niveaux utiles au calcul. Les noms sont remplacés par des numéros dans l’ordre des colonnes. Vérifiez que les intitulés ne contiennent pas de données sensibles.</p>
-<div class="row"><button id="transfer">Exporter les missions cochées</button><a href="besoin.html" target="_blank" rel="noopener noreferrer">Ouvrir le diagnostic ↗</a></div>
+<div class="row"><button id="transfer" aria-describedby="transferStatus">Exporter les missions cochées</button><a href="besoin.html" target="_blank" rel="noopener noreferrer">Ouvrir le diagnostic ↗</a></div>
 <p role="status" id="transferStatus"></p></div><button data-tab="1">← Revoir le poste</button></div></section>
 <div class="print" id="paper"></div></main>
 <footer>Diagnostic local · Données déclaratives à confirmer avec l’équipe. Utilisez des prénoms ou initiales distincts. Enregistrez avant de fermer. Le fichier JSON contient vos saisies en clair. Aucun envoi automatique.</footer>
@@ -381,13 +381,32 @@ function transferData(){
   })])
  }
 }
+function downloadJSON(file,name){
+ let url;
+ try{
+  const a=document.createElement('a');
+  url=URL.createObjectURL(file);
+  a.href=url;
+  a.download=name;
+  a.click()
+ }finally{
+  if(url)setTimeout(()=>URL.revokeObjectURL(url),3000)
+ }
+}
 el('transfer').onclick=()=>{
+ const status=el('transferStatus');
  let data;
- try{data=transferData()}catch(err){el('transferStatus').textContent=err.message;return}
- const a=document.createElement('a');
- a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
- a.download='Cairn-Poste.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
- el('transferStatus').textContent='Export demandé pour '+data.tasks.length+' mission(s). Dans le diagnostic, choisissez « Reprendre » et ouvrez Cairn-Poste.json.'
+ try{data=transferData()}catch(err){status.textContent=err.message;return}
+ try{
+  downloadJSON(new Blob([JSON.stringify(data)],{type:'application/json'}),'Cairn-Poste.json')
+ }catch{
+  status.textContent='Téléchargement de Cairn-Poste.json impossible. Gardez cette page ouverte, vérifiez les autorisations de téléchargement et réessayez.';
+  return
+ }
+ const n=data.tasks.length;
+ status.textContent='Export demandé pour '+n+(n===1?' mission.':' missions.')+
+  ' Vérifiez vos téléchargements. Dans le diagnostic, cliquez sur « Reprendre » et choisissez le dernier fichier Cairn-Poste.json.'+
+  (dirty?' Pour conserver aussi vos modifications, enregistrez la matrice complète dans Cairn-Matrice.json.':'')
 };
 function valid(x){return validShape(x)&&!duplicateTask(x.t)}
 function validShape(x){
@@ -407,21 +426,15 @@ const tailleMax=500000;
 el('save').onclick=()=>{
  if(correctRows())return;
  if(!validShape(d))return alert('Enregistrement impossible. Vérifiez les heures saisies (16 caractères maximum).');
- const fichier=new Blob([JSON.stringify(d)],{type:'application/json'});
- if(fichier.size>tailleMax)return alert('Cette matrice dépasse la limite de 500 Ko. Réduisez sa taille avant de la sauvegarder.');
- let url;
  try{
-  const a=document.createElement('a');
-  url=URL.createObjectURL(fichier);
-  a.href=url;
-  a.download='Cairn-Matrice.json';
-  a.click();
+  const fichier=new Blob([JSON.stringify(d)],{type:'application/json'});
+  if(fichier.size>tailleMax)return alert('Cette matrice dépasse la limite de 500 Ko. Réduisez sa taille avant de la sauvegarder.');
+  downloadJSON(fichier,'Cairn-Matrice.json');
   dirty=false;
-  el('status').textContent='Vérifiez le téléchargement du fichier JSON'
+  el('transferStatus').textContent='';
+  el('status').textContent='Vérifiez le téléchargement de Cairn-Matrice.json'
  }catch{
   el('status').textContent='Téléchargement impossible. Gardez cette page ouverte et réessayez.'
- }finally{
-  if(url)setTimeout(()=>URL.revokeObjectURL(url),3000)
  }
 };
 el('load').onclick=()=>el('file').click();
