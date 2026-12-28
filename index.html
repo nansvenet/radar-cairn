@@ -2552,15 +2552,20 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     });
     return h + '</ul></section>';
   }
+  function erreurMission(err, texte) {
+    return err && err.message === "mission-obsolete"
+      ? "La mission a changé ou a été supprimée. Votre modification n’a pas été enregistrée. Actualisez la page et vérifiez la mission avant de réessayer."
+      : texte;
+  }
   function pousserCandidat(id) {
     var m = missionCourante(), x = lireVivier().filter(function (y) { return y.i === id; })[0];
     if (!m || !x) return;
     var liste = copieReponses(m);
     if (liste.some(function (y) { return y.i === id; })) return;
     liste.push({ r: "c", a: x.a, i: x.i, t: x.t || "", n: x.n, v: VERSION });
-    S.db.doc("missions/" + m.id).update({ reponses: liste })
+    return S.db.doc("missions/" + m.id).update({ reponses: liste }, m)
       .then(function () { S.msg = { ok: true, t: x.n + " ajouté·e à la mission : son rapport et sa fiche d'entretien sont dans « Candidats »." }; rendre(); })
-      .catch(function () { S.msg = { t: "Le candidat n'a pas pu être ajouté. Réessayez dans un instant." }; rendre(); });
+      .catch(function (err) { S.msg = { t: erreurMission(err, "Le candidat n'a pas pu être ajouté. Réessayez dans un instant.") }; rendre(); });
   }
   function vueVivier() {
     var v = lireVivier();
@@ -2635,26 +2640,26 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     liste.push(nv);
     var btn = document.getElementById("btn-import"); if (btn) btn.disabled = true;
     var qui = r.r === "d" ? "direction" : "équipe";
-    return S.db.doc("missions/" + m.id).update({ reponses: liste })
+    return S.db.doc("missions/" + m.id).update({ reponses: liste }, m)
       .then(function () {
         S.msg = { ok: true, t: r.w === 2 ? "Réponse " + qui + " de vague 2 ajoutée." : r.r === "c" ? "Candidat " + r.n + " ajouté." : "Réponse " + qui + " ajoutée." };
         rendre();
       })
-      .catch(function () { S.msg = { t: "La réponse n'a pas pu être enregistrée. Réessayez dans un instant." }; rendre(); });
+      .catch(function (err) { S.msg = { t: erreurMission(err, "La réponse n'a pas pu être enregistrée. Réessayez dans un instant.") }; rendre(); });
   }
 
   function lancerV2(axes) {
     var m = missionCourante(); if (!m || !axesValides(axes)) return;
-    S.db.doc("missions/" + m.id).update({ v2: { axes: axes, t: new Date().toISOString().slice(0, 10) } })
+    S.db.doc("missions/" + m.id).update({ v2: { axes: axes, t: new Date().toISOString().slice(0, 10) } }, m)
       .then(function () { S.msg = null; rendre(); })
-      .catch(function () { S.msg = { t: "La vague 2 n'a pas pu être lancée. Réessayez dans un instant." }; rendre(); });
+      .catch(function (err) { S.msg = { t: erreurMission(err, "La vague 2 n'a pas pu être lancée. Réessayez dans un instant.") }; rendre(); });
   }
   function retirerCandidat() {
     var m = missionCourante(), id = S.candidat; if (!m || !id) return;
     var liste = copieReponses(m).filter(function (x) { return !(x.r === "c" && x.i === id); });
-    S.db.doc("missions/" + m.id).update({ reponses: liste })
+    return S.db.doc("missions/" + m.id).update({ reponses: liste }, m)
       .then(function () { S.candidat = null; S.confirmeSupprCand = false; S.msg = null; rendre(); window.scrollTo(0, 0); })
-      .catch(function () { S.confirmeSupprCand = false; S.msg = { t: "Le candidat n'a pas pu être retiré. Réessayez dans un instant." }; rendre(); });
+      .catch(function (err) { S.confirmeSupprCand = false; S.msg = { t: erreurMission(err, "Le candidat n'a pas pu être retiré. Réessayez dans un instant.") }; rendre(); });
   }
   function supprimerMission() {
     var id = S.courant; if (!id) return;
@@ -2884,7 +2889,22 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
       var id = chemin.split("/")[1];
       return {
         set: function (v) { return new Promise(function (ok) { var o = lireTout(); o[id] = v; ecrireTout(o); ok(); }); },
-        update: function (v) { return new Promise(function (ok) { var o = lireTout(); o[id] = Object.assign({}, o[id] || {}, v); ecrireTout(o); ok(); }); },
+        update: function (v, vue) {
+          return new Promise(function (ok) {
+            // Relire au moment de l’écriture, même si l’événement storage est encore en attente.
+            var o = JSON.parse(localStorage.getItem(CLE) || "{}");
+            var actuel = o && Object.prototype.hasOwnProperty.call(o,id) && o[id];
+            if (!actuel || !vue || vue.id !== id || actuel.nom !== vue.nom ||
+                (actuel.cree || "") !== (vue.cree || "") ||
+                JSON.stringify(actuel.reponses || []) !== JSON.stringify(vue.reponses || []) ||
+                JSON.stringify(actuel.v2 && actuel.v2.axes || null) !== JSON.stringify(vue.v2 || null)) {
+              throw new Error("mission-obsolete");
+            }
+            o[id] = Object.assign({}, actuel, v);
+            ecrireTout(o);
+            ok();
+          });
+        },
         delete: function () { return new Promise(function (ok) { var o = lireTout(); delete o[id]; ecrireTout(o); ok(); }); }
       };
     },

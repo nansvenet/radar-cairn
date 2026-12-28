@@ -729,3 +729,52 @@ carteCandidate()
  assert(!idx.includes('scoreVivier'))
  console.log('Vivier · 25 profils accessibles, ordre inchangé, doublon exclu, coordonnées masquées')
 }
+
+// Une mission affichée peut être en retard sur le stockage local.
+async function ajoutConcurrent(){
+ const base={nom:'Atelier',cree:'2026-12-28',reponses:rows.slice(0,4)}
+ const profil={i:'pool01',n:'Test',a:'4'.repeat(35),e:'test@example.invalid'}
+ let raw,quota=false,writes=0
+ const ctx={CLE:'missions',VERSION:4,lireVivier:()=>[profil],rendre(){},
+  localStorage:{getItem:()=>raw,setItem(k,v){if(quota)throw Error('quota');writes++;raw=v}},
+  S:{courant:'atelier',missions:[{id:'atelier',...base}]}}
+ vm.runInNewContext(cut('var abonnes =','window.addEventListener("storage"')+
+  cut('function missionCourante','function creerMission')+cut('function erreurMission','function vueVivier'),ctx)
+ ctx.S.db=ctx.DB
+ for(const state of [{atelier:{...base,reponses:rows}},{atelier:{...base,reponses:rows.slice(1,4)}},{},{atelier:{...base,nom:'Autre'}},{atelier:{...base,v2:{axes:[0,1]}}}]){
+  raw=JSON.stringify(state)
+  await ctx.pousserCandidat(profil.i)
+  assert.equal(writes,0,'Écrasement de la mission modifiée ou supprimée')
+  assert.match(ctx.S.msg.t,/actualisez/i)
+ }
+ raw='{illisible'
+ await ctx.pousserCandidat(profil.i)
+ assert.equal(writes,0)
+ assert(!ctx.S.msg.ok)
+ raw=JSON.stringify({atelier:base,autre:{nom:'Préservée'}})
+ quota=true
+ await ctx.pousserCandidat(profil.i)
+ assert.equal(writes,0)
+ assert(!ctx.S.msg.ok)
+ assert.equal(base.reponses.length,4)
+ quota=false
+ await ctx.pousserCandidat(profil.i)
+ assert.equal(writes,1)
+ assert(ctx.S.msg.ok)
+ const saved=JSON.parse(raw)
+ assert.equal(saved.autre.nom,'Préservée')
+ assert.equal(saved.atelier.reponses.length,5)
+ assert.equal(saved.atelier.reponses[4].i,profil.i)
+ assert(!raw.includes('@example.invalid'))
+ await ctx.pousserCandidat(profil.i)
+ assert.equal(writes,1)
+ ctx.S.missions[0]={id:'atelier',...saved.atelier}
+ await ctx.DB.doc('missions/atelier').update({v2:{axes:[1,3]}},ctx.S.missions[0])
+ assert.equal(writes,2)
+ ctx.S.missions[0].v2=[1,3]
+ await ctx.DB.doc('missions/atelier').update({reponses:base.reponses},ctx.S.missions[0])
+ assert.equal(writes,3)
+ assert.deepEqual(JSON.parse(raw).atelier.v2.axes,[1,3])
+ console.log('Vivier · ajout concurrent, suppression, remplacement, quota et nouvel essai OK')
+}
+ajoutConcurrent().catch(e=>{console.error(e);process.exitCode=1})
