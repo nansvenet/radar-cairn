@@ -86,6 +86,32 @@ assert(double.fiche.includes('questions 3 et 4'))
 assert.equal(parcours({5:{em:1}}).hash,'#axes=5')
 console.log('Guide vers Cairn 90 OK • accord, un et deux écarts, six actions ciblées')
 
+// Trois thèmes ex æquo méritent chacun les deux points de vue.
+const egalite=parcours({0:{dm:4},1:{em:2},2:{dm:2,em:4}})
+for(const [i,source] of ['direction','équipe','direction et équipe'].entries()){
+ const pair=egalite.guide.slice(i*2,i*2+2)
+ assert(pair.every(q=>q.theme===a.axes[i].nom))
+ assert.deepEqual(Array.from(pair,q=>q.qui),['Candidat','Manager'])
+ assert(pair.every(q=>q.repere.includes('Écart · '+source+' ·')))
+}
+assert.equal(egalite.hash,'#axes=0,1')
+assert(egalite.fiche.includes('questions 1 et 2'))
+assert(double.fiche.includes('questions 1, 2 et 5'))
+assert(parcours({5:{em:1}}).fiche.includes('questions 1, 2, 3 et 10'))
+const identique=parcours({0:{dm:3}})
+assert(identique.guide.every(q=>q.niveau===0&&q.repere.includes('Mêmes moyennes')))
+assert(accord.guide.some(q=>q.repere.includes('Moyennes proches')))
+assert.equal(new Set([...identique.fiche.matchAll(/aria-label="Question (.*?)"/g)].map(m=>m[1])).size,10)
+for(let n=0;n<=7;n++){
+ const axes=a.axes.map((axe,i)=>({...axe,cm:3,dm:3,em:i<n?3.75:3.74,imp:3}))
+ const guide=x.guideEntretien(axes)
+ assert.equal(guide.length,10)
+ assert.equal(new Set(guide.map(q=>q.q)).size,10)
+ assert.equal(guide.filter(q=>q.qui==='Manager').length,5)
+ assert.equal(new Set(guide.filter(q=>q.niveau===1).map(q=>q.theme)).size,n)
+}
+console.log('Guide · égalités, seuils, origine des écarts et renvois OK')
+
 // Poste partagé, stockage local simulé et aucune transmission.
 const savedDrafts=new Map()
 const browser={S:{},localStorage:{

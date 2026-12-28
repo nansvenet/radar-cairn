@@ -1462,10 +1462,14 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     var result=[];
     function ajouter(v,k){
       var a=v.a;
-      result.push({theme:a.nom,qui:k%2?"Manager":"Candidat",q:questions[v.i][k],niveau:v.priorite,repere:"Candidat "+fr(a.cm)+" · Direction "+fr(a.dm)+" · Équipe "+fr(a.em)+" · Importance "+a.imp+"/5"});
+      var sources=[];
+      if(Math.abs(a.cm-a.dm)>=.75)sources.push("direction");
+      if(Math.abs(a.cm-a.em)>=.75)sources.push("équipe");
+      var contexte=sources.length?"Écart · "+sources.join(" et "):v.delta<1e-9?"Mêmes moyennes":"Moyennes proches";
+      result.push({theme:a.nom,qui:k%2?"Manager":"Candidat",q:questions[v.i][k],niveau:v.priorite,repere:contexte+" · Candidat "+fr(a.cm)+" · Direction "+fr(a.dm)+" · Équipe "+fr(a.em)+" · Importance "+a.imp+"/5"});
     }
     // Deux voix par thème prioritaire. En cas d’accord, répartir les relances.
-    var paires=!ordre[0].priorite?3:ordre[1].priorite?2:1;
+    var paires=ordre[2].priorite===ordre[0].priorite?3:ordre[1].priorite?2:1;
     ordre.slice(0,paires).forEach(function(v){ajouter(v,0);ajouter(v,1);});
     if(paires<3) ajouter(ordre[0],2);
     ordre.slice(paires).forEach(function(v,i){ajouter(v,(i+(paires===2?1:0))%2);});
@@ -1475,10 +1479,10 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
   function pagesGuide(axes){
     var lignes=guideEntretien(axes);
     return [0,5].map(function(debut){
-      return '<section class="feuille guide-rh"><div class="entete">Cairn Affinités · Guide RH · '+(debut?2:1)+'/2</div><h2>'+(debut?"Compléter l’échange":"Les questions à poser")+'</h2><p class="small">Posez les questions au manager et au candidat séparément. Les écarts sont calculés séparément avec la direction et avec l’équipe. Un point à confirmer ne signale pas de difficulté.</p>'+
+      return '<section class="feuille guide-rh"><div class="entete">Cairn Affinités · Guide RH · '+(debut?2:1)+'/2</div><h2>'+(debut?"Compléter l’échange":"Les questions à poser")+'</h2><p class="small">Posez les questions au manager et au candidat séparément. Le guide signale un écart à partir de 0,75 point avec la direction ou l’équipe avant arrondi. À égalité, l’ordre du questionnaire départage les thèmes de même importance.</p>'+
       lignes.slice(debut,debut+5).map(function(l,i){
         var style=l.niveau===2?"Priorité":l.niveau?"À clarifier":"À confirmer";
-        return '<div class="theme"><label><input type="checkbox" aria-label="Question abordée"> <b>'+String(debut+i+1).padStart(2,"0")+' · '+l.qui+' · '+esc(l.theme)+' · '+style+'</b></label><p>'+esc(l.q)+'</p><small>'+esc(l.repere)+'</small></div>';
+        return '<div class="theme"><label><input type="checkbox" aria-label="Question '+(debut+i+1)+' abordée · '+l.qui+' · '+esc(l.theme)+'"> <b>'+String(debut+i+1).padStart(2,"0")+' · '+l.qui+' · '+esc(l.theme)+' · '+style+'</b></label><p>'+esc(l.q)+'</p><small>'+esc(l.repere)+'</small></div>';
       }).join("")+'</section>';
     }).join("");
   }
@@ -1552,7 +1556,9 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
         if(Math.abs(a.cm-a.dm)>=.75)lecture+=" La direction décrit un fonctionnement différent des préférences exprimées. Vérifiez ce point avec le manager du poste.";
         var ligne=guide[i*2];
         var conseil=ligne.niveau===2?"Point prioritaire":ligne.niveau?"À clarifier":"Aucun écart marqué sur les sept thèmes. Confirmez les attentes par un exemple";
-        var renvoi=i?"questions 3 et 4":suites.length===1?"questions 1 à 3":"questions 1 et 2";
+        var numeros=[];
+        guide.forEach(function(q,j){if(q.theme===a.nom)numeros.push(j+1);});
+        var renvoi="questions "+numeros.slice(0,-1).join(", ")+" et "+numeros[numeros.length-1];
         h+='<p>'+lecture+'</p><p class="uxhint"><strong>'+esc(ligne.repere)+'</strong></p><p class="small">'+conseil+' · Voir les '+renvoi+' du guide.</p>';
       });
       var commun=tri.filter(function(a){return a.st[0]==="ok"&&Math.abs(a.cm-a.dm)<.75&&sujets.indexOf(a)<0;}).sort(function(a,b){return a.gap-b.gap;})[0];
