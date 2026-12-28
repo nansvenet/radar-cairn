@@ -41,3 +41,25 @@ assert.equal(part.split('scope="row"').length-1,5)
 run('window.onafterprint();window.onbeforeprint()')
 assert(get('paper').innerHTML.includes('SECRET HORS POSTE'))
 console.log('Impression limitée aux tâches cochées puis retour au rapport complet OK')
+// Une même mission, quarante hypothèses, sept heures disponibles à répartir.
+run(`start(false);d.p=Array.from({length:40},(_,i)=>['P'+i+'<test>'+'Z'.repeat(38),'140',i<7?'139':'140']);
+ d.t=[{...task('Relances <PME>'+'X'.repeat(80)),on:true,h:'10',v:d.p.map(()=>3),train:d.p.map(()=>true)}];
+ preparePrint()`)
+function charge(source){
+ const table=source.match(/<table class="allocation">([\s\S]*?)<\/table>/)
+ assert(table,'Tableau de charge manquant')
+ assert.match(table[1],/<thead>.*Relances &lt;PME&gt;.*Aujourd’hui.*Après progression.*<\/thead>/)
+ const rows=table[1].match(/<tbody>(.*)<\/tbody>/)[1].split('</tr>').filter(Boolean)
+ assert.equal(rows.length,40)
+ rows.forEach((row,i)=>{
+  assert(row.includes('P'+i+'&lt;test&gt;'+'Z'.repeat(38)))
+  assert(row.includes('Autonomie simulée'))
+  assert(row.endsWith('<td>0 h</td><td>'+(i<7?1:0)+' h</td>'))
+ })
+ assert.match(table[1],/Reste à couvrir.*<td>10 h<\/td><td>3 h<\/td>/)
+}
+charge(run('analysisHTML()'))
+charge(get('paper').innerHTML)
+run('d.t[0].v[0]=4;d.t[0].train[0]=false')
+assert.match(run('analysisHTML()'),/Z<\/th><td>1 h<\/td><td>1 h<\/td>/)
+console.log('Charge · 40 lignes, 7 h projetées, 3 h restantes, noms échappés et cas mixte OK')
