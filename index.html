@@ -2616,9 +2616,14 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     var pris = function (s) { return s === SLUG_LIBRE || S.missions.some(function (m) { return m.id === s; }); };
     while (pris(slug)) slug = base + "-" + (n++);
     S.msg = null;
-    S.db.doc("missions/" + slug).set({ nom: nom.slice(0, 60), cree: new Date().toISOString().slice(0, 10), reponses: [] })
+    return S.db.doc("missions/" + slug).set({ nom: nom.slice(0, 60), cree: new Date().toISOString().slice(0, 10), reponses: [] })
       .then(function () { S.courant = slug; rendre(); window.scrollTo(0, 0); })
-      .catch(function () { S.msg = { t: "La mission n'a pas pu être créée. Vérifiez votre connexion et réessayez." }; rendre(); });
+      .catch(function (err) {
+        S.msg = { t: err.message === "mission-existante"
+          ? "Une mission porte déjà ce code. Actualisez la page avant de réessayer. Les réponses existantes sont conservées."
+          : "Création impossible. Vérifiez le stockage du navigateur." };
+        rendre();
+      });
   }
 
   function importer(txt) {
@@ -2662,10 +2667,11 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
       .catch(function (err) { S.confirmeSupprCand = false; S.msg = { t: erreurMission(err, "Le candidat n'a pas pu être retiré. Réessayez dans un instant.") }; rendre(); });
   }
   function supprimerMission() {
-    var id = S.courant; if (!id) return;
-    S.db.doc("missions/" + id).delete()
+    var vue = S.confirmeSuppr;
+    if (!vue || vue.id !== S.courant) return;
+    return S.db.doc("missions/" + vue.id).delete(vue)
       .then(function () { S.courant = null; S.confirmeSuppr = false; S.msg = null; rendre(); })
-      .catch(function () { S.confirmeSuppr = false; S.msg = { t: "La mission n'a pas pu être supprimée." }; rendre(); });
+      .catch(function (err) { S.confirmeSuppr = false; S.msg = { t: erreurMission(err, "La mission n’a pas pu être supprimée.") }; rendre(); });
   }
   function secoursCode() {
     return '<details><summary>Conserver le code dans un fichier</summary>' +
@@ -2729,7 +2735,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
       return;
     }
     if (t.dataset.suppr) {
-      if (t.dataset.suppr === "demande") { S.confirmeSuppr = true; rendre(); }
+      if (t.dataset.suppr === "demande") { S.confirmeSuppr = missionCourante(); rendre(); }
       else if (t.dataset.suppr === "non") { S.confirmeSuppr = false; rendre(); }
       else supprimerMission();
       return;
@@ -2887,25 +2893,41 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
   var DB = {
     doc: function (chemin) {
       var id = chemin.split("/")[1];
+      function relire() {
+        var brut = localStorage.getItem(CLE);
+        var o = brut === null ? {} : JSON.parse(brut);
+        if (!o || typeof o !== "object" || Array.isArray(o)) throw new Error("stockage-illisible");
+        return o;
+      }
+      // La vue est celle de la demande initiale, même après un événement storage.
+      function verifier(vue) {
+        var o = relire();
+        var actuel = o && Object.prototype.hasOwnProperty.call(o,id) && o[id];
+        if (!actuel || !vue || vue.id !== id || actuel.nom !== vue.nom ||
+            (actuel.cree || "") !== (vue.cree || "") ||
+            JSON.stringify(actuel.reponses || []) !== JSON.stringify(vue.reponses || []) ||
+            JSON.stringify(actuel.v2 && actuel.v2.axes || null) !== JSON.stringify(vue.v2 || null)) {
+          throw new Error("mission-obsolete");
+        }
+        return o;
+      }
       return {
-        set: function (v) { return new Promise(function (ok) { var o = lireTout(); o[id] = v; ecrireTout(o); ok(); }); },
-        update: function (v, vue) {
-          return new Promise(function (ok) {
-            // Relire au moment de l’écriture, même si l’événement storage est encore en attente.
-            var o = JSON.parse(localStorage.getItem(CLE) || "{}");
-            var actuel = o && Object.prototype.hasOwnProperty.call(o,id) && o[id];
-            if (!actuel || !vue || vue.id !== id || actuel.nom !== vue.nom ||
-                (actuel.cree || "") !== (vue.cree || "") ||
-                JSON.stringify(actuel.reponses || []) !== JSON.stringify(vue.reponses || []) ||
-                JSON.stringify(actuel.v2 && actuel.v2.axes || null) !== JSON.stringify(vue.v2 || null)) {
-              throw new Error("mission-obsolete");
-            }
-            o[id] = Object.assign({}, actuel, v);
-            ecrireTout(o);
-            ok();
-          });
+        set: async function (v) {
+          var o = relire();
+          if (Object.prototype.hasOwnProperty.call(o,id)) throw new Error("mission-existante");
+          o[id] = v;
+          ecrireTout(o);
         },
-        delete: function () { return new Promise(function (ok) { var o = lireTout(); delete o[id]; ecrireTout(o); ok(); }); }
+        update: async function (v, vue) {
+          var o = verifier(vue);
+          o[id] = Object.assign({}, o[id], v);
+          ecrireTout(o);
+        },
+        delete: async function (vue) {
+          var o = verifier(vue);
+          delete o[id];
+          ecrireTout(o);
+        }
       };
     },
     collection: function () { return { onSnapshot: function (f) { abonnes.push(f); setTimeout(notifier, 0); } }; }

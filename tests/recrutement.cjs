@@ -778,3 +778,49 @@ async function ajoutConcurrent(){
  console.log('Vivier · ajout concurrent, suppression, remplacement, quota et nouvel essai OK')
 }
 ajoutConcurrent().catch(e=>{console.error(e);process.exitCode=1})
+
+async function cycleMission(){
+ const atelier={nom:'Atelier',cree:'2026-12-29',reponses:rows.slice(0,4)}
+ const autre={nom:'Autre',reponses:[]}
+ let raw=JSON.stringify({atelier,autre}),writes=0
+ const ctx={CLE:'missions',SLUG_LIBRE:'libre',slugify:()=> 'atelier',rendre(){},window:{scrollTo(){}},
+  localStorage:{getItem:()=>raw,setItem(k,v){writes++;raw=v}},S:{missions:[]}}
+ vm.runInNewContext(cut('var abonnes =','window.addEventListener("storage"')+
+  cut('function erreurMission','function pousserCandidat')+cut('function missionCourante','function importer(txt)')+
+  cut('function supprimerMission','function secoursCode'),ctx)
+ ctx.S.db=ctx.DB
+ await ctx.creerMission('Atelier')
+ assert.equal(writes,0,'Création concurrente sur un identifiant occupé')
+ assert.match(ctx.S.msg.t,/actualisez/i)
+ ctx.S.missions=[{id:'atelier',...atelier}]
+ await ctx.creerMission('Atelier')
+ assert.equal(ctx.S.courant,'atelier-2')
+ assert.deepEqual(JSON.parse(raw).atelier,atelier)
+ const demande=()=>vm.runInNewContext('(function(t){'+cut('if (t.dataset.suppr) {','if (t.dataset.q)')+'})({dataset:{suppr:"demande"}})',ctx)
+ ctx.S.courant='atelier'
+ demande()
+ raw=JSON.stringify({atelier:{...atelier,reponses:rows},autre})
+ ctx.S.missions=[{id:'atelier',...JSON.parse(raw).atelier}]
+ await ctx.supprimerMission()
+ assert.equal(writes,1,'Une nouvelle réponse invalide la confirmation')
+ assert.match(ctx.S.msg.t,/actualisez/i)
+ assert(!ctx.S.confirmeSuppr)
+ await ctx.supprimerMission()
+ assert.equal(writes,1)
+ demande()
+ await ctx.supprimerMission()
+ assert.equal(writes,2)
+ assert.deepEqual(JSON.parse(raw),{autre})
+ for(const bad of ['{','[]','null','"texte"','']){
+  raw=bad
+  await assert.rejects(ctx.DB.doc('missions/test').set(atelier))
+  assert.equal(raw,bad)
+ }
+ raw=null
+ await ctx.DB.doc('missions/premiere').set(atelier)
+ assert.deepEqual(JSON.parse(raw),{premiere:atelier})
+ await assert.rejects(ctx.DB.doc('missions/premiere').delete())
+ assert.deepEqual(JSON.parse(raw),{premiere:atelier})
+ console.log('Missions · collision, suffixe, confirmation périmée, suppression et stockage illisible OK')
+}
+cycleMission().catch(e=>{console.error(e);process.exitCode=1})
