@@ -182,8 +182,18 @@ function calc(){
 }
 function analysisHTML(){
  let r=calc();if(!r)return '<p class="info">Pour calculer la charge, cochez au moins une tâche, indiquez les heures mensuelles de chacun (zéro compris) et un besoin positif par tâche. Utilisez des heures entières.</p>';
- let {now,later,ids}=r,pending=ids.some(j=>d.t[j].v.includes(0)),over=d.p.some(p=>free(p)<0),fmt=(a,k)=>a.use[k].flatMap((h,i)=>h?[esc(person(i))+' '+h+' h']:[]).join(', ')||'—';
- return '<div class="info"><h2>'+now.total+' h à couvrir aujourd’hui</h2>Après les progressions cochées à l’étape 2, il resterait <b>'+later.total+' h par mois</b>. '+(pending?'Des niveaux restent à renseigner. ':'')+(over?'Attention, la charge existante dépasse déjà la capacité de certains collègues. Ce dépassement est à traiter séparément. ':'')+'</div>'+ids.map((j,k)=>'<div class="line"><b>'+esc(title(j))+' · '+d.t[j].h+' h</b><br>Aujourd’hui · '+fmt(now,k)+' · reste '+now.left[k]+' h<br>Après progression · '+fmt(later,k)+' · reste '+later.left[k]+' h</div>').join('')+'<p class="info warn">'+(pending||over?'Complétez les informations ou réexaminez la surcharge avant de décider. ':later.total?'Vérifiez si ce volume se répète, puis comparez réorganisation, temps partagé et recrutement. ':'Testez cette répartition avec les personnes concernées avant de renoncer au recrutement. ')+'Une personne à 100 % ne reçoit aucune heure supplémentaire.</p><small>Simulation à capacité constante, après apprentissage. Les heures sont divisibles et ne sont comptées qu’une fois. Réservez séparément le temps de formation. Vérifiez les horaires, les souhaits et la qualité sur des cas réels.</small>'
+ let {now,later,ids}=r,pending=ids.some(j=>d.t[j].v.includes(0)),over=d.p.some(p=>free(p)<0);
+ function fmt(plan,k){
+  const task=d.t[ids[k]];
+  return plan.use[k].flatMap((hours,i)=>{
+   const simulated=plan===later&&task.v[i]===3&&task.train[i];
+   if(simulated)return ['<strong>Autonomie simulée · '+esc(person(i))+' → '+hours+' h</strong>'];
+   return hours?[esc(person(i))+' '+hours+' h']:[]
+  }).join(', ')||'—'
+ }
+ const review=ids.some(j=>d.t[j].v.some((v,i)=>v===3&&d.t[j].train[i]))
+  ?'<p>La simulation suppose que les personnes indiquées auront acquis leur autonomie. Si vous recochez une mission, ses hypothèses sont conservées. Vérifiez-les à l’étape 2 « Futur poste ».</p>':'';
+ return '<div class="info"><h2>'+now.total+' h à couvrir aujourd’hui</h2>Après les progressions cochées à l’étape 2, il resterait <b>'+later.total+' h par mois</b>. '+(pending?'Des niveaux restent à renseigner. ':'')+(over?'Attention, la charge existante dépasse déjà la capacité de certains collègues. Ce dépassement est à traiter séparément. ':'')+'</div>'+review+ids.map((j,k)=>'<div class="line"><b>'+esc(title(j))+' · '+d.t[j].h+' h</b><br>Aujourd’hui · '+fmt(now,k)+' · reste '+now.left[k]+' h<br>Après progression · '+fmt(later,k)+' · reste '+later.left[k]+' h</div>').join('')+'<p class="info warn">'+(pending||over?'Complétez les informations ou réexaminez la surcharge avant de décider. ':later.total?'Vérifiez si ce volume se répète, puis comparez réorganisation, temps partagé et recrutement. ':'Testez cette répartition avec les personnes concernées avant de renoncer au recrutement. ')+'Une personne à 100 % ne reçoit aucune heure supplémentaire.</p><small>Simulation à capacité constante, après apprentissage. Les heures sont divisibles et ne sont comptées qu’une fois. Réservez séparément le temps de formation. Vérifiez les horaires, les souhaits et la qualité sur des cas réels.</small>'
 }
 function result(){el('transferStatus').textContent='';d.p.forEach((p,i)=>{let n=free(p);el('free'+i).textContent=n===null?'À compléter':n<0?'Surcharge de '+(-n)+' h':n+' h libres'+(+p[1]?' · '+Math.round(100*p[2]/p[1])+' % occupé':'')});el('res').innerHTML=analysisHTML()}
 // Les mêmes lignes restent ensemble pour comparer les groupes de collègues.
