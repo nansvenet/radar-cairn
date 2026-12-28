@@ -221,3 +221,40 @@ async function fichierPoste(){
  console.log('Fichier poste OK · refus URL et clic, reprise du Blob, 34 h puis 14 h, matrice préservée')
 }
 fichierPoste().catch(e=>{console.error(e);process.exitCode=1})
+
+async function soldeIdentique(){
+ const {get,run,ctx}=app('besoin.html')
+ const copies=[]
+ ctx.navigator={clipboard:{writeText:async text=>copies.push(text)}}
+ run(`d={...fresh(-1),role:'ADV',target:'140',t:[['Relances','6','0',0],['Contrôle','6','0',0]],p:[['ADV','6',[2,0]]],decision:'Former au contrôle',gates:[true,true,true,true]};draw()`)
+ const edit=(j,v)=>get('edit').oninput({target:{dataset:{k:'m:0:'+j},value:String(v)}})
+ const message=get('message'),copy=get('copy'),initial=message.value
+ message.value+=' 6 h de Contrôle restent à couvrir.';message.oninput()
+ run('update()')
+ assert.equal(copy.disabled,false)
+ edit(0,2)
+ assert(run('d.gates.every(Boolean)'))
+ assert(get('changes').hidden)
+ assert.equal(run('solve(d,2).left.join()'),'0,6')
+ edit(0,0);edit(1,2)
+ assert.equal(run('solve(d,2).left.join()'),'6,0')
+ assert.equal(run('proposal'),initial)
+ assert.equal(copy.disabled,true)
+ assert.equal(get('changes').hidden,false)
+ assert.match(message.value,/Contrôle/)
+ await copy.onclick()
+ assert.deepEqual(copies,[])
+ assert(run('d.gates.every(x=>!x)'))
+ assert.match(get('record').textContent,/À revalider.*Former au contrôle/)
+ assert.match(get('ready').textContent,/À revalider/)
+ message.value=message.value.replace('Contrôle','Relances');message.oninput()
+ assert(copy.disabled)
+ get('review').onclick()
+ await copy.onclick()
+ assert.deepEqual(copies,[message.value])
+ for(let g=0;g<4;g++)get('decide').oninput({target:{dataset:{g:String(g)},checked:true}})
+ assert.doesNotMatch(get('record').textContent,/À revalider/)
+ assert(!copy.disabled)
+ console.log('Même solde · permutation, brouillon, relecture et décision imprimable OK')
+}
+soldeIdentique().catch(e=>{console.error(e);process.exitCode=1})

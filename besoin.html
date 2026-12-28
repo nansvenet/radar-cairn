@@ -31,13 +31,13 @@ header a.brand:focus-visible{outline:3px solid currentColor;outline-offset:3px}
 <div class="print" id="record"></div><div class="note" id="ready"></div>
 <div class="row no"><button id="print2">Imprimer la synthèse</button><button id="help">Préparer une demande d’accompagnement</button></div><div id="request" class="no" hidden>
 <div id="changes" hidden class="note warm">
-<strong role="status">Le diagnostic a changé. Vérifiez votre texte avant de le copier.</strong>
+<strong role="status">Le diagnostic a changé. Vérifiez les heures par mission et les personnes disponibles, même si le total reste identique.</strong>
 <p>Proposition à jour</p><p id="latest"></p>
 <button id="regenerate">Remplacer mon texte par cette proposition</button>
 </div>
 <label>Mon brouillon<textarea id="message" rows="7" aria-describedby="draftInfo"></textarea></label>
 <p id="draftInfo" class="sub">Vos retouches restent dans cet onglet. Copiez-les avant de quitter. Le fichier JSON exclut le brouillon. Aucun envoi automatique.</p>
-<button id="review" hidden>J’ai vérifié les chiffres de mon texte</button>
+<button id="review" hidden>J’ai vérifié mon texte avec le diagnostic actuel</button>
 <button id="copy">Copier la demande</button> <small>cairn.affinites@gmail.com</small></div></section>
 <div class="print printmatrix wrap" id="appendix"></div>
 <details><summary>Calcul, limites et confidentialité</summary><p>Le calcul répartit des heures divisibles entre les personnes disponibles et les tâches qu’elles savent traiter. Il maximise d’abord les heures récurrentes couvertes, puis les autres, en réorganisant si nécessaire les affectations. En cas d’égalité, l’ordre de saisie peut modifier la répartition proposée.</p><p>La simulation après formation suppose que toutes les personnes « À former » ont acquis l’autonomie. Les délais, coûts de formation, horaires simultanés, habilitations, congés et contraintes de coordination doivent être vérifiés par le manager. La comparaison au volume du poste est indicative. Les résultats ne mesurent pas la performance des personnes.</p><p>Aucun compte ni transmission automatique. Les exports contiennent les informations saisies en clair. Limitez les données personnelles et conservez vos fichiers dans un emplacement protégé.</p></details>
@@ -55,8 +55,15 @@ function fresh(i){let [role,t,p]=i<0?['',[['','','0',2]],[['','',[4]]]]:structur
 let d=fresh(0),dirty=false,draftEdited=false;
 let revision=0,lecture=0;
 let proposal='',reviewed='';
+// Deux répartitions différentes peuvent donner exactement la même synthèse.
+function diagnosticKey(){
+ const hours=v=>String(v).trim()===''?null:+v;
+ return JSON.stringify([d.role.trim(),hours(d.target),
+  d.t.map(([name,h,skip,period])=>[name.trim(),hours(h),hours(skip),period]),
+  d.p.map(([name,h,levels])=>[name.trim(),hours(h),levels])])
+}
 function draftStatus(){
- const stale=draftEdited && reviewed!==proposal;
+ const stale=draftEdited && reviewed!==diagnosticKey();
  $('changes').hidden=$('review').hidden=!stale;
  $('latest').textContent=stale?proposal:'';
  $('copy').disabled=stale||!$('message').value.trim()||!!issue();
@@ -70,12 +77,12 @@ function resetDraft(){
  draftStatus()
 }
 $('message').oninput=()=>{revision++;draftEdited=true;draftStatus()};
-$('review').onclick=()=>{revision++;reviewed=proposal;draftStatus();$('message').focus()};
+$('review').onclick=()=>{revision++;reviewed=diagnosticKey();draftStatus();$('message').focus()};
 $('regenerate').onclick=()=>{
  if(!confirm('Remplacer votre brouillon et effacer vos retouches ?'))return;
  revision++;
  $('message').value=proposal;
- reviewed=proposal;
+ reviewed=diagnosticKey();
  draftEdited=false;
  draftStatus();
  $('message').focus()
@@ -174,25 +181,29 @@ function update(){
  proposal='Bonjour, nous souhaitons un regard extérieur sur '+(train.length?'un projet de formation et de répartition du travail':c.by[0]?'le dimensionnement d’un poste':'l’organisation de notre équipe')+'. Nous avons estimé '+hours(vol)+' de charge mensuelle supplémentaire. '+bilan+' Pourrions-nous en discuter ?';
  if(!draftEdited){
   $('message').value=proposal;
-  reviewed=proposal;
+  reviewed=diagnosticKey();
  }
  draftStatus();
  record()
 }
 function record(){
- $('record').textContent=checks.map((s,i)=>(d.gates[i]?'Validé · ':'À vérifier · ')+s).join('\n')+'\nRésultat à 30 jours · '+d.goal+'\nResponsable · '+d.owner+'     Prochain point · '+d.date+'\nDécision · '+d.decision;
- $('ready').textContent=d.gates.every(Boolean)&&d.goal.trim()&&d.owner.trim()&&d.date?'Les vérifications sont renseignées. Consignez la décision avec l’équipe.':'Décision à documenter. Une case non confirmée mérite une discussion avant toute annonce.'
+ const pending=d.decision.trim()&&!d.gates.every(Boolean);
+ const warning=pending?'À revalider · ':'';
+ $('record').textContent=checks.map((s,i)=>(d.gates[i]?'Validé · ':'À vérifier · ')+s).join('\n')+'\nRésultat à 30 jours · '+d.goal+'\nResponsable · '+d.owner+'     Prochain point · '+d.date+'\nDécision · '+warning+d.decision;
+ $('ready').textContent=pending?warning+'Relisez la décision avec l’équipe et confirmez les quatre vérifications ci-dessus.':d.gates.every(Boolean)&&d.goal.trim()&&d.owner.trim()&&d.date?'Les vérifications sont renseignées. Consignez la décision avec l’équipe.':'Décision à documenter. Une case non confirmée mérite une discussion avant toute annonce.'
 }
 function modified(){revision++;dirty=true;d.gates.fill(false);$('gates').querySelectorAll('input').forEach(e=>e.checked=false)}
 $('edit').oninput=e=>{
  let a=e.target,k=a.dataset.k;
+ const previous=diagnosticKey();
  if(!k){if(['role','target'].includes(a.id))d[a.id]=a.value;else return}
  else{
   let [kind,i,j]=k.split(':');
   if(kind==='m'){d.p[i][2][j]=+a.value;a.className='v'+a.value}
   else {d[kind][i][j]=j==='3'?+a.value:a.value;if(j==='0')matrix()}
  }
- modified();update()
+ if(previous!==diagnosticKey())modified();else {revision++;dirty=true}
+ update()
 };
 $('edit').onclick=e=>{
  let k=e.target.dataset.del;if(!k)return;
