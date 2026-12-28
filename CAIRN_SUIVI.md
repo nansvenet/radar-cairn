@@ -281,3 +281,10 @@ Test à reprendre lors des prochaines sessions, note non comptée comme livraiso
 - tests/recrutement.cjs — échec initial puis succès. Deux écarts compensés, un seul écart, accord réel simulé, faible différence et faible importance. Dix questions distinctes, cinq par interlocuteur, aucun axe envoyé à Cairn 90 dans le cas compensé. Huit scripts Node tests/*.cjs réussis.
 - Limites — simulation sans retour terrain. Chromium local sans exécutable. Vérifier la pagination avec les questions longues. Le détail vise les réponses de l’équipe, les différences avec la direction restent analysées par moyenne.
 - Prochaine priorité — vérifier si le vivier du pilote expose un classement chiffré susceptible d’être pris pour une recommandation de recrutement. Examiner la présentation et la navigation avant modification.
+
+## Session 35 · 28 décembre 2026 à 20 h 20 (Paris)
+- Départ vérifié à 654882ff232b27a6f1d770b99d11a9f29c7bac32 sur cairn-v2-pilote. Dans une mission prête, le vivier classait les candidats par frictions puis score, affichait des pourcentages et limitait l’accès aux vingt premiers.
+- index.html — retrait du calcul et du tri de compatibilité, des jauges et des verdicts. Tous les profils restants apparaissent dans l’ordre du vivier. Ajout manuel conservé avec bouton nommé par profil et rappel de vérifier l’intérêt pour le poste. Textes harmonisés, liste sur une colonne mobile et volet du vivier exclu de l’impression de mission.
+- tests/recrutement.cjs — 26 profils fictifs dont un déjà lié, échec initial avec 20 profils sur les 25 attendus puis 25 disponibles. Même HTML après changement de toutes les réponses, ordre et échappement contrôlés, adresses absentes du volet, états en attente et entièrement associé vérifiés. Huit scripts Node tests/*.cjs réussis.
+- Limites — HTML simulé, Chromium local sans exécutable. Affichage mobile, impression effective et clic d’ajout en navigateur à confirmer. La liste complète peut être longue.
+- Prochaine priorité — tester l’ajout manuel depuis le vivier si la mission a été modifiée dans un autre onglet et vérifier le comportement en cas d’échec de sauvegarde.

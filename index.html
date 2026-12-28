@@ -369,11 +369,8 @@ textarea.code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-siz
 .profil-l .poles { font-size: 11px; }
 .carte-profil .doc-foot span { flex: 1; }
 .viv-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.viv-item { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.viv-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .viv-id { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
-.viv-score { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 8px; align-items: center; font-size: 13px; }
-.viv-score .jauge-f i.ok { background: var(--ok); } .viv-score .jauge-f i.warn { background: #C98A1B; } .viv-score .jauge-f i.crit { background: var(--crit); }
-.viv-simple .viv-item { grid-template-columns: minmax(0, 1fr) auto; }
 @media (max-width: 640px) { .viv-item { grid-template-columns: 1fr; } }
 /* Rapport : visuels de lecture rapide */
 .track .bande { position: absolute; top: 8px; height: 8px; border-radius: 4px; opacity: .3; }
@@ -1179,7 +1176,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
       h += '</ul>';
     }
     var nv = lireVivier().length;
-    h += '<section class="panel stack"><h2>Vivier de candidats</h2><p class="small">Les candidats qui passent le test libre et acceptent d\'être proposés à des entreprises. Chaque mission les classe par compatibilité.</p>' +
+    h += '<section class="panel stack"><h2>Vivier de candidats</h2><p class="small">Les candidats qui passent le test libre et acceptent d\'être proposés à des entreprises. Vous choisissez les profils à associer à chaque mission.</p>' +
       '<div class="row"><span class="chip num">' + pl(nv, "candidat") + '</span><button type="button" class="grow" data-vivier="1">Ouvrir le vivier</button></div></section>';
     return h;
   }
@@ -1220,7 +1217,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
       '<textarea id="in-code" required placeholder="CAIRN-…" class="code" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>' +
       '<div class="row"><button type="submit" id="btn-import">Ajouter</button></div>' + blocMsg() + '</form>';
     if (an.pret) h += '<details class="panel"><summary>En option · Comparer direction et équipe</summary>' + vueAnalyse(an) + vueSocle(an) + vueV2(m, an) + '<a href="test.html#exemple-direction">Découvrir le rapport dirigeant sur un exemple fictif</a></details>';
-    if (lireVivier().length) h += '<details class="panel"><summary>Explorer le vivier</summary>'+blocVivierMission(m, an)+'</details>';
+    if (lireVivier().length) h += '<details class="panel no-print"><summary>Explorer le vivier</summary>'+blocVivierMission(m, an)+'</details>';
 
     h += '<div class="row">' + (S.confirmeSuppr
       ? '<span class="small">Supprimer cette mission et ses réponses ?</span><button type="button" class="danger" data-suppr="oui">Oui, supprimer</button><button type="button" class="ghost" data-suppr="non">Annuler</button>'
@@ -2370,7 +2367,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
       '<span class="small" id="partage-etat" role="status"></span>' +
       '<p class="small">Ces formats reprennent les sept tendances et la signature facultative de la carte. Laissez ce champ vide pour partager sans nom. Toute personne disposant du lien peut consulter le profil et le transmettre.</p></details>';
     h += '<section class="panel stack vivier-rejoindre no-print"><p class="label">Facultatif</p><h2>Rejoindre le vivier Cairn Affinités</h2>' +
-      '<p>Nous présentons des candidats à des PME et ETI dont le fonctionnement réel, mesuré auprès de leurs équipes, correspond à leur profil. Gratuit et sans engagement.</p>';
+      '<p>Vous pouvez transmettre votre profil à Cairn Affinités pour être proposé à des PME et ETI. Le radar aide à préparer les échanges sur les conditions de travail. Gratuit et sans engagement.</p>';
     if (vv.ok) {
       h += '<p class="msg good" role="status">Votre demande est prête. Vérifiez le destinataire et envoyez le courriel depuis votre messagerie. Si elle ne s’ouvre pas, transmettez le code à ' + esc(CFG.email || "Cairn Affinités") + '.</p>' +
         '<textarea id="out-code" class="code nt" aria-label="Code de réponse confidentiel" spellcheck="false" readonly>' + esc(r.code) + '</textarea>' +
@@ -2542,28 +2539,16 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     try { ecrireVivier(v); S.msg = { ok: true, t: r.n + " ajouté·e au vivier." }; } catch (e) { S.msg = { t: "Le vivier n'a pas pu être enregistré sur cet appareil." }; }
     rendre();
   }
-  function scoreVivier(an, x) {
-    var res = analyserCandidat(an, { v: x.a.split("").map(Number) });
-    var num = 0, den = 0, nf = 0, nd = 0;
-    res.axes.forEach(function (a) { num += a.imp * Math.min(a.gap, 2); den += a.imp * 2; if (a.st[0] === "crit") nf++; else if (a.st[0] === "warn") nd++; });
-    return { x: x, score: Math.max(0, Math.round(100 * (1 - num / (den || 1)))), nf: nf, nd: nd };
-  }
   function blocVivierMission(m, an) {
-    var v = lireVivier(), deja = {};
-    (m.reponses || []).forEach(function (x) { deja[x.i] = 1; });
-    var h = '<section class="panel stack"><h2>Vivier : candidats compatibles</h2>';
-    if (!v.length) return h + '<p class="small">Votre vivier est vide. Partagez le lien du test candidat libre, puis ajoutez les codes reçus dans le vivier (page des missions).</p></section>';
-    if (!an.pret) return h + '<p class="small">Le classement du vivier s\'affichera dès que le radar de cette mission sera prêt.</p></section>';
-    var liste = v.filter(function (x) { return !deja[x.i]; }).map(function (x) { return scoreVivier(an, x); })
-      .sort(function (a, b) { return (a.nf - b.nf) || (b.score - a.score); });
-    if (!liste.length) return h + '<p class="small">Tous les candidats du vivier sont déjà dans cette mission.</p></section>';
-    h += '<p class="small">Classés du plus au moins compatible avec ce que vit l\'équipe, en tenant compte de ce qui compte pour chaque candidat. Ajoutez un candidat à la mission pour obtenir son rapport et sa fiche d\'entretien.</p><ul class="viv-liste">';
-    liste.slice(0, 20).forEach(function (s) {
-      var x = s.x, st = s.nf ? "crit" : s.nd > 2 ? "warn" : "ok";
+    var h = '<section class="panel stack"><h2>Profils du vivier</h2>';
+    if (!an.pret) return h + '<p class="small">Les profils seront accessibles dès que le radar de cette mission sera prêt.</p></section>';
+    var deja = new Set((m.reponses || []).map(function (r) { return r.i; }));
+    var liste = lireVivier().filter(function (x) { return !deja.has(x.i); });
+    if (!liste.length) return h + '<p class="small">Aucun autre profil à ajouter à cette mission.</p></section>';
+    h += '<p class="small">' + pl(liste.length, "profil") + ' par ordre d’ajout au vivier, du plus récent au plus ancien. Vérifiez avec la personne son intérêt pour le poste avant de l’ajouter. Le radar sert à préparer l’entretien.</p><ul class="viv-liste">';
+    liste.forEach(function (x) {
       h += '<li class="viv-item"><div class="viv-id"><b>' + esc(x.n) + '</b><span class="small">' + esc([x.j, x.l].filter(Boolean).join(" · ") || "—") + '</span></div>' +
-        '<div class="viv-score"><span class="jauge-f"><i class="' + st + '" style="width:' + s.score + '%"></i></span><span class="num">' + s.score + ' %</span></div>' +
-        '<span class="pill ' + st + '">' + (s.nf ? pl(s.nf, "friction") : s.nd ? pl(s.nd, "point") + " à discuter" : "Compatible") + '</span>' +
-        '<button type="button" class="ghost" data-pousser="' + esc(x.i) + '">Ajouter à la mission</button></li>';
+        '<button type="button" class="ghost" data-pousser="' + esc(x.i) + '" aria-label="Ajouter à la mission · ' + esc(x.n) + '">Ajouter à la mission</button></li>';
     });
     return h + '</ul></section>';
   }
@@ -2580,7 +2565,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
   function vueVivier() {
     var v = lireVivier();
     var h = '<div class="stack"><a href="#cabinet" data-retourv="1" class="small">← Mes recrutements</a><h1>Vivier de candidats</h1>' +
-      '<p class="lead">Les candidats qui passent le test libre et acceptent d\'être proposés vous envoient un code. Ajoutez-le ici : chaque mission classera ensuite le vivier par compatibilité.</p></div>';
+      '<p class="lead">Les candidats qui passent le test libre et acceptent d\'être proposés vous envoient un code. Ajoutez ce code ici, puis ouvrez « Explorer le vivier » dans la mission concernée.</p></div>';
     h += '<section class="panel stack"><h2>Lien du test candidat libre</h2><p class="small">À partager sur LinkedIn, dans vos annonces ou par message.</p>' + blocLien("Test candidat libre", SLUG_LIBRE) + '</section>';
     h += '<form id="f-vivier" class="panel stack no-print"><h2>Ajouter un candidat</h2><label class="small" for="in-code-v">Collez le message ou le code reçu par e-mail. Un seul code CAIRN- à la fois.</label>' +
       '<textarea id="in-code-v" class="code" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>' +
@@ -2588,7 +2573,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     h += '<section class="stack"><h2>' + pl(v.length, "candidat") + '</h2>';
     if (!v.length) h += '<p class="small">Aucun candidat pour l\'instant.</p>';
     else {
-      h += '<ul class="viv-liste viv-simple">';
+      h += '<ul class="viv-liste">';
       v.forEach(function (x) {
         h += '<li class="viv-item"><div class="viv-id"><b>' + esc(x.n) + '</b><span class="small">' + esc([x.j, x.l, x.t].filter(Boolean).join(" · ")) + '</span>' +
           (x.e ? '<a class="small" href="mailto:' + esc(x.e) + '">' + esc(x.e) + '</a>' : "") + '</div>' +
@@ -2636,7 +2621,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     var r = lireImport(txt, "in-code");
     if (!r) return;
     if (r.ancien) { S.msg = { t: "Ce code vient d'une version précédente du questionnaire. Demandez au répondant de refaire le questionnaire actuel." }; return rendre(); }
-    if (r.m === SLUG_LIBRE) { S.msg = { t: "Ce code vient d'un candidat libre : ajoutez-le dans le vivier (page des missions), il apparaîtra ensuite dans le classement de cette mission." }; return rendre(); }
+    if (r.m === SLUG_LIBRE) { S.msg = { t: "Ce code vient d'un candidat libre : ajoutez-le dans le vivier (page des missions), puis ouvrez « Explorer le vivier » dans cette mission." }; return rendre(); }
     if (r.m !== m.id) { S.msg = { t: "Ce code appartient à la mission « " + r.m + " », pas à celle-ci." }; return rendre(); }
     if (r.w === 2) {
       if (!m.v2) { S.msg = { t: "Ce code est une réponse de vague 2, mais la vague 2 n'est pas lancée pour cette mission." }; return rendre(); }

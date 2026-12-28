@@ -318,7 +318,7 @@ async function importRH(){
   lireVivier:()=>vivier.slice(),ecrireVivier:v=>{vivier=v},
   S:{courant:'atelier',missions:[dossier],db:{doc:()=>({update:async data=>{writes++;Object.assign(dossier,data)}})}}}
  vm.runInNewContext(cut('var AXES','var S =')+cut('function missionCourante','function creerMission')+
-  cut('function importer(txt)','function lancerV2')+cut('function relireImport','function scoreVivier'),rh)
+  cut('function importer(txt)','function lancerV2')+cut('function relireImport','function blocVivierMission'),rh)
  const code=(i,m='atelier')=>rh.encodeReponse({v:4,m,i,r:'c',n:'Profil fictif',a:'3'.repeat(35)})
  const one=code('test01'),two=code('test02')
  const mail=s=>'Bonjour, voici mon code.\n'+s+'\nMerci beaucoup'
@@ -708,3 +708,24 @@ function carteCandidate(){
  console.log('Carte principale OK · signature, fond, concurrence, SVG, délai, refus et sortie')
 }
 carteCandidate()
+
+// Les réponses ne doivent ni ordonner le vivier ni exclure des profils.
+{
+ const pool=Array.from({length:26},(_,i)=>({i:'testpool'+i,n:'Profil <'+i+'>',j:'ADV',l:'Paris',e:'privé'+i+'@example.invalid',a:(i%2?'3':'1').repeat(35)}))
+ const context={...x,lireVivier:()=>pool}
+ vm.runInNewContext(cut('function importerVivier','function pousserCandidat'),context)
+ const mission={...m,reponses:[...m.reponses,{i:pool[3].i}]}
+ const render=()=>context.blocVivierMission(mission,a)
+ const html=render()
+ const ids=Array.from(html.matchAll(/data-pousser="([^"]+)"/g),match=>match[1])
+ assert.equal(ids.length,25)
+ assert.deepEqual(ids,pool.filter((_,i)=>i!==3).map(p=>p.i))
+ assert(!/friction|compatible|viv-score|%|@example|<25>/.test(html))
+ assert(html.includes('Profil &lt;25&gt;'))
+ pool.forEach(p=>{p.a='5'.repeat(35)})
+ assert.equal(render(),html)
+ assert(!context.blocVivierMission(mission,{pret:false}).includes('data-pousser'))
+ assert(!context.blocVivierMission({reponses:pool},a).includes('data-pousser'))
+ assert(!idx.includes('scoreVivier'))
+ console.log('Vivier · 25 profils accessibles, ordre inchangé, doublon exclu, coordonnées masquées')
+}
