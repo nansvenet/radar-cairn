@@ -28,6 +28,7 @@ header a.brand{display:inline-flex;align-items:center;min-height:44px;color:inhe
 header a.brand:focus-visible{outline:3px solid currentColor;outline-offset:3px}
 .allocation{table-layout:fixed;margin:1em 0;overflow-wrap:anywhere}
 .allocation th,.allocation td{position:static;min-width:0;max-width:none;padding:6px}
+.skillsPrint td{text-align:left;font-weight:400}
 .allocation strong{display:block;color:#144441}
 .allocation tfoot{background:#eef4ef;font-weight:bold}
 @media print{
@@ -147,13 +148,37 @@ function refreshSummary(){
 }
 function show(i){tab=i;for(let n=0;n<3;n++)el('s'+n).hidden=n!==i;document.querySelectorAll('nav button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));if(i===1)el('coverage').innerHTML=report(false);if(i===2)work();window.scrollTo(0,0)}
 function group(t){return t.v.includes(4)?0:t.v.includes(0)?3:t.v.includes(3)?1:2}
+function printMission(j){
+ const t=d.t[j],groups=new Map();
+ t.v.forEach((v,i)=>{
+  const label=v===3&&t.train[i]?'Progression simulée':v===0?'À renseigner':levels[v];
+  if(!groups.has(label))groups.set(label,[]);
+  groups.get(label).push(esc(person(i)))
+ });
+ const count=groups.get('Autonome')?.length||0;
+ const status=count===0?'Aucun relais autonome confirmé':count===1?'Une seule personne autonome':count+' personnes autonomes';
+ let rows='';
+ for(const label of ['Autonome','Progression simulée','À approfondir','Formation nécessaire','Aucune compétence constatée','À renseigner']){
+  const names=groups.get(label)||[];
+  for(let i=0;i<names.length;i+=5){
+   rows+='<tr><th scope="row">'+label+(i?' (suite)':'')+'</th><td>'+names.slice(i,i+5).join(' · ')+'</td></tr>'
+  }
+ }
+ const advice=t.v.includes(3)?validationAdvice:group(t)===2?trainingAdvice:'';
+ return '<table class="allocation skillsPrint"><colgroup><col style="width:28%"><col></colgroup>'+
+  '<thead><tr><th colspan="2">'+esc(title(j))+' — '+status+'</th></tr></thead><tbody>'+rows+'</tbody>'+
+  (advice?'<tfoot><tr><td colspan="2">'+advice+'</td></tr></tfoot>':'')+'</table>'
+}
+const validationAdvice='Tester deux cas courants et une exception, puis valider les résultats avec un référent qualifié dont la disponibilité a été confirmée.';
+const trainingAdvice='Aucune reprise rapide identifiée. Chiffrer le délai de formation et comparer avec un renfort externe.';
 function report(print){
  const conflict=duplicatePerson();if(conflict)return personWarning(conflict);
  let ids=selected(),stat=['Déjà couvertes','À approfondir','Formation ou apport externe','À compléter'];
  if(!ids.length)return '<p class="info">Cochez les tâches du poste dans la première colonne de la matrice.</p>';
  return '<div class="stats">'+stat.map((s,i)=>'<div><b>'+ids.filter(j=>group(d.t[j])===i).length+'</b>'+s+'</div>').join('')+'</div><p>Une tâche est couverte si au moins une personne est autonome. La disponibilité se vérifie séparément. Les candidats à un perfectionnement sont à confirmer avec eux.</p>'+ids.map(j=>{
- let t=d.t[j],people=n=>t.v.flatMap((v,i)=>v===n?[esc(person(i))]:[]),a=people(4),b=people(3),c=people(2);
- return '<div class="line"><h3>'+esc(title(j))+'</h3>'+(a.length?'Autonomie · '+a.join(', ')+(a.length===1?' — un seul relais identifié.':''):'Aucun relais autonome confirmé.')+(people(0).length?'<p>À renseigner · '+people(0).join(', ')+'</p>':'')+(b.length?'<p>Perfectionnement possible · '+b.join(', ')+'. Tester deux cas courants et une exception, puis valider les résultats avec '+(a.length?a[0]:'un référent qualifié à trouver')+'.</p>':'')+(c.length?'<p>Formation structurée à prévoir si la mission est confiée à '+c.join(', ')+'.</p>':'')+(group(t)===2?'<p class="info warn">Aucune reprise rapide identifiée. Chiffrer le délai de formation et comparer avec un renfort externe.</p>':'')+t.v.map((n,i)=>n!==3?'':print?(t.train[i]?'<p>Hypothèse de progression retenue · '+esc(person(i))+'</p>':''):'<label><input type="checkbox" data-train="'+j+','+i+'" '+(t.train[i]?'checked':'')+'>Simuler l’autonomie de '+esc(person(i))+' après validation</label>').join('')+'</div>'
+ if(print&&d.p.length>6)return printMission(j);
+ let t=d.t[j],people=n=>t.v.flatMap((v,i)=>v===n?[esc(person(i))]:[]),a=people(4),b=t.v.flatMap((v,i)=>v===3?[esc(person(i))+(print&&t.train[i]?' (progression simulée)':'')]:[]),c=people(2);
+ return '<div class="line"><h3>'+esc(title(j))+'</h3>'+(a.length?'Autonomie · '+a.join(', ')+(a.length===1?' — un seul relais identifié.':''):'Aucun relais autonome confirmé.')+(people(0).length?'<p>À renseigner · '+people(0).join(', ')+'</p>':'')+(b.length?'<p>Perfectionnement possible · '+b.join(', ')+'. '+validationAdvice+'</p>':'')+(c.length?'<p>Formation structurée à prévoir si la mission est confiée à '+c.join(', ')+'.</p>':'')+(group(t)===2?'<p class="info warn">'+trainingAdvice+'</p>':'')+t.v.map((n,i)=>print||n!==3?'':'<label><input type="checkbox" data-train="'+j+','+i+'" '+(t.train[i]?'checked':'')+'>Simuler l’autonomie de '+esc(person(i))+' après validation</label>').join('')+'</div>'
  }).join('')
 }
 function solve(x,mode){
