@@ -852,7 +852,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     return out;
   }
   function analyserCandidat(an, c) {
-    return {
+    var result = {
       axes: an.axes.map(function (a, ai) {
         var cm = mean(c.v.slice(ai * PER, ai * PER + PER)), imp = c.v[NSTYLE + ai];
         var gE = Math.abs(cm - a.em), gD = Math.abs(cm - a.dm);
@@ -863,6 +863,14 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
         return { ai: it.ai, stem: it.stem, g: it.g, d: it.d, em: it.em, cm: c.v[k], gap: Math.abs(c.v[k] - it.em) };
       })
     };
+    // Même seuil que le détail RH. Garder les moyennes et les niveaux inchangés.
+    result.axes.forEach(function(a,ai){
+      if(a.imp<3 || a.gap>=.75)return;
+      var cas=result.items.filter(function(it){return it.ai===ai&&it.gap>=1.5;})
+        .sort(function(x,y){return y.gap-x.gap;});
+      if(cas.length)a.situations=cas;
+    });
+    return result;
   }
 
   /* ---------- État ---------- */
@@ -1458,7 +1466,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     var ordre=axes.map(function(a,i){
       var delta=Math.max(Math.abs(a.cm-a.dm),Math.abs(a.cm-a.em));
       return {i:i,a:a,delta:delta,priorite:delta>=1.5&&a.imp>=3?2:delta>=.75?1:0};
-    }).sort(function(a,b){return b.priorite-a.priorite||(a.priorite && b.delta-a.delta)||b.a.imp-a.a.imp||a.i-b.i;});
+    }).sort(function(a,b){return b.priorite-a.priorite||(a.priorite && b.delta-a.delta)||(!a.priorite && Number(!!b.a.situations)-Number(!!a.a.situations))||b.a.imp-a.a.imp||a.i-b.i;});
     var result=[];
     function ajouter(v,k){
       var a=v.a;
@@ -1466,7 +1474,16 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
       if(Math.abs(a.cm-a.dm)>=.75)sources.push("direction");
       if(Math.abs(a.cm-a.em)>=.75)sources.push("équipe");
       var contexte=sources.length?"Écart · "+sources.join(" et "):v.delta<1e-9?"Mêmes moyennes":"Moyennes proches";
-      result.push({theme:a.nom,qui:k%2?"Manager":"Candidat",q:questions[v.i][k],niveau:v.priorite,repere:contexte+" · Candidat "+fr(a.cm)+" · Direction "+fr(a.dm)+" · Équipe "+fr(a.em)+" · Importance "+a.imp+"/5"});
+      var question=questions[v.i][k];
+      if(a.situations){
+        contexte+=" · Détail équipe à vérifier";
+        var cas=a.situations[k]||(k===1&&a.situations[0]);
+        if(cas){
+          question="« "+avecPoints(cas.stem)+" » Entre « "+cas.g+" » et « "+cas.d+" », "+
+            (k%2?"comment l’équipe a-t-elle procédé la dernière fois ?":"quelle pratique vous convient et dans quel contexte ?");
+        }
+      }
+      result.push({theme:a.nom,qui:k%2?"Manager":"Candidat",q:question,niveau:v.priorite,repere:contexte+" · Candidat "+fr(a.cm)+" · Direction "+fr(a.dm)+" · Équipe "+fr(a.em)+" · Importance "+a.imp+"/5"});
     }
     // Deux voix par thème prioritaire. En cas d’accord, répartir les relances.
     var paires=ordre[2].priorite===ordre[0].priorite?3:ordre[1].priorite?2:1;
@@ -1479,7 +1496,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
   function pagesGuide(axes){
     var lignes=guideEntretien(axes);
     return [0,5].map(function(debut){
-      return '<section class="feuille guide-rh"><div class="entete">Cairn Affinités · Guide RH · '+(debut?2:1)+'/2</div><h2>'+(debut?"Compléter l’échange":"Les questions à poser")+'</h2><p class="small">Posez les questions au manager et au candidat séparément. Le guide signale un écart à partir de 0,75 point avec la direction ou l’équipe avant arrondi. À égalité, l’ordre du questionnaire départage les thèmes de même importance.</p>'+
+      return '<section class="feuille guide-rh"><div class="entete">Cairn Affinités · Guide RH · '+(debut?2:1)+'/2</div><h2>'+(debut?"Compléter l’échange":"Les questions à poser")+'</h2><p class="small">Posez les questions au manager et au candidat séparément. Le guide signale un écart à partir de 0,75 point avec la direction ou l’équipe avant arrondi. Une moyenne proche peut masquer un écart de 1,5 point ou plus sur une situation importante.</p>'+
       lignes.slice(debut,debut+5).map(function(l,i){
         var style=l.niveau===2?"Priorité":l.niveau?"À clarifier":"À confirmer";
         return '<div class="theme"><label><input type="checkbox" aria-label="Question '+(debut+i+1)+' abordée · '+l.qui+' · '+esc(l.theme)+'"> <b>'+String(debut+i+1).padStart(2,"0")+' · '+l.qui+' · '+esc(l.theme)+' · '+style+'</b></label><p>'+esc(l.q)+'</p><small>'+esc(l.repere)+'</small></div>';
@@ -1553,15 +1570,16 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
         if(i) h+='<h3>'+esc(a.nom)+'</h3>';
         var ai=res.axes.indexOf(a);
         var lecture=a.st[0]==="ok"?"Les préférences exprimées sont proches du quotidien décrit par l’équipe.":"Par rapport au quotidien décrit par l’équipe, "+esc(c.n)+" préfère "+styles[ai][Number(a.cm>a.em)]+".";
+        if(a.situations)lecture="La moyenne masque "+(a.situations.length===1?"une différence":"des différences")+" avec l’équipe sur des situations précises. Comparez vos exemples avant de conclure.";
         if(Math.abs(a.cm-a.dm)>=.75)lecture+=" La direction décrit un fonctionnement différent des préférences exprimées. Vérifiez ce point avec le manager du poste.";
         var ligne=guide[i*2];
-        var conseil=ligne.niveau===2?"Point prioritaire":ligne.niveau?"À clarifier":"Aucun écart marqué sur les sept thèmes. Confirmez les attentes par un exemple";
+        var conseil=ligne.niveau===2?"Point prioritaire":ligne.niveau?"À clarifier":a.situations?"Situations à vérifier en entretien":"Aucun écart marqué sur les sept thèmes. Confirmez les attentes par un exemple";
         var numeros=[];
         guide.forEach(function(q,j){if(q.theme===a.nom)numeros.push(j+1);});
         var renvoi="questions "+numeros.slice(0,-1).join(", ")+" et "+numeros[numeros.length-1];
         h+='<p>'+lecture+'</p><p class="uxhint"><strong>'+esc(ligne.repere)+'</strong></p><p class="small">'+conseil+' · Voir les '+renvoi+' du guide.</p>';
       });
-      var commun=tri.filter(function(a){return a.st[0]==="ok"&&Math.abs(a.cm-a.dm)<.75&&sujets.indexOf(a)<0;}).sort(function(a,b){return a.gap-b.gap;})[0];
+      var commun=tri.filter(function(a){return !a.situations&&a.st[0]==="ok"&&Math.abs(a.cm-a.dm)<.75&&sujets.indexOf(a)<0;}).sort(function(a,b){return a.gap-b.gap;})[0];
       if(commun && sujets.length===1) h+='<div class="uxnote"><p class="label">Point commun à confirmer · '+esc(commun.nom)+'</p><p>Les réponses sont proches sur cet axe. Demandez un exemple de pratique récente.</p></div>';
       h+='<p class="small">10 questions pour le candidat et son manager, puis le radar détaillé.</p>';
       h+='<p class="small">Décrivez une situation récente du poste. Ce radar ne mesure ni les compétences ni les chances de réussite.</p>'+notesFiche(false)+'</section>'+pagesGuide(res.axes)+pageRadar(res.axes,false)+'</article><div class="uxhint no-print"><h3>Recrutement confirmé ?</h3><p>Préparez les 90 premiers jours. Vérifiez ensemble les thèmes suggérés. Aucun nom ni score ne sera repris.</p><a href="integration.html'+(suites.length?"#axes="+suites.join(","):"")+'" target="_blank" rel="noopener noreferrer">Préparer l’intégration →</a></div><details class="panel no-print"><summary>Approfondir avec le point de vue de la direction</summary><section>';

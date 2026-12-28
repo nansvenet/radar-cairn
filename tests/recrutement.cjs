@@ -112,6 +112,37 @@ for(let n=0;n<=7;n++){
 }
 console.log('Guide · égalités, seuils, origine des écarts et renvois OK')
 
+// Les horaires fixes et la joignabilité peuvent se compenser sur le radar.
+function contraste(niveau,importance=5,second=niveau){
+ const equipe=x.analyser(rows.map(r=>({...r,a:'3'.repeat(r.a.length)})))
+ const c={...equipe.cands[0],v:Array(28).fill(3).concat([5,4,4,4,4,4,importance])}
+ c.v[24]=3-niveau;c.v[25]=3+second
+ const axes=x.analyserCandidat(equipe,c).axes
+ const guide=x.guideEntretien(axes)
+ const fiche=x.vueCandidat(m,equipe,c)
+ return {axes,guide,fiche}
+}
+const seul=contraste(2,3,0)
+assert.equal(seul.axes[6].gap,.5)
+assert(seul.guide.slice(0,2).every(q=>q.q.includes('Les horaires de travail sont')))
+assert.notEqual(seul.guide[0].q,seul.guide[1].q)
+const masque=contraste(2)
+assert.equal(masque.axes[6].gap,0)
+assert.equal(masque.guide[0].theme,masque.axes[6].nom)
+assert(masque.guide[0].q.includes('Les horaires de travail sont'))
+assert(masque.guide[1].q.includes('être joignable'))
+assert(masque.guide.every(q=>q.niveau===0))
+assert.equal(new Set(masque.guide.map(q=>q.q)).size,10)
+assert.equal(masque.guide.filter(q=>q.qui==='Manager').length,5)
+assert(masque.fiche.includes('La moyenne masque'))
+assert(!masque.fiche.includes('Aucun écart marqué'))
+assert(!masque.fiche.includes('integration.html#axes'))
+for(const cas of [contraste(0),contraste(1),contraste(2,2)]){
+ assert(!cas.fiche.includes('La moyenne masque'))
+ assert.equal(cas.guide[0].theme,cas.axes[0].nom)
+}
+console.log('Radar · écarts compensés, deux situations concrètes, aucune transmission à Cairn 90 OK')
+
 // Poste partagé, stockage local simulé et aucune transmission.
 const savedDrafts=new Map()
 const browser={S:{},localStorage:{
