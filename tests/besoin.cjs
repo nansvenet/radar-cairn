@@ -42,3 +42,69 @@ for(let test=0;test<500;test++){
  }
 }
 console.log('1500 simulations vérifiées')
+
+// Tester le fichier produit par le bouton et sa reprise, y compris les saisies partielles.
+async function sauvegardeDiagnostic(){
+ let fichier,clics=0,nettoyage=0,refus=false
+ Object.assign(ctx,{Blob,setTimeout:fn=>fn(),URL:{
+  createObjectURL:b=>{fichier=b;return 'blob:test'},
+  revokeObjectURL:()=>{nettoyage++}
+ }})
+ ctx.document.createElement=()=>({click(){if(refus)throw Error('refus');clics++}})
+ const sauver=get('save').onclick
+ const ouvrir=f=>get('file').onchange({target:{files:[f]}})
+ run("start(0);d.target='1.4e2';d.t[0][1]='1E+2';d.p[0][1]='.5e2';modified()")
+ assert.equal(run('issue()'),'')
+ const avant=run('JSON.stringify(d)')
+ sauver()
+ ctx.exporte=JSON.parse(await fichier.text())
+ assert(run('valid(exporte)'),'Export impossible à relire')
+ run('start(-1)')
+ await ouvrir(fichier)
+ assert.equal(run('JSON.stringify(d)'),avant)
+ run("start(-1);d.goal='é'.repeat(500);d.decision='A'.repeat(900);modified()")
+ get('message').value='Note privée'
+ get('message').oninput()
+ sauver()
+ assert(!run('dirty')&&run('draftEdited'))
+ assert(!/Note privée/.test(await fichier.text()))
+ const partiel=run('JSON.stringify(d)')
+ run('start(1)')
+ await ouvrir(fichier)
+ assert.equal(run('JSON.stringify(d)'),partiel)
+ for(const valeur of ['1e999','0x10','1'.repeat(21)]){
+  ctx.valeur=valeur
+  run('d.target=valeur;modified()')
+  sauver()
+  assert(run('dirty'))
+  assert.equal(clics,2)
+ }
+ run("d.target='140';d.goal+='X'")
+ sauver()
+ assert(run('dirty'))
+ assert.equal(clics,2)
+ run("d.goal='Fictif'")
+ refus=true
+ sauver()
+ assert(run('dirty'))
+ assert.match(get('state').textContent,/impossible/i)
+ assert.equal(nettoyage,3)
+ refus=false
+ sauver()
+ assert.equal(clics,3)
+ assert(!run('dirty'))
+ const ancien=JSON.parse(await fichier.text())
+ ancien.message='Note privée ajoutée au fichier'
+ await ouvrir(new Blob([JSON.stringify(ancien)]))
+ assert(!run('Object.hasOwn(d,"message")'))
+ sauver()
+ assert(!/Note privée/.test(await fichier.text()))
+ let focus=false
+ ctx.document.querySelectorAll=()=>[{validity:{badInput:true},focus(){focus=true}}]
+ run('modified()')
+ sauver()
+ assert(focus&&run('dirty'))
+ assert.equal(clics,4)
+ console.log('Diagnostic OK · notation scientifique, limites, reprise partielle, confidentialité et échec du clic')
+}
+sauvegardeDiagnostic().catch(e=>{console.error(e);process.exitCode=1})

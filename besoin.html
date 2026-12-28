@@ -206,9 +206,48 @@ function replaceOK(){return !(dirty||draftEdited)||confirm('Remplacer ce diagnos
 function start(i){if(!replaceOK())return;resetDraft();$('imported').hidden=true;d=fresh(i);dirty=false;draw();if(i===-1)$('role').focus()}
 $('new').onclick=()=>start(-1);document.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>start(+b.dataset.demo));
 $('go').onclick=()=>$('result').scrollIntoView({behavior:'smooth'});
-$('save').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));a.download='Cairn-Besoin.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);dirty=false;$('state').textContent='Vérifiez le téléchargement du fichier JSON'};
+const limiteFichier=150000;
+// Seuls les champs du diagnostic sont conservés, même après import.
+function dossier(source){
+ return Object.fromEntries(Object.keys(fresh(-1)).map(k=>[k,source[k]]))
+}
+$('save').onclick=()=>{
+ const etat=$('state');
+ const incomplet=Array.from(document.querySelectorAll('input[type="number"]')).find(champ=>champ.validity?.badInput);
+ if(incomplet){
+  etat.textContent='Enregistrement impossible. Terminez la saisie du nombre ou effacez le champ.';
+  incomplet.focus();
+  return
+ }
+ const copie=dossier(d);
+ if(!valid(copie)){
+  etat.textContent='Enregistrement impossible. Vérifiez la longueur des textes et les heures (20 caractères maximum par nombre).';
+  return
+ }
+ let url;
+ try{
+  const fichier=new Blob([JSON.stringify(copie)],{type:'application/json'});
+  if(fichier.size>limiteFichier){
+   etat.textContent='Enregistrement impossible. Réduisez les textes pour rester sous 150 Ko.';
+   return
+  }
+  const a=document.createElement('a');
+  url=URL.createObjectURL(fichier);
+  a.href=url;
+  a.download='Cairn-Besoin.json';
+  a.click();
+  dirty=false;
+  etat.textContent='Vérifiez le téléchargement du fichier JSON.'+(draftEdited?' Copiez aussi votre brouillon, il reste dans cet onglet.':'')
+ }catch{
+  etat.textContent='Téléchargement impossible. Gardez cet onglet ouvert et réessayez.'
+ }finally{
+  if(url)setTimeout(()=>URL.revokeObjectURL(url),3000)
+ }
+};
 function valid(x){
- const str=(s,n)=>typeof s==='string'&&s.length<=n,quantity=s=>(str(s,20)&&(s===''||/^-?[0-9]+([.][0-9]+)?$/.test(s)))||typeof s==='number'&&Number.isFinite(s);
+ const str=(s,n)=>typeof s==='string'&&s.length<=n;
+ const quantity=s=>typeof s==='number'?Number.isFinite(s):
+  str(s,20)&&(s===''||(/^-?(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?$/.test(s)&&Number.isFinite(+s)));
  return x?.v===1&&[-1,0,1,2,3].includes(x.example)&&str(x.role,90)&&quantity(x.target)&&str(x.goal,500)&&str(x.owner,80)&&str(x.date,10)&&str(x.decision,900)&&Array.isArray(x.gates)&&x.gates.length===4&&x.gates.every(b=>typeof b==='boolean')&&Array.isArray(x.t)&&x.t.length<=40&&x.t.every(t=>Array.isArray(t)&&t.length===4&&str(t[0],100)&&quantity(t[1])&&quantity(t[2])&&[0,1,2].includes(t[3]))&&Array.isArray(x.p)&&x.p.length<=40&&x.p.every(p=>Array.isArray(p)&&p.length===3&&str(p[0],100)&&quantity(p[1])&&Array.isArray(p[2])&&p[2].length===x.t.length&&p[2].every(i=>[0,1,2,3,4].includes(i)))
 }
 $('load').onclick=()=>$('file').click();
@@ -237,7 +276,7 @@ $('file').onchange=async e=>{
  const actuelle=()=>demande===lecture && origine===d;
  let post,next;
  try{
-  if(file.size>150000)throw Error();
+  if(file.size>limiteFichier)throw Error();
   const texte=await file.text();
   if(!actuelle())return;
   if(version!==revision){
@@ -256,7 +295,7 @@ $('file').onchange=async e=>{
   const msg=(next.example>=0?'Exemple fictif. ':'')+next.t.length+' mission(s) et '+next.p.length+' personne(s) dans l’ordre des colonnes. Les durées restent à confirmer. Remplacer le diagnostic affiché ? Le brouillon et les saisies non enregistrées seront perdus.';
   if(!confirm(msg))return
  }else if(!replaceOK())return;
- resetDraft();d=next;dirty=post;draw();
+ resetDraft();d=dossier(next);dirty=post;draw();
  $('imported').hidden=!post;
  if(post)$('imported').focus()
 };
