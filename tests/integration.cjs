@@ -44,6 +44,43 @@ function agenda(){
  console.log('Agenda OK • 9 identifiants stables, report, nouveau plan, ancien JSON et confidentialité')
 }
 agenda()
+{
+ get('demo').onclick()
+ tick('0_0')
+ get('timeline').oninput({target:{dataset:{note:'7'},value:'TEMOIN_PRIVE_CAMILLE'}})
+ const ids=()=>run('calendar()').match(/^UID:.+$/gm)
+ const initial=ids()
+ assert.equal(get('person').readOnly,true,'Changement de personne sans choix explicite')
+ get('correct').onclick()
+ assert.equal(get('person').readOnly,false)
+ get('person').value='Morgan'
+ get('person').oninput()
+ get('person').onblur()
+ assert.equal(get('person').readOnly,true)
+ get('start').value='2027-01-18'
+ get('start').oninput()
+ assert.deepEqual(ids(),initial)
+ assert.equal(get('progress').value,1)
+ assert.equal(run('notes[7]'),'TEMOIN_PRIVE_CAMILLE')
+ const before=run('JSON.stringify(state())')
+ ctx.confirm=()=>false
+ get('clear').onclick()
+ assert.equal(run('JSON.stringify(state())'),before)
+ ctx.confirm=()=>true
+ get('clear').onclick()
+ assert.equal(get('person').readOnly,false)
+ assert.equal(get('progress').value,0)
+ assert.equal(run('Object.keys(notes).length'),0)
+ assert.equal(run('Object.keys(done).length'),0)
+ assert.equal(run('sample'),false)
+ assert.equal(run('sequence'),0)
+ assert(!get('timeline').innerHTML.includes('TEMOIN_PRIVE_CAMILLE'))
+ get('start').value='2027-01-18'
+ get('start').oninput()
+ assert.equal(ids().length,9)
+ assert(ids().every(id=>!initial.includes(id)))
+ console.log('Cairn 90 · correction, report, annulation et nouvel accueil sans historique OK')
+}
 get('demo').onclick()
 assert(run('calendar().split("\\r\\n").every(s=>unescape(encodeURIComponent(s)).length<=75)'))
 run("notes[0]='PRIVE';done['0_1']=true;restore(JSON.parse(JSON.stringify(state())))")
