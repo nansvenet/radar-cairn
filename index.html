@@ -1132,7 +1132,13 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
   }
 
   /* ---------- Rendu : espace cabinet ---------- */
+  function alerteMissions() {
+    return '<div class="panel stack" role="alert" id="alerte-missions"><strong>Missions indisponibles</strong>' +
+      '<p>La liste des dossiers ne peut pas être vérifiée. Conservez les données du navigateur et vérifiez les autorisations de stockage.</p>' +
+      '<button type="button" id="relire-missions">Réessayer</button></div>';
+  }
   function vueCabinet() {
+    if (S.charge === "illisible" && !S.vivier) return '<h1>Mes recrutements</h1>' + alerteMissions();
     if (S.charge === "absent") return vueEntreeRepondant(
       "L'espace cabinet a besoin du stockage du navigateur, bloqué ici (navigation privée ?). Vous pouvez tout de même répondre à un questionnaire.");
     if (S.courant) {
@@ -2867,6 +2873,12 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
       try {navigator.share({ title:"Radar Cairn",text:r.code }).catch(echecPartage);}catch(e){echecPartage(e);}return;
     }
     if (t.id === "btn-restaurer") { document.getElementById("in-restaurer").click(); return; }
+    if (t.id === "relire-missions") {
+      var champMission = document.getElementById("in-code") || document.getElementById("in-nom");
+      if (champMission && champMission.value) champMission.focus();
+      notifier();
+      return;
+    }
     if (t.id === "btn-sauver") { sauvegarder(); return; }
     if (t.id === "btn-modifier") { r.code = null; r.viv = null; r.etape = 0; return haut(); }
     if (t.dataset.vivier) { S.vivier = true; S.msg = null; return haut(); }
@@ -2884,6 +2896,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
   app.addEventListener("submit", function (ev) {
     ev.preventDefault();
     var f = ev.target;
+    if (S.charge === "illisible" && (f.id === "f-nouvelle" || f.id === "f-import")) return;
     if (f.id === "f-nouvelle") {
       if (!S.db || S.charge === "attente") { S.msg = { t: "Vos missions sont encore en cours de chargement. Réessayez dans un instant." }; return rendre(); }
       creerMission(document.getElementById("in-nom").value);
@@ -2943,11 +2956,19 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
   /* Stockage local (cet appareil) : même interface que l'ancienne base. */
   var CLE = "cairn-radar-missions";
   var abonnes = [];
-  function lireTout() { try { var o = JSON.parse(localStorage.getItem(CLE) || "{}"); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } }
+  function lireTout() {
+    try {
+      var brut = localStorage.getItem(CLE);
+      if (brut === null) return {};
+      var missions = JSON.parse(brut);
+      var bilan = preparerRestauration({cairn:1, missions:missions}, {}, []);
+      return bilan.doublons ? null : missions;
+    } catch (e) { return null; }
+  }
   function ecrireTout(o) { localStorage.setItem(CLE, JSON.stringify(o)); notifier(); }
   function notifier() {
     var o = lireTout();
-    var snap = { metadata: { fromCache: false }, docs: Object.keys(o).map(function (id) { return { id: id, data: function () { return o[id]; } }; }) };
+    var snap = { illisible: o === null, metadata: { fromCache: false }, docs: Object.keys(o || {}).map(function (id) { return { id: id, data: function () { return o[id]; } }; }) };
     abonnes.forEach(function (f) { f(snap); });
   }
   var DB = {
@@ -3141,7 +3162,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
 
   S.db = DB;
   try { localStorage.setItem("cairn-test", "1"); localStorage.removeItem("cairn-test"); } catch (e) { S.charge = "absent"; }
-  S.peutGerer = Object.keys(lireTout()).length > 0;
+  S.peutGerer = Object.keys(lireTout() || {}).length > 0;
   DB.collection("missions").onSnapshot(function (snap) {
     S.missions = snap.docs.map(function (d) {
       var x = d.data() || {};
@@ -3149,10 +3170,16 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
                cree: typeof x.cree === "string" ? x.cree : "", reponses: Array.isArray(x.reponses) ? x.reponses : [],
                v2: x.v2 && axesValides(x.v2.axes) ? x.v2.axes : null };
     }).sort(function (a, b) { return (b.cree || "").localeCompare(a.cree || "") || a.nom.localeCompare(b.nom); });
-    if (S.charge !== "absent") S.charge = "ok";
+    if (S.charge !== "absent") S.charge = snap.illisible ? "illisible" : "ok";
     if (S.missions.length) S.peutGerer = true;
     var actif = document.activeElement;
     var saisie = actif && (actif.id === "in-nom" || actif.id === "in-code" || actif.id === "in-code-v") && actif.value;
+    // Préserver le texte en cours de saisie pendant un changement dans un autre onglet.
+    if (saisie && S.route.vue === "cabinet" && !S.vivier) {
+      var alerte = document.getElementById("alerte-missions");
+      if (snap.illisible && !alerte) actif.form.insertAdjacentHTML("beforebegin", alerteMissions());
+      if (!snap.illisible && alerte) alerte.remove();
+    }
     if (S.route.vue !== "direct" && S.route.vue !== "repondre" && !saisie) rendre();
   });
 })();

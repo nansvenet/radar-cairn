@@ -323,3 +323,10 @@ Test à reprendre lors des prochaines sessions, note non comptée comme livraiso
 - tests/recrutement.cjs — alerte absente reproduite avant correction. Trois vues testées avec données tronquées, entrée invalide, identifiants en double et accès refusé, puis retour à la normale. Les huit scripts Node tests/*.cjs passent.
 - Limites — stockage et rendu simulés, exécutable Chromium local absent. Aucune réparation des données illisibles.
 - Prochaine priorité — vérifier si lireTout() masque aussi les erreurs de lecture des missions dans Mes recrutements.
+
+## Session 41 · 29 décembre 2026 à 08 h 21 (Paris)
+- Départ vérifié à 6a93d16deb45666cbefb12f6482556c48f679e58 sur cairn-v2-pilote. Une erreur de lecture déclenchait les conseils de première utilisation comme si aucun dossier n’existait.
+- index.html — validation des missions avec les règles de restauration. Alerte « Missions indisponibles » et bouton Réessayer. En cours de saisie, alerte près du formulaire et blocage de la soumission jusqu’à la reprise.
+- tests/recrutement.cjs — défaut reproduit avant correction. Stockage absent, JSON tronqué, vide, null, tableau, dossier invalide, réponse dupliquée, accès refusé, reprise et conservation du poste saisi au nouvel essai. Les huit scripts Node tests/*.cjs passent.
+- Limites — tests simulés. Chromium sans exécutable local. Aucune réparation des dossiers. Pendant la saisie, les informations précédentes restent visibles avec l’alerte.
+- Prochaine priorité — vérifier que restaurerRadar refuse une collection locale déjà dégradée avant de la fusionner avec une sauvegarde.

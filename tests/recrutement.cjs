@@ -924,3 +924,40 @@ retraits().catch(e=>{console.error(e);process.exitCode=1})
  assert(!ctx.vueCabinet().includes('Vivier indisponible'))
  console.log('Vivier · trois vues, lecture refusée ou incomplète et retour à la normale OK')
 }
+
+// Lecture des dossiers au démarrage puis après modification dans un autre onglet.
+{
+ let raw=null,refus=false,html=''
+ const ctx={...x,CLE:'missions',S:{route:{vue:'cabinet'},missions:[],charge:'attente'},
+  localStorage:{getItem(){if(refus)throw Error('refus');return raw},setItem(){},removeItem(){}},
+  document:{activeElement:null},setTimeout:f=>f(),rendre(){html=ctx.vueCabinet()}}
+ vm.runInNewContext(cut('function blocMsg','var EXEMPLE')+cut('function preparerRestauration','function restaurerRadar')+
+  cut('var abonnes =','window.addEventListener("storage"')+cut('S.db = DB;', '\n})();'),ctx)
+ assert.match(html,/Prévoyez une réponse/)
+ const dossier={nom:'Atelier fictif',reponses:rows}
+ const bon=JSON.stringify({atelier:dossier})
+ for(const value of ['{','null','','[]',JSON.stringify({atelier:dossier,autre:null}),
+  JSON.stringify({atelier:{...dossier,reponses:[rows[0],rows[0]]}}),bon]){
+  raw=value;refus=value===bon
+  ctx.notifier()
+  assert.match(html,/Missions indisponibles/)
+  assert(!/Prévoyez une réponse|Atelier fictif|btn-creer/.test(html))
+  assert.equal(ctx.S.missions.length,0)
+  refus=false;raw=bon;ctx.notifier()
+  assert.match(html,/Atelier fictif/)
+ }
+ let alert=null
+ const input={id:'in-nom',value:'Poste fictif',focus(){ctx.document.activeElement=input},
+  form:{insertAdjacentHTML(pos,markup){assert.match(markup,/Missions indisponibles/);alert={remove(){alert=null}}}}}
+ ctx.document.getElementById=id=>id==='in-nom'?input:id==='alerte-missions'?alert:null
+ input.focus();raw='{';ctx.notifier()
+ assert(alert)
+ ctx.t=ctx.document.activeElement={id:'relire-missions'}
+ raw=bon
+ vm.runInNewContext('(function(){'+cut('if (t.id === "relire-missions")','if (t.id === "btn-sauver")')+'})()',ctx)
+ assert.equal(alert,null)
+ assert.equal(ctx.document.activeElement,input)
+ assert.equal(input.value,'Poste fictif')
+ assert.equal(ctx.S.charge,'ok')
+ console.log('Missions · lecture impossible, liste partielle, doublons et reprise OK')
+}
