@@ -1175,9 +1175,10 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
       });
       h += '</ul>';
     }
-    var nv = lireVivier().length;
+    var vivier = lireVivier();
     h += '<section class="panel stack"><h2>Vivier de candidats</h2><p class="small">Les candidats qui passent le test libre et acceptent d\'être proposés à des entreprises. Vous choisissez les profils à associer à chaque mission.</p>' +
-      '<div class="row"><span class="chip num">' + pl(nv, "candidat") + '</span><button type="button" class="grow" data-vivier="1">Ouvrir le vivier</button></div></section>';
+      '<div class="row">' + (vivier === null ? alerteVivier() : '<span class="chip num">' + pl(vivier.length, "candidat") + '</span>') +
+      '<button type="button" class="grow" data-vivier="1">Ouvrir le vivier</button></div></section>';
     return h;
   }
 
@@ -1217,7 +1218,9 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
       '<textarea id="in-code" required placeholder="CAIRN-…" class="code" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>' +
       '<div class="row"><button type="submit" id="btn-import">Ajouter</button></div>' + blocMsg() + '</form>';
     if (an.pret) h += '<details class="panel"><summary>En option · Comparer direction et équipe</summary>' + vueAnalyse(an) + vueSocle(an) + vueV2(m, an) + '<a href="test.html#exemple-direction">Découvrir le rapport dirigeant sur un exemple fictif</a></details>';
-    if (lireVivier().length) h += '<details class="panel no-print"><summary>Explorer le vivier</summary>'+blocVivierMission(m, an)+'</details>';
+    var vivier = lireVivier();
+    if (vivier === null) h += alerteVivier();
+    else if (vivier.length) h += '<details class="panel no-print"><summary>Explorer le vivier</summary>'+blocVivierMission(m, an, vivier)+'</details>';
 
     h += '<div class="row">' + (S.confirmeSuppr
       ? '<span class="small">Supprimer cette mission et ses réponses ?</span><button type="button" class="danger" data-suppr="oui">Oui, supprimer</button><button type="button" class="ghost" data-suppr="non">Annuler</button>'
@@ -2505,10 +2508,14 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
 
   /* Vivier côté cabinet (stocké sur cet appareil, comme les missions) */
   function lireVivier() {
-    try { var a = JSON.parse(localStorage.getItem(CLE_VIVIER) || "[]"); return Array.isArray(a) ? a.filter(function (x) { return x && typeof x.a === "string" && reLong(N_C).test(x.a); }) : []; } catch (e) { return []; }
+    // null distingue une lecture impossible d’une liste vide vérifiée.
+    try { return vivierVerifie(); } catch (e) { return null; }
+  }
+  function alerteVivier() {
+    return '<p class="msg err no-print" role="alert">Vivier indisponible. Impossible de vérifier tous les profils. Vérifiez les autorisations de stockage puis actualisez la page sans effacer les données du navigateur.</p>';
   }
   function ecrireVivier(a) { localStorage.setItem(CLE_VIVIER, JSON.stringify(a)); }
-  function vivierPourEcriture() {
+  function vivierVerifie() {
     var brut = localStorage.getItem(CLE_VIVIER);
     var liste = brut === null ? [] : JSON.parse(brut);
     // Vérifier la collection entière avec les mêmes règles que la sauvegarde.
@@ -2522,7 +2529,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     S.msg = null;
     if (!id) return;
     try {
-      var liste = vivierPourEcriture();
+      var liste = vivierVerifie();
       var profils = liste.filter(function (x) { return x.i === id; });
       if (profils.length !== 1 || (confirmer && JSON.stringify(profils[0]) !== JSON.stringify(attendu))) {
         S.msg = { t: "Le profil a changé ou son identifiant est ambigu. Vérifiez le vivier avant de recommencer." };
@@ -2562,7 +2569,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     if (r.ancien) { S.msg = { t: "Ce code vient d'une version précédente du questionnaire." }; return rendre(); }
     if (r.m !== SLUG_LIBRE || r.r !== "c") { S.msg = { t: "Ce code appartient à la mission « " + r.m + " » : ajoutez-le dans cette mission." }; return rendre(); }
     var v;
-    try { v = vivierPourEcriture(); }
+    try { v = vivierVerifie(); }
     catch (e) {
       S.msg = { t: "Ajout suspendu. Impossible de vérifier tout le vivier. Conservez les données du navigateur et vérifiez le stockage avant de réessayer." };
       return relireImport(txt, "in-code-v", true);
@@ -2577,11 +2584,13 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     S.msg = { ok: true, t: r.n + " ajouté·e au vivier." };
     rendre();
   }
-  function blocVivierMission(m, an) {
+  function blocVivierMission(m, an, vivier) {
+    if (vivier === undefined) vivier = lireVivier();
+    if (vivier === null) return alerteVivier();
     var h = '<section class="panel stack"><h2>Profils du vivier</h2>';
     if (!an.pret) return h + '<p class="small">Les profils seront accessibles dès que le radar de cette mission sera prêt.</p></section>';
     var deja = new Set((m.reponses || []).map(function (r) { return r.i; }));
-    var liste = lireVivier().filter(function (x) { return !deja.has(x.i); });
+    var liste = vivier.filter(function (x) { return !deja.has(x.i); });
     if (!liste.length) return h + '<p class="small">Aucun autre profil à ajouter à cette mission.</p></section>';
     h += '<p class="small">' + pl(liste.length, "profil") + ' par ordre d’ajout au vivier, du plus récent au plus ancien. Vérifiez avec la personne son intérêt pour le poste avant de l’ajouter. Le radar sert à préparer l’entretien.</p><ul class="viv-liste">';
     liste.forEach(function (x) {
@@ -2596,7 +2605,12 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
       : texte;
   }
   function pousserCandidat(id) {
-    var m = missionCourante(), x = lireVivier().filter(function (y) { return y.i === id; })[0];
+    var vivier = lireVivier();
+    if (vivier === null) {
+      S.msg = { t: "Ajout suspendu. Vérifiez le vivier avant de réessayer." };
+      return rendre();
+    }
+    var m = missionCourante(), x = vivier.filter(function (y) { return y.i === id; })[0];
     if (!m || !x) return;
     var liste = copieReponses(m);
     if (liste.some(function (y) { return y.i === id; })) return;
@@ -2613,6 +2627,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     h += '<form id="f-vivier" class="panel stack no-print"><h2>Ajouter un candidat</h2><label class="small" for="in-code-v">Collez le message ou le code reçu par e-mail. Un seul code CAIRN- à la fois.</label>' +
       '<textarea id="in-code-v" class="code" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>' +
       '<div class="row"><button type="submit">Ajouter au vivier</button></div>' + blocMsg() + '</form>';
+    if (v === null) return h + alerteVivier();
     h += '<section class="stack"><h2>' + pl(v.length, "candidat") + '</h2>';
     if (!v.length) h += '<p class="small">Aucun candidat pour l\'instant.</p>';
     else {

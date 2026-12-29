@@ -316,3 +316,10 @@ Test à reprendre lors des prochaines sessions, note non comptée comme livraiso
 - tests/recrutement.cjs — écriture indue reproduite puis huit formats invalides, accès refusé et quota saturé testés sans altération du stockage. Nouvel essai réussi avec conservation du premier profil et effacement du champ après succès. Les huit scripts Node tests/*.cjs passent.
 - Limites — stockage et interface simulés. Chromium local sans exécutable. Les données déjà dégradées ne sont pas réparées. L’affichage seul peut encore masquer une anomalie.
 - Prochaine priorité — signaler dès l’ouverture du vivier une lecture incomplète ou impossible pour éviter de présenter une liste vide ou un effectif partiel comme fiable.
+
+## Session 40 · 29 décembre 2026 à 06 h 20 (Paris)
+- Départ vérifié à 6e02c4741d32e70c11e836fc48870805b8a0c9db sur cairn-v2-pilote. Un vivier illisible semblait vide ou présentait un effectif partiel.
+- index.html — Mes recrutements, Mission et Vivier affichent une alerte si la lecture ou la validation complète échoue. Le compteur disparaît et l’association à une mission est bloquée même depuis une vue déjà ouverte. Une liste réellement vide reste identifiable.
+- tests/recrutement.cjs — alerte absente reproduite avant correction. Trois vues testées avec données tronquées, entrée invalide, identifiants en double et accès refusé, puis retour à la normale. Les huit scripts Node tests/*.cjs passent.
+- Limites — stockage et rendu simulés, exécutable Chromium local absent. Aucune réparation des données illisibles.
+- Prochaine priorité — vérifier si lireTout() masque aussi les erreurs de lecture des missions dans Mes recrutements.

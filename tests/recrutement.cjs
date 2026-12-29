@@ -894,3 +894,33 @@ async function retraits(){
  console.log('Retraits · profil remplacé, annulation, quota, données invalides et nouvelle confirmation OK')
 }
 retraits().catch(e=>{console.error(e);process.exitCode=1})
+
+// Un vivier invérifiable ne doit pas passer pour vide ou complet.
+{
+ let raw=null,refus=false,reads=0
+ const profil={i:'profil1',n:'Nom fictif',a:'4'.repeat(35),e:'test@example.invalid'}
+ const ctx={...x,S:{missions:[]},CLE_VIVIER:'pool',SLUG_LIBRE:'libre',
+  localStorage:{getItem(){reads++;if(refus)throw Error('refus');return raw}},
+  rendre(){},missionCourante:()=>m}
+ vm.runInNewContext(cut('function blocMsg','var EXEMPLE')+cut('function lireVivier','function idAlea')+
+  cut('function preparerRestauration','function restaurerRadar'),ctx)
+ assert.match(ctx.vueVivier(),/Aucun candidat/)
+ for(const value of ['{','null','',JSON.stringify([profil,{a:'1'}]),JSON.stringify([profil,profil]),JSON.stringify([profil])]){
+  raw=value;refus=value===JSON.stringify([profil])
+  for(const render of [()=>ctx.vueCabinet(),()=>ctx.vueVivier(),()=>ctx.vueMission(m,a)]){
+   reads=0
+   const html=render()
+   assert.match(html,/Vivier indisponible/)
+   assert.equal(reads,1)
+   assert(!/Aucun candidat pour|Nom fictif|test@example|data-pousser|data-retirerv/.test(html))
+  }
+  ctx.pousserCandidat(profil.i)
+  assert(!ctx.S.msg.ok)
+ }
+ refus=false;ctx.S.msg=null;reads=0
+ assert(ctx.vueMission(m,a).includes('data-pousser="profil1"'))
+ assert.equal(reads,1)
+ assert(ctx.vueVivier().includes('Nom fictif'))
+ assert(!ctx.vueCabinet().includes('Vivier indisponible'))
+ console.log('Vivier · trois vues, lecture refusée ou incomplète et retour à la normale OK')
+}
