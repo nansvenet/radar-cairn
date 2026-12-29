@@ -65,7 +65,9 @@ steps=rows.map(([n,label,title,who,min,tasks,q,result,short])=>({n,label,title,w
 for(let a of selected)for(let [i,j] of [[1,1],[3,2],[5,3]])steps[i].tasks.push([steps[i].n+'_a'+a,axes[a][0]+' · '+(j===3?'Vérifier avec un exemple. ':'')+axes[a][j]]);
 $('intro').innerHTML='<div class="tag">Cairn 90 · '+(sample?'Exemple fictif · ':'')+esc(val('role','Prise de poste'))+'</div><h2>'+esc(p)+' · '+fmt(dateAt(0))+'</h2><p>Manager · '+esc(m)+' &nbsp; / &nbsp; Référent · '+esc(b)+'</p><p>Rendez-vous · '+esc(place)+'</p><b>Première mission</b><p>'+esc(mission)+'</p><b>Engagement du manager</b><p>'+esc(promise)+'</p>';
 $('sheet').innerHTML='<h3>Vos rendez-vous</h3>'+steps.slice(1).map(s=>'<p><b>'+s.label+' · '+fmt(s.date)+' · '+esc(s.who)+'</b><br>'+s.short+'</p>').join('');
-$('mail').textContent='Bonjour '+val('person','')+',\n\nNous vous attendons pour votre arrivée le '+fmt(dateAt(0))+' · '+place+'. Votre premier contact sera '+m+'. Vous rencontrerez aussi votre binôme, '+b+'.\n\nNous vous montrerons comment démarrer votre première mission. Voici ce que nous avons prévu ensemble.\n'+mission+'\n\nUn premier bilan est prévu le '+fmt(dateAt(7))+'. Avez-vous une question pratique avant votre arrivée ?\n\nÀ bientôt,\n'+m;
+$('copy').textContent=sample?'Copier le message fictif':'Copier le message';
+$('cal').textContent=sample?'Agenda fictif (.ics)':'Agenda (.ics)';
+$('mail').textContent=(sample?'Exemple fictif · Cairn 90 — Ne pas envoyer\n\n':'')+'Bonjour '+val('person','')+',\n\nNous vous attendons pour votre arrivée le '+fmt(dateAt(0))+' · '+place+'. Votre premier contact sera '+m+'. Vous rencontrerez aussi votre binôme, '+b+'.\n\nNous vous montrerons comment démarrer votre première mission. Voici ce que nous avons prévu ensemble.\n'+mission+'\n\nUn premier bilan est prévu le '+fmt(dateAt(7))+'. Avez-vous une question pratique avant votre arrivée ?\n\nÀ bientôt,\n'+m;
 }
 let correcting=false;
 function identity(){
@@ -128,14 +130,28 @@ let vals=demo?['Camille','Comptable','Alex','Sam','2027-01-11','9 h · accueil d
 restore({version:'c90',fields:Object.fromEntries(keys.map((k,i)=>[k,vals[i]||''])),sample:demo,done:{},notes:{},selected:demo?[6,0]:[]});if(demo)$('go').onclick();return true}
 $('demo').onclick=()=>start(true);$('clear').onclick=()=>{if(start(false))$('person').focus?.()};
 function download(name,content,type){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
-$('save').onclick=()=>{download('Cairn90-'+dateAt(0)+'.json',JSON.stringify(state()),'application/json');dirty=false;progress();$('status').textContent='Export demandé. Le fichier JSON contient les notes du manager en clair. Gardez-le en lieu sûr.'};
+$('save').onclick=()=>{download((sample?'Cairn90-exemple-':'Cairn90-')+dateAt(0)+'.json',JSON.stringify(state()),'application/json');dirty=false;progress();$('status').textContent='Export demandé. Le fichier JSON contient les notes du manager en clair. Gardez-le en lieu sûr.'};
 $('open').onclick=()=>$('file').click();$('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;e.target.value='';try{if(f.size>150000)throw Error();let s=JSON.parse(await f.text());if(replaceOK())restore(s)}catch{alert('Choisissez un fichier JSON exporté par Cairn 90.')}};
-$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('mail').textContent);$('status').textContent='Message copié.'}catch{let r=document.createRange();r.selectNodeContents($('mail'));getSelection().removeAllRanges();getSelection().addRange(r);$('status').textContent='Texte sélectionné. Utilisez la commande Copier.'}};
+$('copy').onclick=async()=>{
+ const mail=$('mail'),text=mail.textContent,plan=notes;
+ const current=()=>plan===notes&&mail.textContent===text;
+ try{
+  await navigator.clipboard.writeText(text);
+  if(current())$('status').textContent=sample?'Message fictif copié.':'Message copié.'
+ }catch{
+  if(!current())return;
+  const r=document.createRange();
+  r.selectNodeContents(mail);
+  getSelection().removeAllRanges();
+  getSelection().addRange(r);
+  $('status').textContent='Texte sélectionné. Utilisez la commande Copier.'
+ }
+};
 function calendar(){
 let lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Cairn//Cairn90//FR'],stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z',id=planId();
-for(let s of steps)lines.push('BEGIN:VEVENT','UID:'+id+'-'+s.n+'@cairn90','SEQUENCE:'+sequence,'DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+s.date.replaceAll('-',''),'SUMMARY:Cairn '+s.label+' - '+s.title,'DESCRIPTION:Prévoir '+s.min+' minutes. Voir le plan Cairn 90.','TRANSP:TRANSPARENT','END:VEVENT');
+for(let s of steps)lines.push('BEGIN:VEVENT','UID:'+id+'-'+s.n+'@cairn90','SEQUENCE:'+sequence,'DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+s.date.replaceAll('-',''),'SUMMARY:'+(sample?'[Exemple fictif] ':'')+'Cairn '+s.label+' - '+s.title,'DESCRIPTION:Prévoir '+s.min+' minutes. Voir le plan Cairn 90.','TRANSP:TRANSPARENT','END:VEVENT');
 return [...lines,'END:VCALENDAR',''].join('\r\n')}
-$('cal').onclick=()=>{if(dateAt(0)){download('Cairn90.ics',calendar(),'text/calendar;charset=utf-8');identity()}};
+$('cal').onclick=()=>{if(dateAt(0)){download(sample?'Cairn90-exemple.ics':'Cairn90.ics',calendar(),'text/calendar;charset=utf-8');identity()}};
 function paper(share){render();document.body.classList.toggle('welcome',share);window.print()}
 $('print').onclick=()=>paper(false);$('welcome').onclick=()=>paper(true);window.onafterprint=()=>document.body.classList.remove('welcome');
 const match=location.hash.match(/^#axes=([0-6](?:,[0-6])?)$/);

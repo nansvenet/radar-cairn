@@ -29,6 +29,8 @@ function agenda(){
  run('download=(name,content)=>globalThis.icsExport=content')
  get('cal').onclick()
  const ics=ctx.icsExport
+ assert.match(get('mail').textContent,/^Exemple fictif/)
+ assert.equal(ics.match(/^SUMMARY:\[Exemple fictif\] Cairn /gm)?.length,9)
  assert.deepEqual(ids(),initial)
  assert.match(ics,/DTSTART;VALUE=DATE:20270118/)
  assert.equal(ics.match(/^SEQUENCE:1$/gm).length,9)
@@ -73,11 +75,14 @@ agenda()
  assert.equal(run('Object.keys(notes).length'),0)
  assert.equal(run('Object.keys(done).length'),0)
  assert.equal(run('sample'),false)
+ assert.match(get('mail').textContent,/^Bonjour /)
+ assert.doesNotMatch(get('intro').innerHTML,/Exemple fictif/)
  assert.equal(run('sequence'),0)
  assert(!get('timeline').innerHTML.includes('TEMOIN_PRIVE_CAMILLE'))
  get('start').value='2027-01-18'
  get('start').oninput()
  assert.equal(ids().length,9)
+ assert.equal(run('calendar()').match(/^SUMMARY:Cairn /gm).length,9)
  assert(ids().every(id=>!initial.includes(id)))
  console.log('Cairn 90 · correction, report, annulation et nouvel accueil sans historique OK')
 }
@@ -142,11 +147,35 @@ async function reprise(){
  assert.equal(target.value,'')
  assert.deepEqual(JSON.parse(run('JSON.stringify(state())')),JSON.parse(ctx.fichier))
  assert.equal(get('progress').value,2)
+ let copied='',filename=''
+ ctx.navigator={clipboard:{writeText:async text=>{copied=text}}}
+ await get('copy').onclick()
+ assert.match(copied,/^Exemple fictif.*Ne pas envoyer\n\nBonjour Camille/)
+ assert.doesNotMatch(copied,/Note privée/)
+ ctx.download=name=>{filename=name}
+ get('cal').onclick()
+ assert.equal(filename,'Cairn90-exemple.ics')
+ get('save').onclick()
+ assert.match(filename,/^Cairn90-exemple-.*[.]json$/)
  let focus=''
  get('themes').querySelector=selector=>({focus:()=>{focus=selector}})
  ctx.confirm=()=>assert.fail('Pas de confirmation pour un thème sans action cochée')
  theme(4,false)
  assert.equal(focus,'input[value="4"]')
+ let fail
+ ctx.navigator.clipboard.writeText=()=>new Promise((_,reject)=>{fail=reject})
+ const pending=get('copy').onclick()
+ ctx.confirm=()=>true
+ get('clear').onclick()
+ const status=get('status').textContent
+ fail(Error('refus tardif'))
+ await pending
+ assert.equal(get('status').textContent,status)
+ get('start').value='2027-01-11'
+ get('start').oninput()
+ get('cal').onclick()
+ assert.equal(filename,'Cairn90.ics')
+ console.log('Message, neuf événements, fichiers fictifs et changement de plan pendant la copie OK')
  console.log('Réouverture JSON par le gestionnaire de fichier et retour du focus simulés OK')
 }
 reprise().catch(error=>{console.error(error);process.exitCode=1})

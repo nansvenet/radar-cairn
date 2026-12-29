@@ -380,3 +380,10 @@ Pour le bilan, démontrer le parcours complet sur une PME fictive : contrôler l
 - tests/transfert.cjs — défaut reproduit avant correction. Quatre exemples et import fictif depuis la matrice, copie sans doublon, texte personnalisé, refus immédiat et tardif, retour au diagnostic personnel vérifiés. Les huit scripts Node tests/*.cjs passent.
 - Limites — presse-papiers et interface simulés, Chromium local absent. Une copie manuelle hors bouton reste sous le contrôle de l’utilisateur. Aucun envoi externe.
 - Prochaine priorité — vérifier le marquage des exemples fictifs dans les supports partageables de Cairn 90, en particulier le message d’accueil et les rappels agenda.
+
+## Session 48 · 29 décembre 2026 à 21 h 14 (Paris)
+- Départ vérifié à c3f32dd76f2bbbc0235c4078533f9053df04876a sur cairn-v2-pilote. Le message de Camille et les rappels de démonstration pouvaient être confondus avec un accueil réel une fois sortis de Cairn 90.
+- integration.html — repère fictif sur les boutons, dans le message et les neuf titres de rendez-vous, noms des fichiers JSON et ICS distincts. Un refus tardif de copie ne sélectionne plus le message du plan suivant.
+- tests/integration.cjs — absence de mention reproduite avant correction. Contrôles après réouverture JSON, copie sans note privée, neuf titres marqués et lignes ICS de 75 octets au maximum, noms des fichiers, retour au plan vierge et changement de plan pendant la copie. Les huit scripts Node tests/*.cjs passent.
+- Limites — navigateur Chromium local sans exécutable. Tests simulés, sans envoi ni import agenda natif. Aucun changement des fichiers déjà téléchargés.
+- Prochaine priorité — tester deux ouvertures JSON successives dans Cairn 90 avec lectures terminées dans le désordre pour vérifier qu’un ancien plan ne remplace pas le dernier choisi.
