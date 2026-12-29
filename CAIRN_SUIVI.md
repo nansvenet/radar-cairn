@@ -337,3 +337,10 @@ Test à reprendre lors des prochaines sessions, note non comptée comme livraiso
 - tests/recrutement.cjs — défaut reproduit avant correction. Sept états locaux invalides, un refus de lecture et deux modifications concurrentes simulées, sans écriture ni notification de succès. Reprise et quota testés. Les huit scripts Node tests/*.cjs passent.
 - Limites — Chromium local sans exécutable. Tests simulés. Le contrôle juste avant écriture ne garantit pas une transaction atomique entre les deux clés du stockage.
 - Prochaine priorité — vérifier le risque de fusion de deux missions différentes qui portent le même code de poste lors d’un transfert entre appareils.
+
+## Session 43 · 29 décembre 2026 à 12 h 13 (Paris)
+- Départ vérifié à bd9cb077c4defbac2af0d3306b2a687e4ed5b7a2 sur cairn-v2-pilote. Fusion indue reproduite entre deux dossiers fictifs de même code, même intitulé et même date sur des appareils distincts.
+- index.html — identifiant interne aléatoire conservé à la création, à la lecture et à la restauration. Refus de la restauration entière en cas de conflit, avec conseil de comparaison dans un profil séparé. Contrôle de l’identité avant modification ou suppression.
+- tests/recrutement.cjs — cinq conflits bloqués sans changement de stockage, fusion de deux copies de même origine et reprise d’un ancien dossier avec réponse commune réussies. Les huit scripts Node tests/*.cjs passent. Test recrutement relancé avec succès après ajout du refus de suppression depuis un dossier remplacé.
+- Limites — simulations, Chromium local absent. Pour les anciens dossiers sans identifiant, la réponse commune est un indice et son absence bloque les apports de réponses même légitimes. Les liens de questionnaire restent fondés sur le code court.
+- Prochaine priorité — tester la réutilisation d’un code court après suppression et recréation d’un poste, afin d’éviter d’importer une réponse de l’ancienne campagne.

@@ -414,6 +414,27 @@ function restaurationRH(){
  assert(run(file).ok)
  assert.equal(ctx.lireTout().atelier.reponses.length,1,'Doublon dans une mission neuve')
  const other={...row,i:'test002',r:'d'}
+ // Deux postes créés séparément le même jour peuvent partager un code.
+ {
+  const local=db.get('missions'), n=notifications
+  const mission={nom:'Atelier',cree:'2026-12-29',reponses:[row]}
+  const uid='a'.repeat(20)
+  for(const [a,b] of [[{},{}],[{uid},{}],[{uid},{uid:'b'.repeat(20)}],[{uid},{uid,exemple:true}],[{},{cree:'2026-12-28',reponses:[row,other]}]]){
+   db.set('missions',JSON.stringify({atelier:{...mission,...a}}))
+   const snapshot=JSON.stringify([...db])
+   assert(!run({cairn:1,missions:{avant:{nom:'Avant',reponses:[]},atelier:{...mission,reponses:[other],...b}}}).ok,'Fusion de missions distinctes')
+   assert.match(feedback.textContent,/même code/)
+   assert.equal(JSON.stringify([...db]),snapshot)
+   assert.equal(notifications,n)
+  }
+  db.clear()
+  assert(run({cairn:1,missions:{atelier:{...mission,uid}}}).ok)
+  assert.equal(ctx.lireTout().atelier.uid,uid)
+  assert(run({cairn:1,missions:{atelier:{...mission,uid,reponses:[other]}}}).ok)
+  assert.equal(ctx.lireTout().atelier.reponses.length,2)
+  db.set('missions',local)
+  console.log('Missions · cinq conflits refusés et fusion de deux copies du même dossier OK')
+ }
  file.missions.atelier={nom:'Ancien nom',reponses:[row,other,other]}
  const profil={i:'profil1',n:'Profil fictif',a:'4'.repeat(35)}
  file.vivier=[profil,profil]
@@ -844,7 +865,7 @@ async function cycleMission(){
  const ctx={CLE:'missions',SLUG_LIBRE:'libre',slugify:()=> 'atelier',rendre(){},window:{scrollTo(){}},
   localStorage:{getItem:()=>raw,setItem(k,v){writes++;raw=v}},S:{missions:[]}}
  vm.runInNewContext(cut('var abonnes =','window.addEventListener("storage"')+
-  cut('function erreurMission','function pousserCandidat')+cut('function missionCourante','function importer(txt)')+
+  cut('function erreurMission','function pousserCandidat')+cut('function idAlea','function importer(txt)')+
   cut('function supprimerMission','function secoursCode'),ctx)
  ctx.S.db=ctx.DB
  await ctx.creerMission('Atelier')
@@ -853,6 +874,11 @@ async function cycleMission(){
  ctx.S.missions=[{id:'atelier',...atelier}]
  await ctx.creerMission('Atelier')
  assert.equal(ctx.S.courant,'atelier-2')
+ const created=JSON.parse(raw)['atelier-2']
+ assert.match(created.uid,/^[a-z0-9]{20}$/)
+ const stale={...created,id:'atelier-2',uid:created.uid.split('').map(c=>c==='a'?'b':'a').join('')}
+ await assert.rejects(ctx.DB.doc('missions/atelier-2').delete(stale),/mission-obsolete/)
+ assert.equal(writes,1)
  assert.deepEqual(JSON.parse(raw).atelier,atelier)
  const demande=()=>vm.runInNewContext('(function(t){'+cut('if (t.dataset.suppr) {','if (t.dataset.q)')+'})({dataset:{suppr:"demande"}})',ctx)
  ctx.S.courant='atelier'

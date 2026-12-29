@@ -2675,7 +2675,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     var pris = function (s) { return s === SLUG_LIBRE || S.missions.some(function (m) { return m.id === s; }); };
     while (pris(slug)) slug = base + "-" + (n++);
     S.msg = null;
-    return S.db.doc("missions/" + slug).set({ nom: nom.slice(0, 60), cree: new Date().toISOString().slice(0, 10), reponses: [] })
+    return S.db.doc("missions/" + slug).set({ uid: idAlea() + idAlea(), nom: nom.slice(0, 60), cree: new Date().toISOString().slice(0, 10), reponses: [] })
       .then(function () { S.courant = slug; rendre(); window.scrollTo(0, 0); })
       .catch(function (err) {
         S.msg = { t: err.message === "mission-existante"
@@ -2984,7 +2984,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
       function verifier(vue) {
         var o = relire();
         var actuel = o && Object.prototype.hasOwnProperty.call(o,id) && o[id];
-        if (!actuel || !vue || vue.id !== id || actuel.nom !== vue.nom ||
+        if (!actuel || !vue || vue.id !== id || actuel.uid !== vue.uid || actuel.nom !== vue.nom ||
             (actuel.cree || "") !== (vue.cree || "") ||
             JSON.stringify(actuel.reponses || []) !== JSON.stringify(vue.reponses || []) ||
             JSON.stringify(actuel.v2 && actuel.v2.axes || null) !== JSON.stringify(vue.v2 || null)) {
@@ -3094,10 +3094,27 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
       var m=o.missions[id];
       verifier(/^[a-z0-9-]{1,40}$/.test(id) && objet(m) && typeof m.nom==="string" && texte(m.cree));
       verifier(m.v2==null || (objet(m.v2) && axesValides(m.v2.axes) && texte(m.v2.t)));
+      verifier(m.uid===undefined || (typeof m.uid==="string" && /^[a-z0-9]{20}$/.test(m.uid)));
+      verifier(Array.isArray(m.reponses));
       if(!Object.prototype.hasOwnProperty.call(cur,id)){
         cur[id]={nom:m.nom,cree:m.cree||"",reponses:[],exemple:m.exemple===true};
+        if(m.uid)cur[id].uid=m.uid;
         if(m.v2)cur[id].v2=m.v2;
         nouveaux++;
+      } else {
+        var local=cur[id];
+        // Le code du poste peut être identique sur deux appareils indépendants.
+        if(local.uid!==m.uid || (local.exemple===true)!==(m.exemple===true) ||
+           (local.cree||"")!==(m.cree||"")) throw Error("conflit-mission");
+        if(!m.uid && m.reponses.length){
+          // Anciens dossiers sans identifiant interne, exiger une réponse commune.
+          var connues=new Map(local.reponses.map(function(r){return [r.i,r];}));
+          var commune=m.reponses.some(function(r){
+            var v=r && connues.get(r.i);
+            return v && v.r===r.r && v.a===r.a && (v.w||1)===(r.w||1) && v.x===r.x;
+          });
+          if(!commune)throw Error("conflit-mission");
+        }
       }
       fusion(cur[id].reponses,m.reponses,false);
     });
@@ -3163,6 +3180,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
       try { resultat={ok:true,t:restaurerRadar(JSON.parse(fr_.result))}; }
       catch(e){
         resultat={t:e.message==="partiel"?"Restauration partielle. Vérifiez vos missions avant de réessayer.":
+          e.message==="conflit-mission"?"Deux missions portent le même code et leur origine commune est incertaine. Aucune donnée importée. Restaurez le fichier dans un profil de navigateur séparé pour comparer les dossiers.":
           e.message==="acces-local"?"Lecture impossible. Vérifiez les autorisations de stockage du navigateur. Aucune donnée importée.":
           e.message==="donnees-locales"?"Les données locales sont illisibles ou contiennent des doublons. Conservez-les et ouvrez la sauvegarde dans un autre profil de navigateur. Aucune donnée importée.":
           e.message==="conflit-local"?"Les données ont été modifiées pendant la restauration. Vérifiez les autres onglets puis réessayez. Aucune donnée importée.":
@@ -3180,7 +3198,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
   DB.collection("missions").onSnapshot(function (snap) {
     S.missions = snap.docs.map(function (d) {
       var x = d.data() || {};
-      return { id: d.id, nom: typeof x.nom === "string" ? x.nom : d.id, exemple: x.exemple === true,
+      return { id: d.id, uid: x.uid, nom: typeof x.nom === "string" ? x.nom : d.id, exemple: x.exemple === true,
                cree: typeof x.cree === "string" ? x.cree : "", reponses: Array.isArray(x.reponses) ? x.reponses : [],
                v2: x.v2 && axesValides(x.v2.axes) ? x.v2.axes : null };
     }).sort(function (a, b) { return (b.cree || "").localeCompare(a.cree || "") || a.nom.localeCompare(b.nom); });
