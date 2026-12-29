@@ -26,6 +26,7 @@ async function test(){
  b.ctx.accept=true;await send(data)
  assert.equal(b.run('solve(d,0).total'),34)
  assert.equal(b.run('solve(d,2).total'),14)
+ assert.match(b.get('message').value,/^Exemple fictif/)
  assert(b.run('dirty&&d.t.every(t=>t[3]===2)&&d.example>=0&&valid(d)'))
  const keep=b.run('JSON.stringify(d)')
  for(const damage of [
@@ -152,6 +153,7 @@ async function repriseDiagnostic(){
  const etat=photo()
  assert.equal(b.run('solve(d,0).total'),34)
  assert.equal(b.run('solve(d,2).total'),14)
+ assert.match(b.get('message').value,/^Exemple fictif/)
  assert.equal(b.run('JSON.stringify(d.p.map(p=>p.slice(1)))'),JSON.stringify(JSON.parse(poste).team))
  await ancien(diagnostic)
  assert.equal(photo(),etat)
@@ -209,6 +211,7 @@ async function fichierPoste(){
  await b.get('file').onchange({target:{files:[fichier]}})
  assert.equal(b.run('solve(d,0).total'),34)
  assert.equal(b.run('solve(d,2).total'),14)
+ assert.match(b.get('message').value,/^Exemple fictif/)
  m.run('result();preparePrint()')
  for(const id of ['res','paper']){
   const text=m.get(id).innerHTML.replace(/<[^>]+>/g,'')
@@ -277,3 +280,46 @@ async function soldeIdentique(){
  console.log('Même solde · permutation, brouillon, relecture et décision imprimable OK')
 }
 soldeIdentique().catch(e=>{console.error(e);process.exitCode=1})
+
+// Une démonstration ne doit pas devenir une demande commerciale par simple copie.
+async function copieExemple(){
+ const {get,run,ctx}=app('besoin.html'),copies=[]
+ const msg=get('message'),copy=get('copy')
+ ctx.accept=true
+ ctx.navigator={clipboard:{writeText:async text=>copies.push(text)}}
+ for(let i=0;i<4;i++){
+  run('start('+i+')')
+  get('help').onclick()
+  assert.match(msg.value,/^Exemple fictif/)
+  assert.equal(get('contact').hidden,true)
+  assert.equal(get('demoInfo').hidden,false)
+  await copy.onclick()
+  assert.equal(copies[i],msg.value)
+  assert.equal(copies[i].split('Exemple fictif').length,2)
+ }
+ msg.value='Texte personnalisé';msg.oninput()
+ await copy.onclick()
+ assert.match(copies.at(-1),/^Exemple fictif.*Texte personnalisé/s)
+ let selected=''
+ msg.select=()=>{selected=msg.value}
+ ctx.navigator.clipboard.writeText=async()=>{throw Error('refus')}
+ msg.value='Version manuelle';msg.oninput()
+ await copy.onclick()
+ assert.match(selected,/^Exemple fictif.*Version manuelle/s)
+ let reject
+ ctx.navigator.clipboard.writeText=()=>new Promise((_,fail)=>{reject=fail})
+ const pending=copy.onclick()
+ run('start(0)')
+ selected=''
+ reject(Error('refus tardif'))
+ await pending
+ assert.equal(selected,'')
+ run('start(-1);d.t=[["Tâche",10,0,0]];d.p=[["Équipe",2,[2]]];d.role="Essai";draw()')
+ get('help').onclick()
+ assert.equal(get('contact').hidden,false)
+ assert.equal(get('demoInfo').hidden,true)
+ assert.match(msg.value,/^Bonjour/)
+ assert.doesNotMatch(msg.value,/Exemple fictif/)
+ console.log('Copie · quatre exemples, retouches, refus, changement de dossier et diagnostic personnel OK')
+}
+copieExemple().catch(e=>{console.error(e);process.exitCode=1})

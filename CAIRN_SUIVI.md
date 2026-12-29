@@ -373,3 +373,10 @@ Pour le bilan, démontrer le parcours complet sur une PME fictive : contrôler l
 - Démonstration pour le bilan — exemple Assistant commercial, 5 missions totalisant 52 h/mois. Couverture de 18 h, puis 38 h si les progressions réussissent. Reste de 34 puis 14 h/mois. Les 20 h supplémentaires sont conditionnelles, le tutorat reste à prévoir.
 - Limites — HTML simulé, exécutable Chromium local absent. Pagination A4 et lecture sur téléphone non vérifiées ici.
 - Prochaine priorité — vérifier si la mention fictive reste visible dans la demande d’accompagnement préparée depuis un exemple de diagnostic afin d’éviter la confusion avec une demande réelle.
+
+## Session 47 · 29 décembre 2026 à 20 h 19 (Paris)
+- Départ vérifié à 66397d4de83f91d73fb6bb165a3c08fa6c193863 sur cairn-v2-pilote. Le brouillon d’accompagnement reprenait les chiffres d’un exemple sans indiquer leur origine fictive.
+- besoin.html — mention « Exemple fictif » dans la proposition et la copie, y compris après retouche et en cas de sélection de secours. Libellés adaptés, adresse de contact masquée pour les simulations. Un refus tardif de copie ne sélectionne plus le texte du dossier suivant.
+- tests/transfert.cjs — défaut reproduit avant correction. Quatre exemples et import fictif depuis la matrice, copie sans doublon, texte personnalisé, refus immédiat et tardif, retour au diagnostic personnel vérifiés. Les huit scripts Node tests/*.cjs passent.
+- Limites — presse-papiers et interface simulés, Chromium local absent. Une copie manuelle hors bouton reste sous le contrôle de l’utilisateur. Aucun envoi externe.
+- Prochaine priorité — vérifier le marquage des exemples fictifs dans les supports partageables de Cairn 90, en particulier le message d’accueil et les rappels agenda.

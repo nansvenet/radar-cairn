@@ -35,10 +35,11 @@ header a.brand:focus-visible{outline:3px solid currentColor;outline-offset:3px}
 <p>Proposition à jour</p><p id="latest"></p>
 <button id="regenerate">Remplacer mon texte par cette proposition</button>
 </div>
+<p id="demoInfo" class="note warm" hidden>Ce brouillon utilise des données fictives. Le bouton de copie conserve la mention « Exemple fictif ». Pour préparer une demande avec vos chiffres, choisissez « Mon diagnostic ».</p>
 <label>Mon brouillon<textarea id="message" rows="7" aria-describedby="draftInfo"></textarea></label>
 <p id="draftInfo" class="sub">Vos retouches restent dans cet onglet. Copiez-les avant de quitter. Le fichier JSON exclut le brouillon. Aucun envoi automatique.</p>
 <button id="review" hidden>J’ai vérifié mon texte avec le diagnostic actuel</button>
-<button id="copy">Copier la demande</button> <small>cairn.affinites@gmail.com</small></div></section>
+<button id="copy">Copier la demande</button> <small id="contact">cairn.affinites@gmail.com</small></div></section>
 <div class="print printmatrix wrap" id="appendix"></div>
 <details><summary>Calcul, limites et confidentialité</summary><p>Le calcul répartit des heures divisibles entre les personnes disponibles et les tâches qu’elles savent traiter. Il maximise d’abord les heures récurrentes couvertes, puis les autres, en réorganisant si nécessaire les affectations. En cas d’égalité, l’ordre de saisie peut modifier la répartition proposée.</p><p>La simulation après formation suppose que toutes les personnes « À former » ont acquis l’autonomie. Les délais, coûts de formation, horaires simultanés, habilitations, congés et contraintes de coordination doivent être vérifiés par le manager. La comparaison au volume du poste est indicative. Les résultats ne mesurent pas la performance des personnes.</p><p>Aucun compte ni transmission automatique. Les exports contiennent les informations saisies en clair. Limitez les données personnelles et conservez vos fichiers dans un emplacement protégé.</p></details>
 </main><footer>Cairn Affinités · Aide à la décision pour les TPE et PME · Enregistrez le fichier JSON avant de fermer cette page.</footer>
@@ -62,12 +63,18 @@ function diagnosticKey(){
   d.t.map(([name,h,skip,period])=>[name.trim(),hours(h),hours(skip),period]),
   d.p.map(([name,h,levels])=>[name.trim(),hours(h),levels])])
 }
+const demoPrefix='Exemple fictif · Simulation Cairn Affinités';
 function draftStatus(){
+ const demo=d.example>=0;
+ $('demoInfo').hidden=!demo;
+ $('message').setAttribute?.('aria-describedby',demo?'draftInfo demoInfo':'draftInfo');
+ $('contact').hidden=demo;
+ $('help').textContent=demo?'Voir un exemple de demande':'Préparer une demande d’accompagnement';
  const stale=draftEdited && reviewed!==diagnosticKey();
  $('changes').hidden=$('review').hidden=!stale;
  $('latest').textContent=stale?proposal:'';
  $('copy').disabled=stale||!$('message').value.trim()||!!issue();
- $('copy').textContent='Copier la demande';
+ $('copy').textContent=demo?'Copier l’exemple':'Copier la demande';
 }
 function resetDraft(){
  draftEdited=false;
@@ -180,7 +187,7 @@ function update(){
  if(c.by[0])html+='<p>Pour la part durable, vérifiez que ces missions sont compatibles entre elles. Comparez un poste dédié, un temps partagé et un prestataire. Écartez les tâches ajoutées uniquement pour remplir le poste.</p>';
  $('result').innerHTML=html+'<h3>Test terrain sur dix jours ouvrés</h3><ol><li>Jours 1 et 2 · Chronométrer un lot réel et compter le travail en attente.</li><li>Jours 3 à 8 · Tester une répartition acceptée par l’équipe. Garder la validation des tâches en apprentissage.</li><li>Jours 9 et 10 · Comparer délais, erreurs, heures supplémentaires et stock restant. Si la qualité baisse, revoir la capacité déclarée.</li></ol></section>';
  $('appendix').innerHTML='<h2>Matrice de compétences</h2>'+d.p.map((p,i)=>'<div class="printrow item"><b>'+esc(p[0])+' · '+hours(+p[1])+' disponibles par mois</b><br>'+d.t.map((t,j)=>esc(t[0])+' · '+levels[p[2][j]]).join('<br>')+'</div>').join('')+'<p>Hypothèses par mois, heures divisibles. Les missions récurrentes passent en premier. La formation suppose une autonomie validée et un temps de tutorat à ajouter. Document interne.</p>';
- proposal='Bonjour, nous souhaitons un regard extérieur sur '+(train.length?'un projet de formation et de répartition du travail':c.by[0]?'le dimensionnement d’un poste':'l’organisation de notre équipe')+'. Nous avons estimé '+hours(vol)+' de charge mensuelle supplémentaire. '+bilan+' Pourrions-nous en discuter ?';
+ proposal=(d.example>=0?demoPrefix+'\n\n':'')+'Bonjour, nous souhaitons un regard extérieur sur '+(train.length?'un projet de formation et de répartition du travail':c.by[0]?'le dimensionnement d’un poste':'l’organisation de notre équipe')+'. Nous avons estimé '+hours(vol)+' de charge mensuelle supplémentaire. '+bilan+' Pourrions-nous en discuter ?';
  if(!draftEdited){
   $('message').value=proposal;
   reviewed=diagnosticKey();
@@ -314,7 +321,22 @@ $('file').onchange=async e=>{
 };
 $('pdf').onclick=$('print2').onclick=()=>{if(!issue())window.print()};
 $('help').onclick=()=>{$('request').hidden=false;$('message').focus()};
-$('copy').onclick=async()=>{if($('copy').disabled)return;try{await navigator.clipboard.writeText($('message').value);$('copy').textContent='Copié'}catch{$('message').select();$('copy').textContent='Texte sélectionné'}};
+$('copy').onclick=async()=>{
+ const button=$('copy'),field=$('message');
+ if(button.disabled)return;
+ const origin=d,version=revision,text=field.value;
+ const marked=d.example>=0&&!text.trimStart().startsWith(demoPrefix)?demoPrefix+'\n\n'+text:text;
+ const current=()=>origin===d&&revision===version&&field.value===text&&!button.disabled;
+ try{
+  await navigator.clipboard.writeText(marked);
+  if(current())button.textContent='Copié'
+ }catch{
+  if(!current())return;
+  field.value=marked;
+  field.select();
+  button.textContent='Texte sélectionné'
+ }
+};
 draw()
 // Le navigateur gère la confirmation pour le lien Accueil, le retour et la fermeture.
 window.onbeforeunload=e=>{
