@@ -178,4 +178,66 @@ async function reprise(){
  console.log('Message, neuf événements, fichiers fictifs et changement de plan pendant la copie OK')
  console.log('Réouverture JSON par le gestionnaire de fichier et retour du focus simulés OK')
 }
-reprise().catch(error=>{console.error(error);process.exitCode=1})
+reprise().then(importsConcurrents).catch(error=>{console.error(error);process.exitCode=1})
+
+async function importsConcurrents(){
+ let alerts=0,prompts=0
+ ctx.alert=()=>alerts++
+ ctx.confirm=()=>{prompts++;return true}
+ const snapshot=()=>run('JSON.stringify(state())')
+ const fichier=person=>{
+  const plan=JSON.parse(snapshot())
+  plan.fields.person=person
+  plan.notes={7:'Note '+person}
+  return JSON.stringify(plan)
+ }
+ const ouvrir=()=>{
+  let finish
+  const target={files:[{size:1000,text:()=>new Promise(resolve=>{finish=resolve})}],value:'test.json'}
+  const pending=get('file').onchange({target})
+  assert.equal(target.value,'')
+  return value=>{finish(value);return pending}
+ }
+ const first=ouvrir(),last=ouvrir()
+ await last(fichier('Morgan'))
+ const latest=snapshot()
+ await first(fichier('Camille'))
+ assert.equal(snapshot(),latest,'Le premier fichier a remplacé le dernier plan choisi')
+ assert.doesNotMatch(get('timeline').innerHTML,/Note Camille/)
+ const obsolete=ouvrir(),next=ouvrir()
+ await next(fichier('Alex'))
+ await obsolete('{')
+ assert.equal(alerts,0)
+ const prior=ouvrir(),bad=ouvrir()
+ await bad('{')
+ await prior(fichier('Camille'))
+ assert.equal(alerts,1)
+ assert.equal(get('person').value,'Alex')
+ for(const change of [
+  ()=>{get('role').value='Atelier';get('role').oninput()},
+  ()=>tick('0_0'),
+  ()=>get('timeline').oninput({target:{dataset:{note:'7'},value:'Suivi à garder'}}),
+  ()=>theme(2,true),
+  ()=>get('demo').onclick(),
+  ()=>get('clear').onclick()
+ ]){
+  const done=ouvrir()
+  change()
+  const before=snapshot(),count=prompts
+  await done(fichier('Camille'))
+  assert.equal(snapshot(),before)
+  assert.equal(prompts,count)
+  if(run('dirty'))assert.match(get('status').textContent,/Ouverture annulée/)
+ }
+ assert.equal(alerts,1)
+ assert.equal(get('person').value,'')
+ await ouvrir()(fichier('Sam'))
+ assert.equal(get('person').value,'Sam')
+ tick('0_0')
+ const kept=snapshot(),count=prompts
+ ctx.confirm=()=>{prompts++;return false}
+ await ouvrir()(fichier('Morgan'))
+ assert.equal(prompts,count+1)
+ assert.equal(snapshot(),kept)
+ console.log('Cairn 90 · lectures inversées, fichier invalide, six changements et reprise OK')
+}

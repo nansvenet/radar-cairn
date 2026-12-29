@@ -45,6 +45,8 @@ function planId(){
   if(!agendaId)agendaId=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
   return agendaId;
 }
+let readId=0,revision=0;
+function markChanged(){revision++;dirty=true}
 let selected=[],done={},notes={},dirty=false,steps=[],sample=false;
 function dateAt(n){let s=$('start').value;if(!/^20\d\d-\d\d-\d\d$/.test(s))return '';let d=new Date(s+'T12:00:00Z');if(!Number.isFinite(+d)||d.toISOString().slice(0,10)!==s)return '';d.setUTCDate(d.getUTCDate()+n);let w=d.getUTCDay();if(n&&(!w||w===6))d.setUTCDate(d.getUTCDate()+(n<0?(w?-1:-2):(w?2:1)));return d.toISOString().slice(0,10)}
 function fmt(s){return s?new Date(s+'T12:00Z').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):'Date à fixer'}
@@ -102,15 +104,15 @@ $('themes').onchange=e=>{
     return;
   }
   selected=box.checked?[...selected,i]:selected.filter(a=>a!==i);
-  dirty=true;
+  markChanged();
   render();
   $('themes').querySelector?.('input[value="'+i+'"]')?.focus();
 };
-$('timeline').onchange=e=>{let k=e.target.dataset.key;if(k){done[k]=e.target.checked;dirty=true;progress()}};
-$('timeline').oninput=e=>{let k=e.target.dataset.note;if(k){notes[k]=e.target.value;dirty=true;progress()}};
+$('timeline').onchange=e=>{let k=e.target.dataset.key;if(k){done[k]=e.target.checked;markChanged();progress()}};
+$('timeline').oninput=e=>{let k=e.target.dataset.note;if(k){notes[k]=e.target.value;markChanged();progress()}};
 keys.forEach(k=>$(k).oninput=()=>{
   if(k==='start' && agendaId && dateAt(0)!==steps[1].date)sequence=Math.min(sequence+1,2147483647);
-  dirty=true;render()
+  markChanged();render()
 });
 $('go').onclick=()=>{$('plan').scrollIntoView({behavior:'smooth'})};
 function state(){return {version:'c90',agendaId:planId(),sequence,selected,done,notes,sample,fields:Object.fromEntries(keys.map(k=>[k,$(k).value]))}}
@@ -118,6 +120,7 @@ function restore(s){
 if(s.version!=='c90'||!Array.isArray(s.selected)||s.selected.length>2||new Set(s.selected).size!==s.selected.length||!s.selected.every(i=>Number.isInteger(i)&&i>=0&&i<7)||!keys.every(k=>typeof s.fields[k]==='string'&&s.fields[k].length<=220)||!Object.values(s.notes).every(x=>typeof x==='string'&&x.length<=650)||!Object.values(s.done).every(x=>typeof x==='boolean')||typeof s.done!=='object'||typeof s.notes!=='object'||Array.isArray(s.notes)||Array.isArray(s.done))throw Error();
 if(s.agendaId!==undefined && (typeof s.agendaId!=='string'||!/^[a-f0-9]{32}$/.test(s.agendaId)))throw Error();
 if(s.sequence!==undefined && (!Number.isInteger(s.sequence)||s.sequence<0||s.sequence>2147483647))throw Error();
+readId++; // Les lectures encore en attente concernent le plan précédent.
 correcting=false;agendaId=s.agendaId||'';
 sequence=s.sequence||0;
 keys.forEach(k=>$(k).value=s.fields[k]);selected=s.selected;notes=s.notes;done=s.done;sample=s.sample===true;dirty=false;$('from').textContent='Choisissez jusqu’à deux thèmes discutés en entretien.';render()}
@@ -131,7 +134,28 @@ restore({version:'c90',fields:Object.fromEntries(keys.map((k,i)=>[k,vals[i]||'']
 $('demo').onclick=()=>start(true);$('clear').onclick=()=>{if(start(false))$('person').focus?.()};
 function download(name,content,type){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
 $('save').onclick=()=>{download((sample?'Cairn90-exemple-':'Cairn90-')+dateAt(0)+'.json',JSON.stringify(state()),'application/json');dirty=false;progress();$('status').textContent='Export demandé. Le fichier JSON contient les notes du manager en clair. Gardez-le en lieu sûr.'};
-$('open').onclick=()=>$('file').click();$('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;e.target.value='';try{if(f.size>150000)throw Error();let s=JSON.parse(await f.text());if(replaceOK())restore(s)}catch{alert('Choisissez un fichier JSON exporté par Cairn 90.')}};
+$('open').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+ const file=e.target.files[0];
+ if(!file)return;
+ e.target.value='';
+ const request=++readId,initial=revision;
+ function current(){
+  if(request!==readId)return false;
+  if(initial===revision)return true;
+  $('status').textContent='Ouverture annulée. Le plan a changé pendant la lecture. Vos modifications sont conservées. Sélectionnez à nouveau le fichier si nécessaire.';
+  return false
+ }
+ try{
+  if(file.size>150000)throw Error();
+  const text=await file.text();
+  if(!current())return;
+  const plan=JSON.parse(text);
+  if(replaceOK())restore(plan)
+ }catch{
+  if(current())alert('Choisissez un fichier JSON exporté par Cairn 90.')
+ }
+};
 $('copy').onclick=async()=>{
  const mail=$('mail'),text=mail.textContent,plan=notes;
  const current=()=>plan===notes&&mail.textContent===text;

@@ -387,3 +387,10 @@ Pour le bilan, démontrer le parcours complet sur une PME fictive : contrôler l
 - tests/integration.cjs — absence de mention reproduite avant correction. Contrôles après réouverture JSON, copie sans note privée, neuf titres marqués et lignes ICS de 75 octets au maximum, noms des fichiers, retour au plan vierge et changement de plan pendant la copie. Les huit scripts Node tests/*.cjs passent.
 - Limites — navigateur Chromium local sans exécutable. Tests simulés, sans envoi ni import agenda natif. Aucun changement des fichiers déjà téléchargés.
 - Prochaine priorité — tester deux ouvertures JSON successives dans Cairn 90 avec lectures terminées dans le désordre pour vérifier qu’un ancien plan ne remplace pas le dernier choisi.
+
+## Session 49 · 30 décembre 2026 à 00 h 16 (Paris)
+- Départ vérifié à 1777530c32797df9d8a79d1eaab4da57ca9371b8 sur cairn-v2-pilote. Défaut reproduit en simulation, le fichier de Camille lu en retard remplaçait le plan de Morgan et ses notes.
+- integration.html — seule la dernière ouverture demandée peut aboutir. Une modification pendant la lecture annule l’import avec un message. L’ouverture d’un exemple ou la création d’un plan vierge invalide les lectures précédentes.
+- tests/integration.cjs — lectures inversées, erreur obsolète, dernier fichier invalide, changement de poste, coche, note, thème, exemple et plan vierge, puis reprise et refus de remplacement vérifiés. Les huit scripts Node tests/*.cjs passent.
+- Limites — fichiers et interface simulés, exécutable Chromium local absent. Sélecteur de fichiers natif non vérifié.
+- Prochaine priorité — vérifier le traitement des dates impossibles ou hors plage dans les sauvegardes Cairn 90, avec maintien du plan courant en cas de refus.
