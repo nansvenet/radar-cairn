@@ -330,3 +330,10 @@ Test à reprendre lors des prochaines sessions, note non comptée comme livraiso
 - tests/recrutement.cjs — défaut reproduit avant correction. Stockage absent, JSON tronqué, vide, null, tableau, dossier invalide, réponse dupliquée, accès refusé, reprise et conservation du poste saisi au nouvel essai. Les huit scripts Node tests/*.cjs passent.
 - Limites — tests simulés. Chromium sans exécutable local. Aucune réparation des dossiers. Pendant la saisie, les informations précédentes restent visibles avec l’alerte.
 - Prochaine priorité — vérifier que restaurerRadar refuse une collection locale déjà dégradée avant de la fusionner avec une sauvegarde.
+
+## Session 42 · 29 décembre 2026 à 10 h 18 (Paris)
+- Départ vérifié à 1b6ea135446fca5dd95570179a2ade64fb2cf640 sur cairn-v2-pilote. Fusion acceptée à tort en présence d’un dossier local invalide absent du fichier importé.
+- index.html — contrôle complet des missions et du vivier locaux avant fusion. Nouvelle lecture avant écriture pour détecter les changements intervenus pendant la préparation. Messages distincts pour accès refusé, données locales invalides et conflit entre onglets.
+- tests/recrutement.cjs — défaut reproduit avant correction. Sept états locaux invalides, un refus de lecture et deux modifications concurrentes simulées, sans écriture ni notification de succès. Reprise et quota testés. Les huit scripts Node tests/*.cjs passent.
+- Limites — Chromium local sans exécutable. Tests simulés. Le contrôle juste avant écriture ne garantit pas une transaction atomique entre les deux clés du stockage.
+- Prochaine priorité — vérifier le risque de fusion de deux missions différentes qui portent le même code de poste lors d’un transfert entre appareils.

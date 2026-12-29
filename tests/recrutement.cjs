@@ -441,6 +441,41 @@ function restaurationRH(){
  file.vivier.push({...profil,i:'profil2'})
  const write=storage.setItem
  assert.equal(notifications,stable)
+ {
+ // Les deux collections locales doivent être vérifiées avant toute fusion.
+ let writes=0
+ storage.setItem=(k,v)=>{writes++;write(k,v)}
+ const get=storage.getItem
+ for(const [key,value] of [
+  ['missions',JSON.stringify({autre:null})],
+  ['missions',JSON.stringify({autre:{nom:'Autre',reponses:[row,row]}})],
+  ['missions','{'],['vivier',''],['vivier','null'],
+  ['vivier',JSON.stringify([profil,{...profil,i:'profil3',a:'1'}])],
+  ['vivier',JSON.stringify([profil,profil])]
+ ]){
+  const original=db.get(key)
+  db.set(key,value)
+  const snapshot=JSON.stringify([...db])
+  assert(!run(file).ok,'Fusion acceptée malgré des données locales invalides')
+  assert.match(feedback.textContent,/données locales/i)
+  assert.equal(JSON.stringify([...db]),snapshot)
+  db.set(key,original)
+ }
+ storage.getItem=k=>{if(k==='vivier')throw Error('refus');return get(k)}
+ assert(!run(file).ok)
+ assert.match(feedback.textContent,/autorisations/)
+ for(const key of ['missions','vivier']){
+  let reads=0
+  storage.getItem=k=>k===key && ++reads===2?get(k)+' ':get(k)
+  assert(!run(file).ok)
+  assert.match(feedback.textContent,/modifiées/)
+ }
+ storage.getItem=get
+ assert.equal(writes,0)
+ assert.equal(notifications,stable)
+ assert.equal(JSON.stringify([...db]),before)
+ console.log('Restauration RH · collections locales invalides, accès refusé et modifications concurrentes sans écriture OK')
+ }
  let fail=true
  storage.setItem=(k,v)=>{if(fail&&k==='vivier'){fail=false;throw Error('quota')}write(k,v)}
  assert(!run(file).ok)

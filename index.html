@@ -3106,12 +3106,23 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     return {nouveaux:nouveaux,ajouts:ajouts,doublons:doublons,missionsModifiees:missionsModifiees,tailleViv:tailleViv};
   }
   function restaurerRadar(o) {
-    var ancien=localStorage.getItem(CLE), ancienViv=localStorage.getItem(CLE_VIVIER);
-    var cur=JSON.parse(ancien===null?"{}":ancien), viv=JSON.parse(ancienViv===null?"[]":ancienViv);
+    function lire(cle) {
+      try { return localStorage.getItem(cle); }
+      catch(e) { throw Error("acces-local"); }
+    }
+    var ancien=lire(CLE), ancienViv=lire(CLE_VIVIER), cur, viv;
+    // Valider aussi les dossiers que le fichier importé ne contient pas.
+    try {
+      cur=JSON.parse(ancien===null?"{}":ancien);
+      viv=JSON.parse(ancienViv===null?"[]":ancienViv);
+      var local=preparerRestauration({cairn:1,missions:cur,vivier:viv},{},[]);
+      if(local.doublons)throw Error("doublons");
+    } catch(e) { throw Error("donnees-locales"); }
     var bilan=preparerRestauration(o,cur,viv);
     var nouveaux=bilan.nouveaux, ajouts=bilan.ajouts, doublons=bilan.doublons;
     var missionsModifiees=bilan.missionsModifiees, tailleViv=bilan.tailleViv;
-    // Valider les deux collections avant toute écriture et différer la notification.
+    // Un autre onglet a pu enregistrer une réponse pendant la préparation.
+    if(lire(CLE)!==ancien || lire(CLE_VIVIER)!==ancienViv)throw Error("conflit-local");
     var modifie=false;
     try {
       if(missionsModifiees) {
@@ -3152,6 +3163,9 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
       try { resultat={ok:true,t:restaurerRadar(JSON.parse(fr_.result))}; }
       catch(e){
         resultat={t:e.message==="partiel"?"Restauration partielle. Vérifiez vos missions avant de réessayer.":
+          e.message==="acces-local"?"Lecture impossible. Vérifiez les autorisations de stockage du navigateur. Aucune donnée importée.":
+          e.message==="donnees-locales"?"Les données locales sont illisibles ou contiennent des doublons. Conservez-les et ouvrez la sauvegarde dans un autre profil de navigateur. Aucune donnée importée.":
+          e.message==="conflit-local"?"Les données ont été modifiées pendant la restauration. Vérifiez les autres onglets puis réessayez. Aucune donnée importée.":
           e.message==="stockage"?"Enregistrement impossible. Vérifiez l’espace disponible. Données inchangées.":
           "Restauration refusée. Vérifiez le format des missions, des réponses et du vivier. Données inchangées."};
       }
