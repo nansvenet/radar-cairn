@@ -302,3 +302,10 @@ Test à reprendre lors des prochaines sessions, note non comptée comme livraiso
 - tests/recrutement.cjs — échec initial avec écriture indue puis réussite. Simulation de deux vues décalées, nom identique, création suffixée, réception d’une cinquième réponse pendant la confirmation, refus puis suppression après nouvelle demande, autre mission préservée, cinq contenus de stockage invalides, première création sur stockage vide et refus sans confirmation. Huit scripts Node tests/*.cjs réussis.
 - Limites — onglets et stockage simulés. Chromium local sans exécutable. Les écritures strictement simultanées entre lecture et sauvegarde ne sont pas atomiques.
 - Prochaine priorité — examiner la confirmation de retrait d’un candidat et du vivier après actualisation dans un autre onglet, notamment si un profil a été remplacé sous le même identifiant.
+
+## Session 38 · 29 décembre 2026 à 02 h 21 (Paris)
+- Départ vérifié à da9396e1f6c61ec6b08b940df23de80e2fc9a5e3 sur cairn-v2-pilote. Retrait indu reproduit après remplacement du profil sous le même identifiant pendant une confirmation. Les erreurs de sauvegarde du retrait dans le vivier étaient silencieuses.
+- index.html — confirmation liée au contenu du profil dans le vivier et à la version initiale de la mission pour une candidature. Refus des retraits ambigus ou périmés et message en cas d’échec. Relecture de la liste complète pour conserver les autres profils, y compris les ajouts intervenus entre les deux clics.
+- tests/recrutement.cjs — échec initial avec écriture indue puis succès. Simulations de remplacement dans les deux parcours, annulation, quota saturé, JSON tronqué, doublon, entrée invalide, ajout concurrent distinct, confirmation manquante et nouvel essai. Huit scripts Node tests/*.cjs réussis.
+- Limites — stockage et clics simulés. Chromium local sans exécutable. Pas de garantie atomique entre la dernière lecture et l’écriture.
+- Prochaine priorité — contrôler l’import d’un code dans un vivier partiellement illisible. La lecture destinée à l’affichage filtre des entrées et pourrait les perdre à la prochaine sauvegarde.

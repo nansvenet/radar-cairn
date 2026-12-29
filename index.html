@@ -2508,6 +2508,30 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     try { var a = JSON.parse(localStorage.getItem(CLE_VIVIER) || "[]"); return Array.isArray(a) ? a.filter(function (x) { return x && typeof x.a === "string" && reLong(N_C).test(x.a); }) : []; } catch (e) { return []; }
   }
   function ecrireVivier(a) { localStorage.setItem(CLE_VIVIER, JSON.stringify(a)); }
+  function retraitVivier(id, confirmer) {
+    var attendu = S.confirmeRetV;
+    S.confirmeRetV = null;
+    S.msg = null;
+    if (!id) return;
+    try {
+      // Ne pas réécrire la liste filtrée pour l’affichage.
+      var liste = JSON.parse(localStorage.getItem(CLE_VIVIER));
+      if (!Array.isArray(liste) || !liste.every(function (x) {
+        return x && typeof x.i === "string" && x.i && typeof x.a === "string" && reLong(N_C).test(x.a);
+      })) throw new Error("vivier-illisible");
+      var profils = liste.filter(function (x) { return x.i === id; });
+      if (profils.length !== 1 || (confirmer && JSON.stringify(profils[0]) !== JSON.stringify(attendu))) {
+        S.msg = { t: "Le profil a changé ou son identifiant est ambigu. Vérifiez le vivier avant de recommencer." };
+        return;
+      }
+      if (!confirmer) { S.confirmeRetV = profils[0]; return; }
+      liste.splice(liste.indexOf(profils[0]), 1);
+      ecrireVivier(liste);
+      S.msg = { ok: true, t: "Profil retiré du vivier. Les missions existantes sont conservées." };
+    } catch (e) {
+      S.msg = { t: "Retrait impossible. Vérifiez les données du vivier et le stockage du navigateur." };
+    }
+  }
   function relireImport(txt, id) {
     rendre();
     var field = document.getElementById(id);
@@ -2582,7 +2606,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
       v.forEach(function (x) {
         h += '<li class="viv-item"><div class="viv-id"><b>' + esc(x.n) + '</b><span class="small">' + esc([x.j, x.l, x.t].filter(Boolean).join(" · ")) + '</span>' +
           (x.e ? '<a class="small" href="mailto:' + esc(x.e) + '">' + esc(x.e) + '</a>' : "") + '</div>' +
-          (S.confirmeRetV === x.i
+          (S.confirmeRetV && JSON.stringify(S.confirmeRetV) === JSON.stringify(x)
             ? '<span class="row"><button type="button" class="danger" data-retirerv="' + esc(x.i) + '" data-ok="1">Oui, retirer</button><button type="button" class="ghost" data-retirerv="">Annuler</button></span>'
             : '<button type="button" class="ghost" data-retirerv="' + esc(x.i) + '">Retirer</button>') + '</li>';
       });
@@ -2660,7 +2684,15 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
       .catch(function (err) { S.msg = { t: erreurMission(err, "La vague 2 n'a pas pu être lancée. Réessayez dans un instant.") }; rendre(); });
   }
   function retirerCandidat() {
-    var m = missionCourante(), id = S.candidat; if (!m || !id) return;
+    var confirmation = S.confirmeSupprCand;
+    S.confirmeSupprCand = false;
+    if (!confirmation || !confirmation.mission || confirmation.mission.id !== S.courant ||
+        !S.candidat || confirmation.id !== S.candidat) return;
+    var m = confirmation.mission, id = confirmation.id;
+    if (m.reponses.filter(function (x) { return x.r === "c" && x.i === id; }).length !== 1) {
+      S.msg = { t: "Impossible d’identifier une candidature unique. Vérifiez la mission." };
+      return rendre();
+    }
     var liste = copieReponses(m).filter(function (x) { return !(x.r === "c" && x.i === id); });
     return S.db.doc("missions/" + m.id).update({ reponses: liste }, m)
       .then(function () { S.candidat = null; S.confirmeSupprCand = false; S.msg = null; rendre(); window.scrollTo(0, 0); })
@@ -2729,7 +2761,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     if (t.dataset.retourc) { ev.preventDefault(); S.candidat = null; S.msg = null; S.confirmeSupprCand = false; return haut(); }
     if (t.dataset.v2) { lancerV2(t.dataset.v2); return; }
     if (t.dataset.supprc) {
-      if (t.dataset.supprc === "demande") { S.confirmeSupprCand = true; rendre(); }
+      if (t.dataset.supprc === "demande") { S.confirmeSupprCand = { mission: missionCourante(), id: S.candidat }; rendre(); }
       else if (t.dataset.supprc === "non") { S.confirmeSupprCand = false; rendre(); }
       else retirerCandidat();
       return;
@@ -2812,8 +2844,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     if (t.dataset.retourv) { ev.preventDefault(); S.vivier = false; S.msg = null; S.confirmeRetV = null; return haut(); }
     if (t.dataset.pousser) { pousserCandidat(t.dataset.pousser); return; }
     if (t.dataset.retirerv != null) {
-      if (t.dataset.ok) { try { ecrireVivier(lireVivier().filter(function (x) { return x.i !== t.dataset.retirerv; })); } catch (e) {} S.confirmeRetV = null; }
-      else S.confirmeRetV = t.dataset.retirerv || null;
+      retraitVivier(t.dataset.retirerv, t.dataset.ok === "1");
       rendre(); return;
     }
     if (t.id === "btn-image") { telechargerImage(r, false); return; }

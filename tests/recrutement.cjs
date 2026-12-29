@@ -824,3 +824,50 @@ async function cycleMission(){
  console.log('Missions · collision, suffixe, confirmation périmée, suppression et stockage illisible OK')
 }
 cycleMission().catch(e=>{console.error(e);process.exitCode=1})
+
+async function retraits(){
+ const original={i:'profil1',n:'Test A',a:'3'.repeat(35)}, autre={...original,i:'profil2'}, remplace={...original,a:'4'.repeat(35)}
+ let raw=JSON.stringify([original,autre]),writes=0,quota=false
+ const ctx={CLE:'missions',CLE_VIVIER:'pool',N_C:35,reLong:n=>new RegExp('^[1-5]{'+n+'}$'),rendre(){},window:{scrollTo(){}},
+  localStorage:{getItem:()=>raw,setItem(k,v){if(quota)throw Error('quota');writes++;raw=v}},
+  S:{courant:'atelier',candidat:original.i,missions:[]}}
+ vm.runInNewContext(cut('var abonnes =','window.addEventListener("storage"')+
+  cut('function lireVivier','function relireImport')+cut('function erreurMission','function pousserCandidat')+
+  cut('function missionCourante','function creerMission')+cut('function retirerCandidat','function supprimerMission'),ctx)
+ ctx.S.db=ctx.DB
+ const retrait=(ok=false,id=original.i)=>{
+  ctx.t={dataset:{retirerv:id,ok:ok?'1':''}}
+  vm.runInNewContext('(function(){'+cut('if (t.dataset.retirerv != null)','if (t.id === "btn-image")')+'})()',ctx)
+ }
+ retrait()
+ raw=JSON.stringify([remplace,autre])
+ retrait(true)
+ assert.equal(writes,0,'Profil remplacé sous le même identifiant')
+ assert.match(ctx.S.msg.t,/modifié|changé/)
+ retrait();retrait(false,'');retrait(true)
+ assert.equal(writes,0)
+ retrait();quota=true;retrait(true);quota=false
+ assert(!ctx.S.msg.ok)
+ assert.equal(writes,0)
+ for(const bad of ['{',JSON.stringify([remplace,remplace]),JSON.stringify([remplace,{a:'1'}])]){
+  raw=JSON.stringify([remplace]);retrait();raw=bad;retrait(true)
+  assert.equal(writes,0)
+ }
+ raw=JSON.stringify([remplace]);retrait();raw=JSON.stringify([autre,remplace]);retrait(true)
+ assert.deepEqual(JSON.parse(raw),[autre])
+ assert.equal(writes,1)
+ const mission=p=>({nom:'Atelier',reponses:[{...p,r:'c'},...rows.slice(0,4)]})
+ const ouvrir=p=>{raw=JSON.stringify({atelier:mission(p)});ctx.S.missions=[{id:'atelier',...mission(p)}]}
+ const demande=()=>vm.runInNewContext('(function(t){'+cut('if (t.dataset.supprc) {','if (t.dataset.suppr) {')+'})({dataset:{supprc:"demande"}})',ctx)
+ ouvrir(original);demande();ouvrir(remplace)
+ await ctx.retirerCandidat()
+ assert.equal(writes,1)
+ assert.match(ctx.S.msg.t,/actualisez/i)
+ await ctx.retirerCandidat()
+ assert.equal(writes,1)
+ demande();await ctx.retirerCandidat()
+ assert.equal(writes,2)
+ assert.equal(JSON.parse(raw).atelier.reponses.length,4)
+ console.log('Retraits · profil remplacé, annulation, quota, données invalides et nouvelle confirmation OK')
+}
+retraits().catch(e=>{console.error(e);process.exitCode=1})
