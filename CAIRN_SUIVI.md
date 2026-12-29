@@ -364,3 +364,12 @@ Pour le bilan, démontrer le parcours complet sur une PME fictive : contrôler l
 - tests/recrutement.cjs — six réponses tardives refusées pour les trois rôles, brouillons séparés, réponse actuelle acceptée, collision simulée sans écrasement. Les huit scripts Node tests/*.cjs passent. Suite recrutement relancée avec dix lectures de liens anciens et nouveaux, dont la vague 2, toutes réussies.
 - Limites — simulation, Chromium local absent. Une ancienne invitation reste ouvrable. Le code sert à distinguer les campagnes et ne garantit ni authentification ni unicité absolue.
 - Prochaine priorité — vérifier sur la matrice et le diagnostic le parcours de démonstration de 34 h puis 14 h par mois, notamment la cohérence des unités dans les restitutions imprimées.
+
+## Session 46 · 29 décembre 2026 à 18 h 19 (Paris)
+- Départ vérifié à 8a99c5f2e74aded34717e8282741f13729ad87fa sur cairn-v2-pilote. La matrice présentait un besoin mensuel comme « 34 h à couvrir aujourd’hui ».
+- matrice.html — période précisée dans la synthèse et par mission. Affichage du volume, des heures couvertes et du gain conditionnel. Mention de simulation fictive reprise sur la synthèse de charge de l’exemple.
+- besoin.html — gain de formation isolé par rapport au scénario après simplification, disponibilité mensuelle explicite en annexe.
+- tests/transfert.cjs — échec initial sur le libellé. Après correction, test du transfert par fichier simulé, des contenus écran et impression et du retrait des hypothèses. Huit scripts Node tests/*.cjs réussis, dont dix équipes fictives.
+- Démonstration pour le bilan — exemple Assistant commercial, 5 missions totalisant 52 h/mois. Couverture de 18 h, puis 38 h si les progressions réussissent. Reste de 34 puis 14 h/mois. Les 20 h supplémentaires sont conditionnelles, le tutorat reste à prévoir.
+- Limites — HTML simulé, exécutable Chromium local absent. Pagination A4 et lecture sur téléphone non vérifiées ici.
+- Prochaine priorité — vérifier si la mention fictive reste visible dans la demande d’accompagnement préparée depuis un exemple de diagnostic afin d’éviter la confusion avec une demande réelle.

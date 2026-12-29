@@ -209,6 +209,25 @@ async function fichierPoste(){
  await b.get('file').onchange({target:{files:[fichier]}})
  assert.equal(b.run('solve(d,0).total'),34)
  assert.equal(b.run('solve(d,2).total'),14)
+ m.run('result();preparePrint()')
+ for(const id of ['res','paper']){
+  const text=m.get(id).innerHTML.replace(/<[^>]+>/g,'')
+  assert.match(text,/34 h par mois à couvrir/)
+  assert.match(text,/52 h de besoin mensuel.*18 h.*38 h.*14 h par mois/)
+  assert.match(text,/20 h par mois de plus/)
+  assert.match(text,/Exemple fictif/)
+ }
+ for(const id of ['lead','result']){
+  const text=b.get(id).innerHTML.replace(/<[^>]+>/g,' ')
+  assert.match(text,/Cas fictif.*Heures non couvertes par mois/)
+  assert.match(text,/34 h.*34 h.*14 h/)
+  assert.match(text,/20 h par mois de plus/)
+ }
+ assert.match(b.get('appendix').innerHTML,/disponibles par mois/)
+ m.run('d.t.forEach(t=>t.train.fill(false));result();preparePrint()')
+ assert.doesNotMatch(m.get('paper').innerHTML,/20 h par mois de plus/)
+ assert.match(m.get('res').innerHTML,/34 h par mois à couvrir/)
+ console.log('Restitutions · 52 h mensuelles, couverture de 18 puis 38 h, reste de 34 puis 14 h')
  m.run('start(true)')
  exporter()
  assert(!m.run('dirty'))
