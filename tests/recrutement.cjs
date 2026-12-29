@@ -312,13 +312,17 @@ retourManuel().catch(e=>{console.error(e);process.exitCode=1})
 async function importRH(){
  const dossier={id:'atelier',reponses:[]},inputs={'in-code':{},'in-code-v':{}}
  for(const field of Object.values(inputs))Object.assign(field,{setAttribute(){},focus(){}})
- let writes=0,vivier=[]
+ let writes=0,raw=null,stockWrites=0,refus=false,quota=false
  const rh={btoa,atob,SLUG_LIBRE:'libre',document:{getElementById:id=>inputs[id]},
   rendre(){for(const field of Object.values(inputs))field.value=''},
-  lireVivier:()=>vivier.slice(),ecrireVivier:v=>{vivier=v},
+  CLE_VIVIER:'pool',localStorage:{
+   getItem(){if(refus)throw Error('refus');return raw},
+   setItem(k,v){if(quota)throw Error('quota');raw=v;stockWrites++}
+  },
   S:{courant:'atelier',missions:[dossier],db:{doc:()=>({update:async data=>{writes++;Object.assign(dossier,data)}})}}}
  vm.runInNewContext(cut('var AXES','var S =')+cut('function missionCourante','function creerMission')+
-  cut('function importer(txt)','function lancerV2')+cut('function relireImport','function blocVivierMission'),rh)
+  cut('function importer(txt)','function lancerV2')+cut('function lireVivier','function blocVivierMission')+
+  cut('function preparerRestauration','function restaurerRadar'),rh)
  const code=(i,m='atelier')=>rh.encodeReponse({v:4,m,i,r:'c',n:'Profil fictif',a:'3'.repeat(35)})
  const one=code('test01'),two=code('test02')
  const mail=s=>'Bonjour, voici mon code.\n'+s+'\nMerci beaucoup'
@@ -341,11 +345,30 @@ async function importRH(){
  const free=code('test04','libre')
  rh.importerVivier(free+' ; '+two)
  assert.equal(inputs['in-code-v'].value,free+' ; '+two)
- assert.equal(vivier.length,0)
+ assert.equal(stockWrites,0)
  rh.importerVivier(mail(free))
  rh.importerVivier(free)
- assert.equal(vivier.length,1)
+ assert.equal(JSON.parse(raw).length,1)
  assert.match(rh.S.msg.t,/déjà/)
+ const saved=raw,profile=JSON.parse(raw)[0],next=code('test05','libre')
+ function blocked(value){
+  raw=value
+  rh.importerVivier(next)
+  assert.equal(stockWrites,1,'Aucune réécriture du vivier dégradé')
+  assert.equal(raw,value)
+  assert.equal(inputs['in-code-v'].value,next)
+  assert(!rh.S.msg.ok)
+ }
+ for(const v of ['{','','null','{}',JSON.stringify([profile,{a:'1'}]),JSON.stringify([profile,profile]),
+   JSON.stringify([{...profile,e:42}]),JSON.stringify([{...profile,i:''}])])blocked(v)
+ refus=true;blocked(saved);refus=false
+ quota=true;blocked(saved);quota=false
+ rh.importerVivier(next)
+ assert.equal(stockWrites,2)
+ assert.deepEqual(JSON.parse(raw).map(p=>p.i),['test05','test04'])
+ assert.deepEqual(JSON.parse(raw)[1],profile)
+ assert.equal(inputs['in-code-v'].value,'')
+ console.log('Vivier · huit formats invalides, accès refusé, quota et nouvel essai OK')
  console.log('Import RH OK · signature, coupures, doublons, lots refusés et reprise mission/vivier')
 }
 importRH().catch(e=>{console.error(e);process.exitCode=1})
@@ -832,7 +855,7 @@ async function retraits(){
   localStorage:{getItem:()=>raw,setItem(k,v){if(quota)throw Error('quota');writes++;raw=v}},
   S:{courant:'atelier',candidat:original.i,missions:[]}}
  vm.runInNewContext(cut('var abonnes =','window.addEventListener("storage"')+
-  cut('function lireVivier','function relireImport')+cut('function erreurMission','function pousserCandidat')+
+  cut('function lireVivier','function relireImport')+cut('function preparerRestauration','function restaurerRadar')+cut('function erreurMission','function pousserCandidat')+
   cut('function missionCourante','function creerMission')+cut('function retirerCandidat','function supprimerMission'),ctx)
  ctx.S.db=ctx.DB
  const retrait=(ok=false,id=original.i)=>{

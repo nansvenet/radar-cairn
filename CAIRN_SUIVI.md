@@ -309,3 +309,10 @@ Test à reprendre lors des prochaines sessions, note non comptée comme livraiso
 - tests/recrutement.cjs — échec initial avec écriture indue puis succès. Simulations de remplacement dans les deux parcours, annulation, quota saturé, JSON tronqué, doublon, entrée invalide, ajout concurrent distinct, confirmation manquante et nouvel essai. Huit scripts Node tests/*.cjs réussis.
 - Limites — stockage et clics simulés. Chromium local sans exécutable. Pas de garantie atomique entre la dernière lecture et l’écriture.
 - Prochaine priorité — contrôler l’import d’un code dans un vivier partiellement illisible. La lecture destinée à l’affichage filtre des entrées et pourrait les perdre à la prochaine sauvegarde.
+
+## Session 39 · 29 décembre 2026 à 04 h 18 (Paris)
+- Départ vérifié à f1e17f1db5e069f5daa22cc7eabc2cca4e8e8553 sur cairn-v2-pilote. Écrasement reproduit lors de l’import d’un code valide dans un vivier illisible. La lecture destinée à l’affichage assimilait des erreurs à une liste vide ou partielle.
+- index.html — validation de la collection complète avant ajout et retrait avec les règles de sauvegarde. Refus des données invalides ou ambiguës. Si la lecture ou la sauvegarde échoue, l’import conserve le code dans le champ et y replace le focus sans désigner le code comme invalide.
+- tests/recrutement.cjs — écriture indue reproduite puis huit formats invalides, accès refusé et quota saturé testés sans altération du stockage. Nouvel essai réussi avec conservation du premier profil et effacement du champ après succès. Les huit scripts Node tests/*.cjs passent.
+- Limites — stockage et interface simulés. Chromium local sans exécutable. Les données déjà dégradées ne sont pas réparées. L’affichage seul peut encore masquer une anomalie.
+- Prochaine priorité — signaler dès l’ouverture du vivier une lecture incomplète ou impossible pour éviter de présenter une liste vide ou un effectif partiel comme fiable.

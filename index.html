@@ -2508,17 +2508,21 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     try { var a = JSON.parse(localStorage.getItem(CLE_VIVIER) || "[]"); return Array.isArray(a) ? a.filter(function (x) { return x && typeof x.a === "string" && reLong(N_C).test(x.a); }) : []; } catch (e) { return []; }
   }
   function ecrireVivier(a) { localStorage.setItem(CLE_VIVIER, JSON.stringify(a)); }
+  function vivierPourEcriture() {
+    var brut = localStorage.getItem(CLE_VIVIER);
+    var liste = brut === null ? [] : JSON.parse(brut);
+    // Vérifier la collection entière avec les mêmes règles que la sauvegarde.
+    var bilan = preparerRestauration({cairn:1, missions:{}, vivier:liste}, {}, []);
+    if (bilan.doublons) throw Error("vivier-ambigu");
+    return liste;
+  }
   function retraitVivier(id, confirmer) {
     var attendu = S.confirmeRetV;
     S.confirmeRetV = null;
     S.msg = null;
     if (!id) return;
     try {
-      // Ne pas réécrire la liste filtrée pour l’affichage.
-      var liste = JSON.parse(localStorage.getItem(CLE_VIVIER));
-      if (!Array.isArray(liste) || !liste.every(function (x) {
-        return x && typeof x.i === "string" && x.i && typeof x.a === "string" && reLong(N_C).test(x.a);
-      })) throw new Error("vivier-illisible");
+      var liste = vivierPourEcriture();
       var profils = liste.filter(function (x) { return x.i === id; });
       if (profils.length !== 1 || (confirmer && JSON.stringify(profils[0]) !== JSON.stringify(attendu))) {
         S.msg = { t: "Le profil a changé ou son identifiant est ambigu. Vérifiez le vivier avant de recommencer." };
@@ -2532,12 +2536,12 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
       S.msg = { t: "Retrait impossible. Vérifiez les données du vivier et le stockage du navigateur." };
     }
   }
-  function relireImport(txt, id) {
+  function relireImport(txt, id, codeValide) {
     rendre();
     var field = document.getElementById(id);
     if (field) {
       field.value = txt;
-      field.setAttribute("aria-invalid", "true");
+      if (!codeValide) field.setAttribute("aria-invalid", "true");
       field.oninput = function () { field.removeAttribute("aria-invalid"); };
       field.focus();
     }
@@ -2557,10 +2561,20 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     if (!r) return;
     if (r.ancien) { S.msg = { t: "Ce code vient d'une version précédente du questionnaire." }; return rendre(); }
     if (r.m !== SLUG_LIBRE || r.r !== "c") { S.msg = { t: "Ce code appartient à la mission « " + r.m + " » : ajoutez-le dans cette mission." }; return rendre(); }
-    var v = lireVivier();
+    var v;
+    try { v = vivierPourEcriture(); }
+    catch (e) {
+      S.msg = { t: "Ajout suspendu. Impossible de vérifier tout le vivier. Conservez les données du navigateur et vérifiez le stockage avant de réessayer." };
+      return relireImport(txt, "in-code-v", true);
+    }
     if (v.some(function (x) { return x.i === r.i; })) { S.msg = { t: "Ce candidat est déjà dans le vivier." }; return rendre(); }
     v.unshift({ i: r.i, n: r.n, a: r.a, t: r.t, e: r.e || "", j: r.j || "", l: r.l || "" });
-    try { ecrireVivier(v); S.msg = { ok: true, t: r.n + " ajouté·e au vivier." }; } catch (e) { S.msg = { t: "Le vivier n'a pas pu être enregistré sur cet appareil." }; }
+    try { ecrireVivier(v); }
+    catch (e) {
+      S.msg = { t: "Ajout non enregistré. Vérifiez l’espace disponible et les autorisations du navigateur, puis réessayez." };
+      return relireImport(txt, "in-code-v", true);
+    }
+    S.msg = { ok: true, t: r.n + " ajouté·e au vivier." };
     rendre();
   }
   function blocVivierMission(m, an) {
