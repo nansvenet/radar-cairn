@@ -357,3 +357,10 @@ Pour le bilan, démontrer le parcours complet sur une PME fictive : contrôler l
 - tests/integration.cjs — absence de verrou reproduite avant correction. Simulation Camille puis Morgan, correction et report avec 1/27, note J+7 et neuf identifiants conservés, annulation sans changement puis nouveau plan sans note ni coche, neuf identifiants distincts du premier plan. Les huit scripts Node tests/*.cjs passent.
 - Limites — Chromium local absent, interactions simulées. Focus mobile, impression PDF et import agenda natif non vérifiés. Le manager reste responsable du choix entre correction et nouvel accueil.
 - Prochaine priorité — reprendre le contrôle des réponses tardives après suppression et recréation d’un poste de même nom (suite de la session 43).
+
+## Session 45 · 29 décembre 2026 à 16 h 18 (Paris)
+- Départ vérifié à 6a060d3bc10481d8f390028323c0a0ea745d1095 sur cairn-v2-pilote. Réutilisation du code reproduite après suppression puis recréation de « Comptable · Finance ». Une réponse tardive pouvait ainsi rejoindre le mauvais dossier.
+- index.html — nouveau code aléatoire en deux groupes de cinq caractères pour chaque création. Le code ne reprend plus le nom du poste. Les anciens dossiers et liens restent inchangés. Le contrôle avant écriture protège un code déjà occupé.
+- tests/recrutement.cjs — six réponses tardives refusées pour les trois rôles, brouillons séparés, réponse actuelle acceptée, collision simulée sans écrasement. Les huit scripts Node tests/*.cjs passent. Suite recrutement relancée avec dix lectures de liens anciens et nouveaux, dont la vague 2, toutes réussies.
+- Limites — simulation, Chromium local absent. Une ancienne invitation reste ouvrable. Le code sert à distinguer les campagnes et ne garantit ni authentification ni unicité absolue.
+- Prochaine priorité — vérifier sur la matrice et le diagnostic le parcours de démonstration de 34 h puis 14 h par mois, notamment la cohérence des unités dans les restitutions imprimées.

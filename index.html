@@ -1156,7 +1156,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     }
     if (S.vivier) return vueVivier();
     var h = '<div class="stack"><h1>Mes recrutements</h1>' +
-      '<p class="lead">Créez un dossier par poste et par équipe. Envoyez les liens puis importez les codes reçus pour préparer vos entretiens.</p><p class="small">Les dossiers et les réponses restent dans ce navigateur. Utilisez un appareil à accès restreint et protégez vos sauvegardes.</p></div>';
+      '<p class="lead">Chaque nouveau dossier reçoit un code distinct, même pour un poste déjà ouvert. Envoyez les liens puis importez les codes reçus pour préparer vos entretiens.</p><p class="small">Les dossiers et les réponses restent dans ce navigateur. Utilisez un appareil à accès restreint et protégez vos sauvegardes.</p></div>';
     h += '<form id="f-nouvelle" class="panel stack" autocomplete="off">' +
       '<label class="label" for="in-nom">Poste et équipe</label>' +
       '<div class="row"><div class="grow"><input type="text" id="in-nom" maxlength="60" placeholder="Comptable · Finance"></div>' +
@@ -1688,7 +1688,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
   function formEntree() {
     return '<form id="f-entree" class="panel stack" autocomplete="off">' +
       '<label class="label" for="in-mission">Code de mission</label>' +
-      '<input type="text" id="in-mission" required spellcheck="false" autocapitalize="off" placeholder="ex. atelier-durand">' +
+      '<input type="text" id="in-mission" required spellcheck="false" autocapitalize="off" placeholder="ex. k7p3m-8w4ta">' +
       '<p class="label">Vous répondez en tant que</p>' +
       '<div class="role-choice"><button type="submit" class="ghost chev" data-role="d" id="btn-role-d">Membre de la direction</button>' +
       '<button type="submit" class="ghost chev" data-role="e" id="btn-role-e">Membre de l\'équipe</button>' +
@@ -2671,15 +2671,15 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     nom = nom.trim();
     var base = slugify(nom);
     if (!nom || !base) { S.msg = { t: "Indiquez le poste et l’équipe." }; return rendre(); }
-    var slug = base, n = 2;
-    var pris = function (s) { return s === SLUG_LIBRE || S.missions.some(function (m) { return m.id === s; }); };
-    while (pris(slug)) slug = base + "-" + (n++);
+    // Le lien et le brouillon identifient cette campagne, même si le poste est recréé.
+    var code = idAlea();
+    var slug = code.slice(0, 5) + "-" + code.slice(5);
     S.msg = null;
     return S.db.doc("missions/" + slug).set({ uid: idAlea() + idAlea(), nom: nom.slice(0, 60), cree: new Date().toISOString().slice(0, 10), reponses: [] })
       .then(function () { S.courant = slug; rendre(); window.scrollTo(0, 0); })
       .catch(function (err) {
         S.msg = { t: err.message === "mission-existante"
-          ? "Une mission porte déjà ce code. Actualisez la page avant de réessayer. Les réponses existantes sont conservées."
+          ? "Ce code est déjà utilisé. Actualisez la page et réessayez pour obtenir un nouveau code. Les réponses existantes sont conservées."
           : "Création impossible. Vérifiez le stockage du navigateur." };
         rendre();
       });

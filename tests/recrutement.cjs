@@ -868,16 +868,21 @@ async function cycleMission(){
   cut('function erreurMission','function pousserCandidat')+cut('function idAlea','function importer(txt)')+
   cut('function supprimerMission','function secoursCode'),ctx)
  ctx.S.db=ctx.DB
+ const random=ctx.idAlea
+ ctx.idAlea=()=> 'aaaaabbbbb'
+ raw=JSON.stringify({atelier,autre,'aaaaa-bbbbb':autre})
  await ctx.creerMission('Atelier')
  assert.equal(writes,0,'Création concurrente sur un identifiant occupé')
  assert.match(ctx.S.msg.t,/actualisez/i)
+ ctx.idAlea=random
  ctx.S.missions=[{id:'atelier',...atelier}]
  await ctx.creerMission('Atelier')
- assert.equal(ctx.S.courant,'atelier-2')
- const created=JSON.parse(raw)['atelier-2']
+ const generated=ctx.S.courant
+ assert.match(generated,/^[a-z0-9]{5}-[a-z0-9]{5}$/)
+ const created=JSON.parse(raw)[generated]
  assert.match(created.uid,/^[a-z0-9]{20}$/)
- const stale={...created,id:'atelier-2',uid:created.uid.split('').map(c=>c==='a'?'b':'a').join('')}
- await assert.rejects(ctx.DB.doc('missions/atelier-2').delete(stale),/mission-obsolete/)
+ const stale={...created,id:generated,uid:created.uid.split('').map(c=>c==='a'?'b':'a').join('')}
+ await assert.rejects(ctx.DB.doc('missions/'+generated).delete(stale),/mission-obsolete/)
  assert.equal(writes,1)
  assert.deepEqual(JSON.parse(raw).atelier,atelier)
  const demande=()=>vm.runInNewContext('(function(t){'+cut('if (t.dataset.suppr) {','if (t.dataset.q)')+'})({dataset:{suppr:"demande"}})',ctx)
@@ -1022,3 +1027,53 @@ retraits().catch(e=>{console.error(e);process.exitCode=1})
  assert.equal(ctx.S.charge,'ok')
  console.log('Missions · lecture impossible, liste partielle, doublons et reprise OK')
 }
+
+// Une réponse tardive et un brouillon appartiennent à leur campagne initiale.
+async function campagneRecree(){
+ let raw='{}',writes=0
+ const ctx={btoa,atob,CLE:'missions',SLUG_LIBRE:'libre',S:{missions:[]},
+  window:{scrollTo(){}},document:{getElementById:()=>null},rendre(){},
+  localStorage:{getItem:()=>raw,setItem(k,v){raw=v;writes++}}}
+ vm.runInNewContext(cut('var AXES','var S =')+cut('var abonnes =','window.addEventListener("storage"')+
+  cut('function idAlea','function lancerV2')+cut('function lireImport','function importerVivier')+
+  idx.match(/function cleBrouillon[^\n]+/)[0],ctx)
+ ctx.S.db=ctx.DB
+ let counter=0
+ ctx.idAlea=()=>String(++counter).padStart(10,"x")
+ const ouvrir=async()=>{
+  await ctx.creerMission('Comptable · Finance')
+  const id=ctx.S.courant
+  ctx.S.missions=[{id,...JSON.parse(raw)[id]}]
+  return id
+ }
+ vm.runInNewContext(cut('function lireHash','function pagesRep'),ctx)
+ const ancien=await ouvrir()
+ const code=(m,r)=>ctx.encodeReponse({v:4,m,i:'test01',r,a:'3'.repeat(r==='c'?35:32),n:'Test'})
+ await ctx.DB.doc('missions/'+ancien).delete(ctx.S.missions[0])
+ ctx.S.missions=[]
+ const actuel=await ouvrir()
+ assert.notEqual(actuel,ancien,'Code réutilisé après suppression')
+ for(const slug of [actuel,'comptable-finance']){
+  for(const prefix of ['c','d','e','d2-02','e2-02']){
+   ctx.location={hash:'#'+prefix+'-'+slug}
+   const route=ctx.lireHash()
+   assert.equal(route.slug,slug)
+   assert.equal(route.role,prefix[0])
+   assert.equal(route.w,prefix.length===1?1:2)
+  }
+ }
+ assert.match(actuel,/^[a-z0-9]{5}-[a-z0-9]{5}$/)
+ for(const role of ['d','e','c']){
+  assert.notEqual(ctx.cleBrouillon({slug:ancien,role}),ctx.cleBrouillon({slug:actuel,role}))
+  for(const id of [ancien,'comptable-finance']){
+   await ctx.importer(code(id,role))
+   assert.match(ctx.S.msg.t,/appartient/)
+   assert.equal(writes,3)
+  }
+ }
+ await ctx.importer(code(actuel,'c'))
+ assert(ctx.S.msg.ok)
+ assert.equal(JSON.parse(raw)[actuel].reponses.length,1)
+ console.log('Campagne recréée · six réponses tardives refusées, brouillons séparés et réponse actuelle acceptée')
+}
+campagneRecree().catch(e=>{console.error(e);process.exitCode=1})
