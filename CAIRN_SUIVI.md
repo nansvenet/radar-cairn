@@ -415,3 +415,10 @@ Pour le bilan, démontrer le parcours complet sur une PME fictive : contrôler l
 - tests/integration.cjs — contrôle CSS en échec avant correction. Quatre impressions alternées et un refus simulés, note fictive absente de la fiche et présente dans le plan, état et alerte conservés. Les huit scripts Node tests/*.cjs passent.
 - Limites — Chromium local sans exécutable. Vérifier les PDF réels, notamment le plan manager sur les navigateurs où la boîte d’impression est asynchrone. Relire les champs communs avant partage.
 - Prochaine priorité — examiner la confidentialité de l’impression directe du radar après consultation du rapport entreprise et de la carte candidat.
+
+## Session 53 · 30 décembre 2026 à 08 h 15 (Paris)
+- Départ vérifié à 93a1de2b5bdd89d88a3373cc9f34e604a4f967b2 sur cairn-v2-pilote. Avec la case RH cochée, Ctrl+P incluait la note fictive. Sans événement afterprint, le texte destiné au papier et l’accord pouvaient subsister.
+- index.html — les notes RH nécessitent la case et le bouton du rapport. Libellé précisé, alerte en cas de refus, retrait des copies imprimables et remise à zéro de l’accord même sans afterprint. La saisie reste intacte.
+- tests/recrutement.cjs — échec reproduit avant correction. Contrôle de Ctrl+P, alternance rapport, carte et fiche privée, deux refus et deux retours sans afterprint. Les huit scripts Node tests/*.cjs passent.
+- Limites — simulation Node. Exécutable Chromium local absent. Vérifier les aperçus réels et les navigateurs à impression asynchrone. Ctrl+P conserve le contenu du rapport RH hors notes.
+- Prochaine priorité — examiner le risque de divulgation du lien privé via les en-têtes et pieds de page du navigateur lors de l’impression de la carte candidat.

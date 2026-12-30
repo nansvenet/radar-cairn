@@ -588,6 +588,36 @@ for(const [mode,accord,attendu] of [['rh',false,''],['rh',true,note.value],['car
  assert.equal(note.nextElementSibling.textContent,'')
  assert(!classes.has('prive')&&!opt.checked)
 }
+// Ctrl+P ne vaut pas demande explicite d'inclure les notes du rapport.
+classes.add('impression-rh')
+opt.checked=true
+events.beforeprint()
+assert.equal(note.nextElementSibling.textContent,'')
+events.afterprint()
+let refus=0
+papier.window.alert=()=>refus++
+for(const mode of ['rh','prive']){
+ if(mode==='rh')classes.add('impression-rh');else classes.delete('impression-rh')
+ for(const echec of [false,true]){
+  opt.checked=true
+  papier.window.print=()=>{
+   events.beforeprint()
+   printed=note.nextElementSibling.textContent
+   if(echec)throw Error('refus')
+   // Le navigateur omet afterprint.
+  }
+  papier.imprimerFiche(mode)
+  assert.equal(printed,note.value)
+  assert.equal(note.nextElementSibling.textContent,'')
+  assert(!classes.has('prive')&&!opt.checked)
+  opt.checked=true
+  events.beforeprint()
+  assert.equal(note.nextElementSibling.textContent,'')
+  events.afterprint()
+ }
+}
+assert.equal(refus,2)
+console.log('Ctrl+P, absence de afterprint et refus RH/privé OK')
 assert.equal(note.value,'Note confidentielle')
 console.log('Impression simulée OK · carte, fiche privée, consentement RH et nettoyage')
 

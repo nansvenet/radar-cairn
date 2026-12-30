@@ -1535,7 +1535,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
   }
   function notesFiche(perso){
     var titres=perso?["Ce que je souhaite préciser","Ce que je veux encore demander"]:["Ce que le manager peut garantir","Point à vérifier, responsable et date de retour"];
-    return '<div class="notes-fiche"><b>Mes notes</b><small class="no-print">Ces notes disparaissent en quittant la page.</small>'+(perso?'':'<label class="no-print"><span><input type="checkbox" class="inclure-notes"> Inclure mes notes dans la prochaine impression RH</span></label>')+titres.map(function(t){return '<label>'+t+'<textarea rows="2" maxlength="120" placeholder="Écrire ici…"></textarea><span class="note-papier"></span></label>';}).join("")+'</div>';
+    return '<div class="notes-fiche"><b>Mes notes</b><small class="no-print">Ces notes disparaissent en quittant la page.</small>'+(perso?'':'<label class="no-print"><span><input type="checkbox" class="inclure-notes"> Inclure mes notes au prochain clic sur « Imprimer le rapport RH ». L’impression directe du navigateur les masque.</span></label>')+titres.map(function(t){return '<label>'+t+'<textarea rows="2" maxlength="120" placeholder="Écrire ici…"></textarea><span class="note-papier"></span></label>';}).join("")+'</div>';
   }
   function pageRadar(valeurs,perso){
     var positions=valeurs.map(function(a){return a.cm;});
@@ -2927,22 +2927,26 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
   });
   function imprimerFiche(mode){
     if(mode==="prive")app.classList.add("prive");
+    if(mode==="rh")app.classList.add("notes-rh");
     try { window.print(); }
-    finally { app.classList.remove("prive"); }
+    catch { window.alert("Impression impossible. Vos notes restent dans cette page. Vérifiez vos options avant de réessayer."); }
+    finally { nettoyerImpression(); }
   }
   window.addEventListener("beforeprint",function(){
     var choix=app.querySelector(".inclure-notes");
-    var inclure=app.classList.contains("prive") || (app.classList.contains("impression-rh") && choix && choix.checked);
+    var inclure=app.classList.contains("prive") || (app.classList.contains("notes-rh") && app.classList.contains("impression-rh") && choix && choix.checked);
     app.querySelectorAll(".notes-fiche textarea").forEach(function(t){
       t.nextElementSibling.textContent=inclure?t.value:"";
     });
   });
-  window.addEventListener("afterprint",function(){
+  function nettoyerImpression(){
+    app.classList.remove("notes-rh");
     app.classList.remove("prive");
     var choix=app.querySelector(".inclure-notes");
     if(choix)choix.checked=false;
     app.querySelectorAll(".notes-fiche textarea").forEach(function(t){t.nextElementSibling.textContent="";});
-  });
+  }
+  window.addEventListener("afterprint",nettoyerImpression);
   window.addEventListener("beforeunload", prevenirSortie);
   window.addEventListener("hashchange", router);
   document.addEventListener("click", function (ev) { var b = ev.target.closest("[data-navtop]"); if (b) location.hash = b.dataset.navtop; });
