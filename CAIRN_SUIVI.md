@@ -394,3 +394,10 @@ Pour le bilan, démontrer le parcours complet sur une PME fictive : contrôler l
 - tests/integration.cjs — lectures inversées, erreur obsolète, dernier fichier invalide, changement de poste, coche, note, thème, exemple et plan vierge, puis reprise et refus de remplacement vérifiés. Les huit scripts Node tests/*.cjs passent.
 - Limites — fichiers et interface simulés, exécutable Chromium local absent. Sélecteur de fichiers natif non vérifié.
 - Prochaine priorité — vérifier le traitement des dates impossibles ou hors plage dans les sauvegardes Cairn 90, avec maintien du plan courant en cas de refus.
+
+## Session 50 · 30 décembre 2026 à 02 h 20 (Paris)
+- Départ vérifié à 94f4504c3dbcf64370dd6a99dea34f4c1e79f587 sur cairn-v2-pilote. Une sauvegarde datée du 29 février 2027 remplaçait le plan actif malgré la date impossible.
+- integration.html — contrôle de la date avant confirmation et remplacement, message de refus spécifique. Blocage de la sauvegarde en cas de saisie invalide ou incomplète. Les brouillons sans date restent autorisés et leur nom de fichier le précise.
+- tests/integration.cjs — défaut reproduit avant correction. Six dates invalides refusées sans confirmation ni modification du plan. Bornes 2000 et 2099, 29 février 2028, date vide, sauvegarde hors plage et saisie incomplète contrôlées. Les huit scripts Node tests/*.cjs passent.
+- Limites — fichiers et champ de date simulés. Chromium local sans exécutable. Comportement du sélecteur natif à vérifier.
+- Prochaine priorité — tester les échecs de téléchargement JSON et ICS de Cairn 90, avec reprise, message visible et conservation des modifications.

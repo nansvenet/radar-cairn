@@ -178,7 +178,7 @@ async function reprise(){
  console.log('Message, neuf événements, fichiers fictifs et changement de plan pendant la copie OK')
  console.log('Réouverture JSON par le gestionnaire de fichier et retour du focus simulés OK')
 }
-reprise().then(importsConcurrents).catch(error=>{console.error(error);process.exitCode=1})
+reprise().then(importsConcurrents).then(datesPlan).catch(error=>{console.error(error);process.exitCode=1})
 
 async function importsConcurrents(){
  let alerts=0,prompts=0
@@ -240,4 +240,46 @@ async function importsConcurrents(){
  assert.equal(prompts,count+1)
  assert.equal(snapshot(),kept)
  console.log('Cairn 90 · lectures inversées, fichier invalide, six changements et reprise OK')
+}
+
+async function datesPlan(){
+ let prompts=0,alerts=[],exports=[]
+ ctx.confirm=()=>{prompts++;return true}
+ ctx.alert=msg=>alerts.push(msg)
+ ctx.download=(name,text)=>exports.push([name,text])
+ const photo=()=>run('JSON.stringify(state())')
+ const before=photo(),plan=JSON.parse(before)
+ plan.fields.person='Autre accueil'
+ const open=async date=>{
+  plan.fields.start=date
+  await get('file').onchange({target:{files:[{size:900,text:async()=>JSON.stringify(plan)}]}})
+ }
+ for(const date of ['2027-02-29','2028-04-31','2027-13-01','1999-12-31','2100-01-01','01/02/2027']){
+  await open(date)
+  assert.equal(photo(),before,'Plan remplacé pour '+date)
+  assert(run('dirty'))
+  assert.match(alerts.pop(),/date d’arrivée/)
+  assert.equal(prompts,0)
+ }
+ for(const date of ['2000-01-01','2099-12-31','2028-02-29','']){
+  await open(date)
+  assert.equal(get('start').value,date)
+  assert.equal(get('cal').disabled,!date)
+  assert.equal(run('dateAt(0)'),date)
+ }
+ assert.equal(prompts,1)
+ assert.equal(alerts.length,0)
+ for(const [value,badInput] of [['2100-01-01',false],['',true]]){
+  Object.assign(get('start'),{value,validity:{badInput}})
+  get('start').oninput()
+  get('save').onclick()
+  assert.equal(exports.length,0)
+  assert(get('cal').disabled)
+  assert(run('dirty'))
+ }
+ get('start').validity.badInput=false
+ get('start').oninput()
+ get('save').onclick()
+ assert.equal(JSON.parse(exports[0][1]).fields.start,'')
+ console.log('Dates Cairn 90 · six refus sans remplacement, bornes, année bissextile et brouillon sans date OK')
 }

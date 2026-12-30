@@ -48,7 +48,7 @@ function planId(){
 let readId=0,revision=0;
 function markChanged(){revision++;dirty=true}
 let selected=[],done={},notes={},dirty=false,steps=[],sample=false;
-function dateAt(n){let s=$('start').value;if(!/^20\d\d-\d\d-\d\d$/.test(s))return '';let d=new Date(s+'T12:00:00Z');if(!Number.isFinite(+d)||d.toISOString().slice(0,10)!==s)return '';d.setUTCDate(d.getUTCDate()+n);let w=d.getUTCDay();if(n&&(!w||w===6))d.setUTCDate(d.getUTCDate()+(n<0?(w?-1:-2):(w?2:1)));return d.toISOString().slice(0,10)}
+function dateAt(n,s=$('start').value){if(!/^20\d\d-\d\d-\d\d$/.test(s))return '';let d=new Date(s+'T12:00:00Z');if(!Number.isFinite(+d)||d.toISOString().slice(0,10)!==s)return '';d.setUTCDate(d.getUTCDate()+n);let w=d.getUTCDay();if(n&&(!w||w===6))d.setUTCDate(d.getUTCDate()+(n<0?(w?-1:-2):(w?2:1)));return d.toISOString().slice(0,10)}
 function fmt(s){return s?new Date(s+'T12:00Z').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):'Date à fixer'}
 function val(k,f){return $(k).value.trim()||f}
 function build(){
@@ -116,10 +116,12 @@ keys.forEach(k=>$(k).oninput=()=>{
 });
 $('go').onclick=()=>{$('plan').scrollIntoView({behavior:'smooth'})};
 function state(){return {version:'c90',agendaId:planId(),sequence,selected,done,notes,sample,fields:Object.fromEntries(keys.map(k=>[k,$(k).value]))}}
-function restore(s){
+function restore(s,ask=false){
 if(s.version!=='c90'||!Array.isArray(s.selected)||s.selected.length>2||new Set(s.selected).size!==s.selected.length||!s.selected.every(i=>Number.isInteger(i)&&i>=0&&i<7)||!keys.every(k=>typeof s.fields[k]==='string'&&s.fields[k].length<=220)||!Object.values(s.notes).every(x=>typeof x==='string'&&x.length<=650)||!Object.values(s.done).every(x=>typeof x==='boolean')||typeof s.done!=='object'||typeof s.notes!=='object'||Array.isArray(s.notes)||Array.isArray(s.done))throw Error();
 if(s.agendaId!==undefined && (typeof s.agendaId!=='string'||!/^[a-f0-9]{32}$/.test(s.agendaId)))throw Error();
 if(s.sequence!==undefined && (!Number.isInteger(s.sequence)||s.sequence<0||s.sequence>2147483647))throw Error();
+if(s.fields.start&&!dateAt(0,s.fields.start))throw Error('arrival-date');
+if(ask&&!replaceOK())return;
 readId++; // Les lectures encore en attente concernent le plan précédent.
 correcting=false;agendaId=s.agendaId||'';
 sequence=s.sequence||0;
@@ -133,7 +135,15 @@ let vals=demo?['Camille','Comptable','Alex','Sam','2027-01-11','9 h · accueil d
 restore({version:'c90',fields:Object.fromEntries(keys.map((k,i)=>[k,vals[i]||''])),sample:demo,done:{},notes:{},selected:demo?[6,0]:[]});if(demo)$('go').onclick();return true}
 $('demo').onclick=()=>start(true);$('clear').onclick=()=>{if(start(false))$('person').focus?.()};
 function download(name,content,type){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
-$('save').onclick=()=>{download((sample?'Cairn90-exemple-':'Cairn90-')+dateAt(0)+'.json',JSON.stringify(state()),'application/json');dirty=false;progress();$('status').textContent='Export demandé. Le fichier JSON contient les notes du manager en clair. Gardez-le en lieu sûr.'};
+$('save').onclick=()=>{
+ const field=$('start');
+ if(field.validity?.badInput||(field.value&&!dateAt(0))){
+  $('status').textContent='Corrigez la date d’arrivée (2000 à 2099) ou effacez-la pour enregistrer un brouillon sans date.';
+  field.focus?.();
+  field.reportValidity?.();
+  return
+ }
+ download((sample?'Cairn90-exemple-':'Cairn90-')+(dateAt(0)||'sans-date')+'.json',JSON.stringify(state()),'application/json');dirty=false;progress();$('status').textContent='Export demandé. Le fichier JSON contient les notes du manager en clair. Gardez-le en lieu sûr.'};
 $('open').onclick=()=>$('file').click();
 $('file').onchange=async e=>{
  const file=e.target.files[0];
@@ -151,9 +161,12 @@ $('file').onchange=async e=>{
   const text=await file.text();
   if(!current())return;
   const plan=JSON.parse(text);
-  if(replaceOK())restore(plan)
- }catch{
-  if(current())alert('Choisissez un fichier JSON exporté par Cairn 90.')
+  restore(plan,true)
+ }catch(error){
+  if(current())alert(error?.message==='arrival-date'
+   ?'La date d’arrivée du fichier est invalide. Utilisez une date entre 2000 et 2099 ou laissez-la vide. Le plan en cours est conservé.'
+   :'Choisissez un fichier JSON exporté par Cairn 90.')
+
  }
 };
 $('copy').onclick=async()=>{
