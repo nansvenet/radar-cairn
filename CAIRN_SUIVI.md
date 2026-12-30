@@ -408,3 +408,10 @@ Pour le bilan, démontrer le parcours complet sur une PME fictive : contrôler l
 - tests/integration.cjs et tests/accueil.cjs — défaut reproduit avant correction, simulation du lien adaptée. Quatre refus simulés (création du lien et clic pour chaque format), plan intact, alerte conservée, reprise JSON identique et neuf événements sans note interne. Les huit scripts Node tests/*.cjs passent.
 - Limites — interface simulée avec de vrais Blob. Chromium local sans exécutable. Un refus silencieux du navigateur ou une annulation après le clic reste indétectable.
 - Prochaine priorité — vérifier le contenu imprimé de la fiche d’accueil et du plan manager après alternance des deux exports, notamment la confidentialité des notes.
+
+## Session 52 · 30 décembre 2026 à 06 h 14 (Paris)
+- Départ vérifié à a5cdcb49a6b6027b68b0bbb609e61c02a4a10cae sur cairn-v2-pilote. Les styles d’impression directe (Ctrl+P) exposaient par défaut les notes du manager.
+- integration.html — fiche d’accueil par défaut. Seule la commande Plan manager active les notes, avec mention interne et retour au mode partageable même si l’impression échoue.
+- tests/integration.cjs — contrôle CSS en échec avant correction. Quatre impressions alternées et un refus simulés, note fictive absente de la fiche et présente dans le plan, état et alerte conservés. Les huit scripts Node tests/*.cjs passent.
+- Limites — Chromium local sans exécutable. Vérifier les PDF réels, notamment le plan manager sur les navigateurs où la boîte d’impression est asynchrone. Relire les champs communs avant partage.
+- Prochaine priorité — examiner la confidentialité de l’impression directe du radar après consultation du rapport entreprise et de la carte candidat.

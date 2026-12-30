@@ -326,3 +326,40 @@ async function exportsPlan(){
  console.log('Cairn 90 · quatre erreurs JSON/ICS, nettoyage, alerte de fermeture et reprise OK')
 }
 exportsPlan().catch(error=>{console.error(error);process.exitCode=1})
+
+// L’impression directe doit rester partageable, même après un plan interne.
+{
+ const els={},el=id=>els[id]??={value:'',dataset:{},scrollIntoView(){}}
+ const classes=new Set()
+ const env=vm.createContext({document:{getElementById:el,body:{classList:{
+  toggle:(key,on)=>on?classes.add(key):classes.delete(key),remove:key=>classes.delete(key)
+ }}},window:{},location:{hash:''},crypto:ctx.crypto})
+ const exec=s=>vm.runInContext(s,env)
+ exec(html.split('<script>')[1].split('</script>')[0])
+ el('demo').onclick()
+ el('timeline').oninput({target:{dataset:{note:'7'},value:'NOTE_INTERNE'}})
+ const initial=exec('JSON.stringify(state())')
+ assert.match(html,/body:not\(\.managerPrint\) #timeline\{display:none!important\}/)
+ assert.match(html,/body\.managerPrint #sheet\{display:none!important\}/)
+ let expected=false,blocked=false
+ env.window.print=()=>{
+  assert.equal(classes.has('managerPrint'),expected)
+  assert.doesNotMatch(el('intro').innerHTML+el('sheet').innerHTML,/NOTE_INTERNE/)
+  assert.match(el('sheet').innerHTML,/J\+90/)
+  assert.match(el('timeline').innerHTML,/NOTE_INTERNE/)
+  if(blocked)throw Error('refus')
+ }
+ for(const button of ['print','welcome','print','welcome']){
+  expected=button==='print'
+  el(button).onclick()
+  env.window.onafterprint()
+  assert(!classes.has('managerPrint'))
+ }
+ blocked=expected=true
+ el('print').onclick()
+ assert.match(el('status').textContent,/impossible/i)
+ assert(!classes.has('managerPrint'))
+ assert.equal(exec('JSON.stringify(state())'),initial)
+ assert(exec('dirty'))
+ console.log('Cairn 90 · impression directe, alternance, refus et notes internes OK')
+}
