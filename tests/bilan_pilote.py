@@ -23,7 +23,7 @@ def page(i,tag,title):
  rect(0,0,595,842,sand);rect(0,0,595,6,green)
  t(46,'CAIRN AFFINITÉS     /     '+tag,10,42,green,'b')
  t(103,title,25,42,ink,'b')
- rect(42,785,511,1,green);t(807,'30 DÉC. 2026     /     BRANCHE PILOTE     •     '+sys.argv[2],9);t(807,str(i)+'   /   3',9,517)
+ rect(42,785,511,1,green);t(807,'30 DÉC. 2026     /     BRANCHE PILOTE     •     '+sys.argv[2],9);t(807,str(i)+'   /   4',9,517)
 def head(y,s):t(y,s,15,42,green,'b')
 def block(y,h,s):
  head(y,h);assert p(y+24,s)<y+100
@@ -58,4 +58,18 @@ t(651,'Encore à vérifier avant ouverture',15,42,rust,'b')
 p(678,'Chromium local indisponible. Sur téléphone et ordinateur, tester le clavier, la navigation, les PDF A4, le PNG, les fichiers JSON et l’import agenda. Contrôler les accès, l’effacement et les données en clair avant de traiter une candidature réelle.')
 t(768,"Ouvrir la fiche de vérification du pilote sur GitHub",10,42,green,"b")
 c.linkURL("https://github.com/nansvenet/radar-cairn/blob/cairn-v2-pilote/VERIFICATION_PILOTE.md",(42,70,330,88))
+c.showPage()
+page(4,'AVANT ET APRÈS','Ce qui a changé pour les PME')
+for y,title,before,after in [
+ (150,'Matrice','Une case vide pouvait passer pour une compétence absente.','Les niveaux manquants restent à vérifier. Le collage accepte jusqu’à 120 tâches au total et signale les doublons.'),
+ (264,'Diagnostic','Une lecture tardive pouvait remplacer un dossier plus récent.','La reprise vérifie le dossier actif. Dans le test final, les imports successifs donnent bien 34, 6 puis 14 h restantes.'),
+ (378,'Entretien','Un thème pouvait mobiliser quatre questions malgré un accord.','Les priorités du candidat guident la discussion en cas d’accord. Les ex æquo sont testés et les dix questions restent distinctes.'),
+ (492,'Partage','Un lien local copié pouvait être inutilisable par le destinataire.','La carte PNG reste disponible. Le partage de liens locaux est écarté et un échec de téléchargement est signalé.'),
+ (606,'Intégration','Une date impossible ou une lecture tardive fragilisait la reprise.','Le plan courant est protégé. Les erreurs d’export du calendrier sont signalées pour permettre une nouvelle tentative.')]:
+ head(y,title)
+ p(y+21,'Avant  /  '+before)
+ p(y+59,'Après  /  '+after)
+rect(42,723,511,48,ink)
+t(743,'Recette 360 et 1 280 px en attente. Le test Playwright a été lancé,',10,53,'white')
+t(759,'mais Chromium est absent. Aucun écran réel validé par ce test.',10,53,'white')
 c.save()

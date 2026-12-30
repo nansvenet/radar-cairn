@@ -28,6 +28,19 @@ async function test(){
  assert.equal(b.run('solve(d,2).total'),14)
  assert.match(b.get('message').value,/^Exemple fictif/)
  assert(b.run('dirty&&d.t.every(t=>t[3]===2)&&d.example>=0&&valid(d)'))
+ // Rejouer les changements de charge dans le même diagnostic, sans capacité résiduelle héritée.
+ for(const [pris,reste] of [[140,34],[100,6],[120,14]]){
+  m.run('d.p[1][2]="'+pris+'"')
+  const poste=m.run('transferData()')
+  assert.equal(poste.team[1][0],140-pris)
+  await send(poste)
+  assert.equal(b.events.at(-1),'confirm')
+  assert.equal(b.run('solve(d,0).total'),m.run('calc().now.total'))
+  assert.equal(b.run('solve(d,2).total'),reste)
+  assert.equal(m.run('calc().later.total'),reste)
+  assert(b.get('lead').innerHTML.includes('class="metric">'+reste+' h</div>'))
+ }
+ console.log('Reprises successives avec Hugo à 140, 100 puis 120 h · restes de 34, 6 puis 14 h')
  const keep=b.run('JSON.stringify(d)')
  for(const damage of [
   x=>x.tasks[1][0]='  '+x.tasks[0][0].toUpperCase(),

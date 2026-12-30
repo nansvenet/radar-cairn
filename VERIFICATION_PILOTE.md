@@ -23,3 +23,5 @@ Indiquer la révision, le navigateur, la largeur, la date et le résultat observ
 ## Vérifications reproductibles
 
 Lancer `for f in tests/*.cjs; do node "$f" || exit 1; done` depuis la racine. Ces simulations ne valident ni la mise en page ni les échanges réels.
+
+Avec Playwright Python et son Chromium déjà installés, lancer `python tests/parcours_navigateur.py`. Le script utilise uniquement les deux pages locales hors connexion. Il contrôle les largeurs de 360 et 1 280 px, le changement de charge, le téléchargement et la reprise du poste. Un échec au démarrage laisse le contrôle en attente. Même réussi, ce test ne couvre ni le tactile sur appareil physique ni l’impression.
