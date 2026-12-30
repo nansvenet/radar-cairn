@@ -465,3 +465,10 @@ Bilan : donner des liens de source identifiés comme tels. Pour une démonstrati
 - tests/matrice.cjs — absence du détail reproduite. Trois capacités et retour initial vérifiés, surcharge, conservation du volume et limites par personne. Une hypothèse de test corrigée, Hugo peut aussi reprendre des tâches déjà maîtrisées. Neuf scripts Node tests/*.cjs réussis, transfert inclus.
 - Limites — HTML simulé, Chromium local absent. Contrôler pagination A4 et lecture mobile. Hypothèses de temps divisible à confirmer avec l’équipe.
 - Prochaine priorité — préparer le rapport visuel de l’avant-dernière session, vérifier les preuves de livraison et les limites avant la clôture.
+
+## Session 59 · 30 décembre 2026 à 20 h 14 (Paris)
+- Départ vérifié à c22bd4d9e681789a3326b2c51810e921136b9f28. 58 sessions numérotées avant cette entrée, hors 00 et 00 bis. Aucun dossier Cairn_Secours trouvé dans les fichiers enregistrés accessibles.
+- Il manquait une procédure commune pour rejouer la démonstration et distinguer simulation et validation sur appareil. VERIFICATION_PILOTE.md décrit le cas fictif de négoce, les soldes attendus, les contrôles de confidentialité et la recette manuelle à consigner. tests/bilan_pilote.py prépare le bilan visuel en trois pages. Aucune modification du site.
+- Neuf scripts Node réussis. Six destinations locales HTTP 200 après relecture intégrale des réponses (deux connexions interrompues au premier contrôle des seuls statuts). Brouillon produit avec ReportLab, trois pages et texte dans les limites des pages contrôlés avec PyMuPDF.
+- Limites — pas de binaire Chromium local. Le contrôle HTTP ne valide ni navigation par fragment, ni impression, ni usage réel sur téléphone et ordinateur. Les dix équipes sont simulées.
+- Clôture à 21 h 15 Paris même en cas de retard. Recompter les sessions, vérifier révisions et secours, actualiser les constats et lancer python tests/bilan_pilote.py Cairn_Affinites_Bilan.pdf SHA_court nombre_sessions avec les valeurs vérifiées. Enregistrer le PDF et livrer le bilan complet dans le fil même si une étape échoue.
