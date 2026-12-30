@@ -1107,3 +1107,37 @@ async function campagneRecree(){
  console.log('Campagne recréée · six réponses tardives refusées, brouillons séparés et réponse actuelle acceptée')
 }
 campagneRecree().catch(e=>{console.error(e);process.exitCode=1})
+
+// Carte imprimée sur un document local indépendant de l'adresse privée.
+async function impressionCarteIsolee(){
+ const signature={value:'Pseudo fictif'},etat={},dessin={},bouton={}
+ const zone={isConnected:true,dataset:{valeurs:Array(7).fill('3:4').join(',')},
+  querySelector:k=>({'.signature':signature,'.fond-nuit':{checked:false},'.dessin':dessin,'[role=status]':etat})[k]}
+ let cadre,blob,delai,refus=false,appels=0,retraits=0
+ const ctx={...x,Blob,location:{href:'https://example.invalid/#profil-SECRET'},
+  URL:{createObjectURL:b=>{blob=b;return 'blob:local'},revokeObjectURL:k=>{assert.equal(k,'blob:local');retraits++}},
+  setTimeout:f=>delai=f,clearTimeout:()=>{delai=null},
+  document:{body:{appendChild:f=>cadre=f},createElement:()=>({style:{},remove(){},contentWindow:{
+   print(){if(refus)throw Error('refus');appels++;this.onafterprint()}
+  }})}}
+ vm.runInNewContext(cut('function dessinerProfil(', 'function guideEntretien('),ctx)
+ const lancer=()=>ctx.imprimerCarte(zone,bouton)
+ lancer()
+ assert.equal(cadre.src,'blob:local')
+ assert.equal(cadre.referrerPolicy,'no-referrer')
+ const page=await blob.text()
+ assert(page.includes(dessin.innerHTML)&&page.includes('Pseudo fictif'))
+ assert.doesNotMatch(page,/SECRET|example.invalid|<script|textarea|data-valeurs/)
+ cadre.onload()
+ assert.equal(appels,1)
+ refus=true;lancer();cadre.onload()
+ assert.match(etat.textContent,/impossible/i)
+ refus=false;lancer();signature.value='';cadre.onload()
+ lancer();delai()
+ assert.equal(appels,1)
+ assert.equal(retraits,4)
+ assert(!bouton.disabled)
+ assert(idx.includes('imprimerCarte(t.closest(".carte-profil"),t)'))
+ console.log('Carte isolée · contenu, refus, signature modifiée et expiration OK')
+}
+impressionCarteIsolee().catch(e=>{console.error(e);process.exitCode=1})

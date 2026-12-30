@@ -422,3 +422,10 @@ Pour le bilan, démontrer le parcours complet sur une PME fictive : contrôler l
 - tests/recrutement.cjs — échec reproduit avant correction. Contrôle de Ctrl+P, alternance rapport, carte et fiche privée, deux refus et deux retours sans afterprint. Les huit scripts Node tests/*.cjs passent.
 - Limites — simulation Node. Exécutable Chromium local absent. Vérifier les aperçus réels et les navigateurs à impression asynchrone. Ctrl+P conserve le contenu du rapport RH hors notes.
 - Prochaine priorité — examiner le risque de divulgation du lien privé via les en-têtes et pieds de page du navigateur lors de l’impression de la carte candidat.
+
+## Session 54 · 30 décembre 2026 à 10 h 15 (Paris)
+- Départ vérifié à a4f814bad51bfece0b0a58abc197caf179fb9577 sur cairn-v2-pilote. L’impression de la carte utilisait la page du questionnaire dont l’adresse privée pouvait apparaître dans les marges.
+- index.html — le bouton imprime le SVG dans un document local temporaire sans adresse du profil ni référent HTTP. Annulation si la carte change pendant la préparation, nettoyage et conseil de télécharger le PNG en cas de refus. Avertissement maintenu pour Ctrl+P.
+- tests/recrutement.cjs — nouveau test en échec avant ajout. Document Blob réel avec pseudo fictif et sans lien privé, cadre et impression simulés. Refus, retrait du pseudo, expiration et libération des quatre URL vérifiés. Huit scripts Node tests/*.cjs réussis et syntaxe des deux scripts intégrés vérifiée.
+- Limites — Chromium local sans exécutable. Vérifier les marges et la prise en charge des cadres imprimés sur mobile. Ctrl+P utilise encore la page courante.
+- Prochaine priorité — contrôler la cohérence entre la carte et les autres formats du profil après suppression du pseudo, notamment le lien à copier.

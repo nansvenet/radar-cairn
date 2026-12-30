@@ -1391,13 +1391,53 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     return s+"</svg>";
   }
   function partageProfil(valeurs){
-    return '<section class="carte-profil" data-valeurs="'+valeurs.map(function(a){return a.cm+":"+a.imp;}).join(",")+'"><div class="dessin">'+carteReseau(valeurs,"",false)+'</div><div class="stack"><h2>Ma carte à partager</h2><p>Choisissez ce que vous souhaitez montrer. La carte ne contient ni employeur, ni comparaison, ni note d’entretien.</p><label>Prénom ou pseudo facultatif<input type="text" maxlength="24" autocomplete="off" class="signature" placeholder="Sans prénom"></label><label><input type="checkbox" class="fond-nuit"> Fond nuit</label><button type="button" data-exportcarte="1">Télécharger le PNG</button><button type="button" data-print="carte">Imprimer ma carte seule</button><small>Pour masquer le lien privé, désactivez les en-têtes et pieds de page du navigateur.</small><small role="status">1080 × 1350 px · Aucun partage automatique</small></div></section>';
+    return '<section class="carte-profil" data-valeurs="'+valeurs.map(function(a){return a.cm+":"+a.imp;}).join(",")+'"><div class="dessin">'+carteReseau(valeurs,"",false)+'</div><div class="stack"><h2>Ma carte à partager</h2><p>Choisissez ce que vous souhaitez montrer. La carte ne contient ni employeur, ni comparaison, ni note d’entretien.</p><label>Prénom ou pseudo facultatif<input type="text" maxlength="24" autocomplete="off" class="signature" placeholder="Sans prénom"></label><label><input type="checkbox" class="fond-nuit"> Fond nuit</label><button type="button" data-exportcarte="1">Télécharger le PNG</button><button type="button" data-print="carte">Imprimer ma carte seule</button><small>Ce bouton isole la carte. Avec Ctrl+P, le lien privé peut apparaître. Désactivez les en-têtes et pieds de page et vérifiez l’aperçu.</small><small role="status">1080 × 1350 px · Aucun partage automatique</small></div></section>';
   }
   function dessinerProfil(zone){
     var v=zone.dataset.valeurs.split(",").map(function(p,i){var a=p.split(":");return {ai:i,cm:+a[0],imp:+a[1]};});
     var svg=carteReseau(v,zone.querySelector(".signature").value.trim(),zone.querySelector(".fond-nuit").checked);
     zone.querySelector(".dessin").innerHTML=svg;
     return svg;
+  }
+  // L’adresse du questionnaire peut contenir un code privé. Imprimer le SVG seul.
+  function imprimerCarte(zone,bouton){
+    var etat=zone.querySelector("[role=status]"), cadre, url, delai, fini=false;
+    function terminer(message){
+      if(fini)return;
+      fini=true;
+      clearTimeout(delai);
+      if(cadre)cadre.remove();
+      if(url)URL.revokeObjectURL(url);
+      bouton.disabled=false;
+      etat.textContent=message;
+    }
+    function erreur(){terminer("Impression impossible. Téléchargez le PNG pour imprimer la carte.");}
+    try{
+      bouton.disabled=true;
+      etat.textContent="Préparation de la carte…";
+      var svg=dessinerProfil(zone);
+      var page='<!doctype html><html lang="fr"><meta charset="utf-8"><title>Ma carte Cairn</title><style>@page{size:A4;margin:15mm}body{margin:0}svg{display:block;width:145mm;height:auto;margin:auto}</style><body>'+svg+'</body></html>';
+      url=URL.createObjectURL(new Blob([page],{type:"text/html;charset=utf-8"}));
+      cadre=document.createElement("iframe");
+      cadre.referrerPolicy="no-referrer";
+      cadre.title="Impression de la carte Cairn";
+      cadre.tabIndex=-1;
+      cadre.style.cssText="position:fixed;left:-2000px;width:800px;height:1100px;border:0";
+      cadre.onerror=erreur;
+      cadre.onload=function(){
+        if(fini)return;
+        try{
+          if(!zone.isConnected||dessinerProfil(zone)!==svg)return terminer("Carte modifiée. Relancez l’impression.");
+          clearTimeout(delai);
+          delai=setTimeout(function(){terminer("Vérifiez votre impression.");},120000);
+          cadre.contentWindow.onafterprint=function(){terminer("Vérifiez votre impression avant partage.");};
+          cadre.contentWindow.print();
+        }catch(e){erreur();}
+      };
+      delai=setTimeout(erreur,10000);
+      cadre.src=url;
+      document.body.appendChild(cadre);
+    }catch(e){erreur();}
   }
   function exporterProfil(zone){
     var etat=zone.querySelector("[role=status]");
@@ -2864,6 +2904,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     if (t.id === "btn-code-fichier") { telechargerCode(); return; }
     if (t.id === "btn-copier") { copier(); return; }
     if (t.dataset.nav) { location.hash = t.dataset.nav; return; }
+    if (t.dataset.print==="carte") return imprimerCarte(t.closest(".carte-profil"),t);
     if (t.dataset.print) { imprimerFiche(t.dataset.print); return; }
     if (t.dataset.scroll) { ev.preventDefault(); var cible = document.getElementById(t.dataset.scroll); if (cible) cible.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     if (t.dataset.invite) return copierInvitation(t);
