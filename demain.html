@@ -12,7 +12,7 @@
 <section class="card dark"><div class="tag">02 / Scénarios · 90 jours</div><nav id="modes"></nav><div id="forecast" aria-live="polite"></div></section></div>
 <section class="card" id="plan"><div class="tag">03 / Une expérience à mener</div><h2 id="focus"></h2><div id="guide"></div><div id="actions"><label>Responsable du test (fonction)<input id="owner" maxlength="80" placeholder="Ex. Responsable de service"></label><label>À quoi consacrer le temps libéré ?<input id="goal" maxlength="140" placeholder="Ex. Appeler les clients dont le dossier est incomplet"></label>
 <div class="cols"><div><h3>J1 à J15 · Mesurer</h3>Choisissez dix dossiers représentatifs, dont deux exceptions. Chronométrez la méthode actuelle et relevez les erreurs. Préparez des copies fictives ou anonymisées.</div><div><h3>J16 à J45 · Tester</h3>Traitez les mêmes cas en parallèle. Faites vérifier les sorties par un collègue. Notez le temps de correction et les écarts. Suspendez le test en cas d’erreur critique.</div><div><h3>J46 à J90 · Décider</h3>Recommencez sur un second lot comparable. Documentez les limites, formez un binôme et vérifiez que le temps dégagé sert à l’objectif choisi.</div></div>
-<h3>Bilan sur deux lots comparables</h3><div class="cols" id="metrics"></div><div class="note" id="verdict" aria-live="polite"></div></div></section>
+<h3>Bilan sur les mêmes dossiers</h3><p>Comptez les dossiers une seule fois. Un brouillon à valider reste en attente. Une demande de précision envoyée compte comme traitée si c’était la réponse attendue. Incluez le contrôle et les corrections dans chaque temps total.</p><p>Comptez chaque erreur IA une seule fois, selon qu’elle a été corrigée avant envoi ou transmise. Parmi ces erreurs, indiquez combien sont critiques.</p><div class="cols" id="metrics"></div><div class="note" id="verdict" aria-live="polite"></div></div></section>
 <details id="ia"><summary>Préparer le test avec une IA</summary><p>Copiez cette consigne dans votre IA ou utilisez le serveur local Cairn si vous l’avez configuré. Seuls le type de tâche et des chiffres sont repris. Relisez avant tout envoi.</p><pre id="promptText"></pre><button id="copy">Copier la consigne</button> <button id="send" hidden>Envoyer à Mistral</button><p id="out" role="status"></p></details>
 </main><footer>Cairn Affinités · Prototype pilote · Les exemples sont fictifs. Aucun envoi automatique. Évitez les noms et données confidentielles. Les fichiers exportés contiennent vos saisies en clair.</footer>
 <dialog id="modal"><form id="form"><h2>Décrire la tâche</h2><label>Intitulé<input id="title" required maxlength="90" pattern=".*\S.*"></label><label>Nature du travail<select id="type"></select></label><label>Heures par mois pour toute l’équipe<input id="hours" type="number" step=".1" min=".1" max="100000" required></label><label>Temps potentiellement économisé avant contrôle (%)<input id="rate" type="number" step="1" min="0" max="100" required></label><label>Vérification supplémentaire (h/mois)<input id="check" type="number" step=".1" min="0" max="100000" required></label><label>Préparation et formation initiales (h)<input id="setup" type="number" step=".1" min="0" max="100000" required></label><label>Périmètre<select id="scope"><option>Essai avec validation humaine</option><option>Exclure de l’essai</option></select></label><div class="row"><button type="button" id="remove">Supprimer</button><button type="button" onclick="el('modal').close()">Annuler</button><button class="primary">Valider</button></div></form></dialog>
@@ -28,7 +28,7 @@ const samples=[
 ['Comptabilité',['Saisie des factures',0,80,50,8,12,0],['Rapprochements',2,45,30,6,9,0],['Relances clients',1,20,45,2,4,0],['Synthèse mensuelle',3,15,30,3,6,0],['Validation des paiements',4,10,0,0,0,1]],
 ['Commerce',['Comptes rendus de visite',3,45,55,5,6,0],['Préparation des offres',1,75,30,9,16,0],['Mise à jour des fiches clients',0,32,40,5,5,0],['Négociation finale',4,25,0,0,0,1]],
 ['Administration',['Tri des demandes',0,50,45,4,8,0],['Réponses courantes',1,65,50,7,9,0],['Contrôle des pièces',2,40,35,6,8,0],['Arbitrage des litiges',4,12,0,0,0,1]],['Mon service']];
-const labels=['Prudent','Central','Ambitieux'],factors=[.5,.75,1],fields=['Temps habituel (min)','Temps avec IA, contrôle inclus (min)','Mise en place réelle (min)','Erreurs avant','Erreurs avec IA','Erreurs critiques avec IA'];
+const labels=['Prudent','Central','Ambitieux'],factors=[.5,.75,1],fields=['Temps habituel (min)','Temps avec IA, contrôle inclus (min)','Mise en place réelle (min)','Erreurs transmises sans IA','Erreurs transmises avec IA','Erreurs IA critiques, envoi et contrôle confondus','Dossiers du lot commun','En attente sans IA','En attente avec IA','Erreurs IA interceptées avant envoi'];
 let data,edit,dirty=false,source=0;
 el('type').innerHTML=types.map(t=>'<option>'+t+'</option>').join('');
 el('metrics').innerHTML=fields.map((s,i)=>'<label>'+s+'<input id="m'+i+'" type="number" min="0" max="10000000" step="'+(i<3?'.1':'1')+'"></label>').join('');
@@ -52,8 +52,28 @@ el('promptText').textContent='Pour une PME, prépare un essai de '+types[r[1]].t
 }
 function pin(){if(el('pick'))data.choice=+el('pick').value;dirty=true}
 function clearTrial(){if((data.owner||data.goal||data.numbers.some(x=>x!==''))&&!confirm('Changer de tâche efface le bilan, le responsable et l’objectif. Continuer ?'))return false;Object.assign(data,{choice:-1,owner:'',goal:'',numbers:[]});return true}
-function verdict(){let inputs=fields.map((_,i)=>el('m'+i)),[a,b,c,d,e,f]=inputs.map(i=>+i.value),v=el('verdict');
-v.textContent=inputs.some(i=>!i.value||!i.validity.valid)?'Saisissez les totaux des deux lots, y compris les zéros.':!a||f>e?'Vérifiez le temps habituel et le nombre d’erreurs critiques.':('Solde mesuré sur les deux lots, préparation incluse • '+fmt(a-b-c)+' min. '+(f?'Suspendre et analyser les erreurs critiques.':e>d?'Corriger le processus avant tout élargissement. La qualité a baissé.':a<=b+c?'Aucun gain net mesuré. Réexaminer la charge de contrôle et le temps de préparation.':'Résultat encourageant. Vérifiez la qualité sur un autre lot et le coût logiciel avant extension.'))}
+function verdict(){
+ const inputs=fields.map((_,i)=>el('m'+i));
+ const [avant,avec,setup,erreursAvant,transmises,critiques,total,resteAvant,resteIA,interceptees]=inputs.map(i=>+i.value);
+ const v=el('verdict');
+ const incomplet=inputs.some(i=>!i.value||!i.validity.valid);
+ if(critiques>0){
+  v.textContent='Suspendre et analyser les erreurs critiques.'+(!incomplet && critiques>transmises+interceptees?' Vérifiez le décompte des erreurs.':'');
+  return;
+ }
+ if(incomplet){v.textContent='Saisissez les totaux des deux méthodes, y compris les zéros.';return}
+ if(!avant||!total||resteAvant>total||resteIA>total){
+  v.textContent='Vérifiez le temps habituel, le nombre de dossiers et les dossiers en attente.';return
+ }
+ if(resteAvant||resteIA){
+  v.textContent='Dossiers en attente • '+resteAvant+' sans IA et '+resteIA+' avec IA. Terminez les deux lots et actualisez les temps avant de comparer.';return
+ }
+ const solde=Math.round((avant-avec-setup)*10)/10;
+ v.textContent='Solde mesuré sur '+total+' dossier(s), préparation incluse • '+fmt(solde)+' min. '+
+  (transmises>erreursAvant?'Corriger le processus avant tout élargissement. La qualité a baissé.':
+   solde<=0?'Aucun gain net mesuré. Réexaminer la charge de contrôle et le temps de préparation.':
+   'Résultat encourageant. Vérifiez la qualité sur un autre lot et le coût logiciel avant extension.')
+}
 el('metrics').oninput=()=>{pin();data.numbers=fields.map((_,i)=>el('m'+i).value);verdict()};
 for(let k of ['owner','goal'])el(k).oninput=()=>{pin();data[k]=el(k).value};
 function openTask(i){edit=i;let r=data.rows[i]||['',0,'',0,0,0,0];['title','type','hours','rate','check','setup','scope'].forEach((k,j)=>{if(j===1||j===6)el(k).selectedIndex=r[j];else el(k).value=r[j]});el('remove').hidden=!data.rows[i];el('type').onchange();el('modal').showModal()}
@@ -66,7 +86,7 @@ function replaceOK(){return !dirty||confirm('Remplacer la simulation en cours ? 
 el('custom').onchange=e=>{if(replaceOK())reset(e.target.selectedIndex);else e.target.selectedIndex=source};
 el('save').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='Cairn-Demain.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)};
 function valid(d){let str=x=>typeof x==='string'&&x.length<=150,num=x=>Number.isFinite(x)&&x>=0&&x<=100000;
-return str(d.name)&&str(d.owner)&&str(d.goal)&&typeof d.example==='boolean'&&[0,1,2].includes(d.mode)&&Array.isArray(d.numbers)&&d.numbers.length<=6&&d.numbers.every(x=>str(x)&&(x===''||Number.isFinite(+x)))&&Array.isArray(d.rows)&&d.rows.every(r=>Array.isArray(r)&&r.length===7&&str(r[0])&&[0,1,2,3,4].includes(r[1])&&r.slice(2,6).every(num)&&r[2]>0&&r[3]<=100&&[0,1].includes(r[6])&&(r[1]!==4||r[6]))&&Number.isInteger(d.choice)&&(d.choice===-1||d.rows[d.choice]?.[6]===0)}
+return str(d.name)&&str(d.owner)&&str(d.goal)&&typeof d.example==='boolean'&&[0,1,2].includes(d.mode)&&Array.isArray(d.numbers)&&d.numbers.length<=fields.length&&d.numbers.every(x=>str(x)&&(x===''||Number.isFinite(+x)))&&Array.isArray(d.rows)&&d.rows.every(r=>Array.isArray(r)&&r.length===7&&str(r[0])&&[0,1,2,3,4].includes(r[1])&&r.slice(2,6).every(num)&&r[2]>0&&r[3]<=100&&[0,1].includes(r[6])&&(r[1]!==4||r[6]))&&Number.isInteger(d.choice)&&(d.choice===-1||d.rows[d.choice]?.[6]===0)}
 el('load').onchange=async e=>{let f=e.target.files[0];if(!f)return;e.target.value='';try{if(f.size>1000000)throw Error();let d=JSON.parse(await f.text());if(!valid(d))throw Error();if(replaceOK()){data=d;source=el('custom').selectedIndex=4;dirty=false;render()}}catch{alert('Fichier invalide. Choisissez un export Cairn Demain.')}}
 el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(el('promptText').textContent);el('out').textContent='Consigne copiée.'}catch{el('out').textContent='Sélectionnez le texte ci-dessus pour le copier.'}};
 if(location.origin==='http://127.0.0.1:8787')el('send').hidden=false;
