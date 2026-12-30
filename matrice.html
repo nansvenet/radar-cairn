@@ -240,12 +240,20 @@ function analysisHTML(){
  const review=ids.some(j=>d.t[j].v.some((v,i)=>v===3&&d.t[j].train[i]))
   ?'<p>La simulation suppose que les personnes indiquées auront acquis leur autonomie. Si vous recochez une mission, ses hypothèses sont conservées. Vérifiez-les à l’étape 2 « Futur poste ».</p>':'';
  const volume=ids.reduce((sum,j)=>sum+Number(d.t[j].h),0),gain=now.total-later.total;
+ // Même avec toutes les compétences, l’équipe ne peut dépasser sa réserve mensuelle.
+ const disponible=d.p.reduce((sum,p)=>sum+Math.max(0,free(p)),0);
+ const manque=Math.max(0,volume-disponible);
+ const ecart=later.total-manque;
+ const explication=over||pending||!later.total?'':'<div class="line"><b>Pourquoi reste-t-il '+later.total+' h par mois après simulation ?</b>'+
+  '<p>'+disponible+' h disponibles dans l’équipe pour '+volume+' h de missions. Le reste se décompose ainsi.</p>'+
+  '<p><b>'+manque+' h faute de temps</b> · '+(manque?'Même si chacun maîtrisait toutes les tâches, ces heures dépasseraient la capacité de l’équipe.':'Le volume total tient dans le temps disponible.')+'</p>'+
+  '<p><b>'+ecart+' h faute de relais disponible</b> · '+(ecart?'Du temps est libre, mais les personnes disponibles ne sont pas autonomes sur les missions restantes. Vérifiez qui pourrait les épauler.':'Les heures disponibles sont toutes affectées aux missions.')+'</p></div>';
  const summary='<div class="info">'+(d.demo?'<small>Exemple fictif</small>':'')+
   '<h2>'+now.total+' h par mois à couvrir avec les compétences actuelles</h2>'+
   'Sur '+volume+' h de besoin mensuel, l’équipe peut prendre en charge '+(volume-now.total)+' h.'+
   (gain?' Si les progressions cochées se confirment, elle pourrait en couvrir '+(volume-later.total)+' h, soit '+gain+' h par mois de plus.':' La simulation ne dégage aucune heure supplémentaire.')+
   ' Il resterait <b>'+later.total+' h par mois</b> à couvrir. ';
- return summary+(pending?'Des niveaux restent à renseigner. ':'')+(over?'Attention, la charge existante dépasse déjà la capacité de certains collègues. Ce dépassement est à traiter séparément. ':'')+'</div>'+review+ids.map(allocation).join('')+'<p class="info warn">'+(pending||over?'Complétez les informations ou réexaminez la surcharge avant de décider. ':later.total?'Vérifiez si ce volume se répète, puis comparez réorganisation, temps partagé et recrutement. ':'Testez cette répartition avec les personnes concernées avant de renoncer au recrutement. ')+'Une personne à 100 % ne reçoit aucune heure supplémentaire.</p><small>Simulation à capacité constante, après apprentissage. Les heures sont divisibles et ne sont comptées qu’une fois. Réservez séparément le temps de formation. Vérifiez les horaires, les souhaits et la qualité sur des cas réels.</small>'
+ return summary+(pending?'Des niveaux restent à renseigner. ':'')+(over?'Attention, la charge existante dépasse déjà la capacité de certains collègues. Ce dépassement est à traiter séparément. ':'')+'</div>'+explication+review+ids.map(allocation).join('')+'<p class="info warn">'+(pending||over?'Complétez les informations ou réexaminez la surcharge avant de décider. ':later.total?'Vérifiez si ce volume se répète, puis comparez réorganisation, temps partagé et recrutement. ':'Testez cette répartition avec les personnes concernées avant de renoncer au recrutement. ')+'Une personne à 100 % ne reçoit aucune heure supplémentaire.</p><small>Simulation à capacité constante, après apprentissage. Les heures sont divisibles et ne sont comptées qu’une fois. Réservez séparément le temps de formation. Vérifiez les horaires, les souhaits et la qualité sur des cas réels.</small>'
 }
 function result(){el('transferStatus').textContent='';d.p.forEach((p,i)=>{let n=free(p);el('free'+i).textContent=n===null?'À compléter':n<0?'Surcharge de '+(-n)+' h':n+' h libres'+(+p[1]?' · '+Math.round(100*p[2]/p[1])+' % occupé':'')});el('res').innerHTML=analysisHTML()}
 // Les mêmes lignes restent ensemble pour comparer les groupes de collègues.

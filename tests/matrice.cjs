@@ -11,6 +11,25 @@ console.log(run('calc()'))
 assert(run('calc().later.use.every(row=>!row[0])'))
 assert(run('calc().later.total<calc().now.total'))
 assert(get('paper').innerHTML.includes('Hugo'))
+// PME fictive. Même poste, seule la charge existante de Hugo change.
+for(const [pris,libres,manque,ecart] of [[120,40,12,2],[140,20,32,2],[100,60,0,6],[120,40,12,2]]){
+ events.input({target:{dataset:{num:'p,1,2'},value:String(pris)}})
+ run('printAll()')
+ const reste=run('calc().later.total')
+ assert.equal(reste,manque+ecart)
+ for(const id of ['res','paper']){
+  const texte=get(id).innerHTML
+  assert(texte.includes(libres+' h disponibles'),id)
+  assert(texte.includes(manque+' h faute de temps'),id)
+  assert(texte.includes(ecart+' h faute de relais disponible'),id)
+ }
+ assert(run('d.p.every((p,i)=>calc().later.use.reduce((n,row)=>n+row[i],0)<=free(p))'))
+ assert.equal(run('calc().later.use.flat().reduce((a,b)=>a+b,0)'),52-reste)
+}
+events.input({target:{dataset:{num:'p,1,2'},value:'141'}})
+assert.doesNotMatch(get('res').innerHTML,/faute de temps/)
+events.input({target:{dataset:{num:'p,1,2'},value:'120'}})
+console.log('Charge fictive · 40, 20 et 60 h disponibles, écran et impression OK')
 for(let n=0;n<5;n++){
  events.click({target:{closest:()=>({dataset:{cell:'0,1'}})}})
  events.click({target:{closest:()=>({dataset:{value:String(n)}})}})

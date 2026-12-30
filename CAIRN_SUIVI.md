@@ -457,3 +457,11 @@ Bilan : donner des liens de source identifiés comme tels. Pour une démonstrati
 - tests/recrutement.cjs — défaut reproduit avant correction. Six origines simulées dont fichier, localhost, IPv4 et IPv6, contrôle HTTPS, vérification des boutons, des liens et du refus de partage local. Les neuf scripts Node tests/*.cjs passent.
 - Limites — Chromium local sans exécutable. Aucune transmission réelle. La détection des adresses locales ne garantit pas qu’un site intranet soit accessible à un destinataire externe.
 - Prochaine priorité — préparer un parcours reproductible pour le bilan avec une PME fictive, les résultats attendus de la matrice et de la charge, et les vérifications manuelles encore requises.
+
+## Session 58 · 30 décembre 2026 à 18 h 21 (Paris)
+- Départ vérifié à 029a3e30266f0603b5509c6b3dee8981c11317c0 sur cairn-v2-pilote. Le reste après progression ne distinguait pas le manque de temps du manque de relais.
+- matrice.html — décomposition à l’écran et à l’impression. Déficit de temps = besoin moins capacité totale, au minimum zéro. Le complément du reste dépend des compétences et disponibilités. Explication masquée en cas de surcharge ou de niveaux manquants sur le poste.
+- Démo fictive pour le bilan — matrice.html, Exemple, Futur poste, Charge. Sur 52 h mensuelles, 18 h couvertes puis 38 h si Hugo devient autonome sur les devis et les réclamations. Reste 14 h dont 12 h au-delà des 40 h libres et 2 h sans relais disponible. Passer « Déjà pris » de Hugo de 120 à 140 h donne 34 h restantes (32 + 2). À 100 h, les 60 h libres ne suffisent toujours pas à prendre en charge les 6 h d’avoirs. Rétablir 120 h puis exporter les missions et reprendre Cairn-Poste.json dans besoin.html.
+- tests/matrice.cjs — absence du détail reproduite. Trois capacités et retour initial vérifiés, surcharge, conservation du volume et limites par personne. Une hypothèse de test corrigée, Hugo peut aussi reprendre des tâches déjà maîtrisées. Neuf scripts Node tests/*.cjs réussis, transfert inclus.
+- Limites — HTML simulé, Chromium local absent. Contrôler pagination A4 et lecture mobile. Hypothèses de temps divisible à confirmer avec l’équipe.
+- Prochaine priorité — préparer le rapport visuel de l’avant-dernière session, vérifier les preuves de livraison et les limites avant la clôture.
