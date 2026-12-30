@@ -450,3 +450,10 @@ Bilan : donner des liens de source identifiés comme tels. Pour une démonstrati
 - Contrôle statique du pilote — moteur.js, config.js et i18n.js présents et vérifiés avec node --check. Inter dépend de Google Fonts. Aucun appel IA effectué.
 - Limites — simulation Node, Chromium local sans exécutable. La comparaison repose sur les déclarations du manager. Rendu mobile et impression des champs ajoutés à vérifier.
 - Prochaine priorité — sécuriser la démonstration locale du radar en empêchant la copie de liens de profil inutilisables ou révélant le chemin local quand le site est ouvert depuis une archive.
+
+## Session 57 · 30 décembre 2026 à 16 h 12 (Paris)
+- Départ vérifié à f13e2e6657989b23dd3532f79e77f8f90f08f456 sur cairn-v2-pilote. Depuis une archive, le lien du profil commençait par null/DOSSIER_PRIVE/index.html et révélait le chemin local. Les invitations présentaient le même risque.
+- index.html — en fichier local ou sur une adresse de boucle locale reconnue, conserver le téléchargement de l’image, la carte et l’aperçu du questionnaire. Retirer les liens de profil et les invitations à copier, expliquer comment les obtenir en ligne. Conserver le suivi du dossier.
+- tests/recrutement.cjs — défaut reproduit avant correction. Six origines simulées dont fichier, localhost, IPv4 et IPv6, contrôle HTTPS, vérification des boutons, des liens et du refus de partage local. Les neuf scripts Node tests/*.cjs passent.
+- Limites — Chromium local sans exécutable. Aucune transmission réelle. La détection des adresses locales ne garantit pas qu’un site intranet soit accessible à un destinataire externe.
+- Prochaine priorité — préparer un parcours reproductible pour le bilan avec une PME fictive, les résultats attendus de la matrice et de la charge, et les vérifications manuelles encore requises.

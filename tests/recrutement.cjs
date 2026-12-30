@@ -1170,3 +1170,33 @@ async function impressionCarteIsolee(){
  console.log('Carte isolée · contenu, refus, signature modifiée et expiration OK')
 }
 impressionCarteIsolee().catch(e=>{console.error(e);process.exitCode=1})
+
+// Une archive extraite ne doit jamais proposer un chemin de fichier à copier.
+async function liensLocaux(){
+ for(const origin of ['null','file://','http://localhost:8000','http://127.0.0.1:8787','https://[::1]:444','http://test.localhost']){
+  const etat={isConnected:true},ctx={...x,location:{origin,pathname:'/DOSSIER_PRIVE/index.html'},LANG:'fr',
+   app:{querySelector:()=>({value:''})},navigator:{share:()=>{throw Error('partage local')}},
+   document:{getElementById:()=>etat},effacerChoix:()=>'',blocMsg:()=>'',slugify:String,
+   imageProfil:()=>({size:1}),r:profilTest.r}
+  vm.runInNewContext(cut('function urlDe(', 'function copierInvitation(')+cut('function suiviDirect(', 'function vueDirect(')+
+   cut('function profilDe(', 'function radarProfilSvg(')+cut('function vueProfilLibre(', 'function lienVivier(')+
+   cut('async function telechargerImage(', 'function rejoindreVivier('),ctx)
+  assert.equal(ctx.lienProfil('',Array(7).fill(3)),'')
+  const libre=ctx.vueProfilLibre(ctx.r)
+  assert(libre.includes('btn-image')&&libre.includes('data-exportcarte'))
+  assert.doesNotMatch(libre,/btn-lien|btn-partager-profil|DOSSIER_PRIVE/)
+  const bloc=ctx.blocLien('Test','c-atelier')
+  assert.match(bloc,/href="#c-atelier"/)
+  const direct=ctx.suiviDirect({titre:'Atelier',cands:[],liens:[{role:'c',token:'SECRET'}]})
+  assert.doesNotMatch(bloc+direct,/DOSSIER_PRIVE|data-invite|SECRET/)
+  await ctx.telechargerImage(ctx.r,true)
+  assert.match(etat.textContent,/local/i)
+  ctx.location.origin='https://pilote.example.org'
+  ctx.location.pathname='/index.html'
+  assert.match(ctx.lienProfil('',Array(7).fill(3)),/^https:\/\/pilote.example.org\/index.html#profil-/)
+  assert.match(ctx.blocLien('Test','c-atelier'),/data-invite/)
+  assert.match(ctx.vueProfilLibre(ctx.r),/btn-lien/)
+ }
+ console.log('Profil et invitations · six origines locales et témoin HTTPS OK')
+}
+liensLocaux().catch(e=>{console.error(e);process.exitCode=1})

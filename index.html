@@ -1066,7 +1066,12 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
   }
 
   var CFG = window.CAIRN_CONFIG || {};
-  function urlDe(hash) { var l = S.lienLang || "fr"; return location.origin + location.pathname + (l !== "fr" ? "?lang=" + l : "") + "#" + hash; }
+  function urlDe(hash) { if(!liensDistants())return ""; var l = S.lienLang || "fr"; return location.origin + location.pathname + (l !== "fr" ? "?lang=" + l : "") + "#" + hash; }
+  function liensDistants(){
+    var origine=location.origin;
+    return /^https?:\/\//i.test(origine) &&
+      !/^https?:\/\/(?:(?:[^.]+\.)*localhost\.?|127(?:\.\d+){3}|0\.0\.0\.0|\[::1\])(?::\d+)?$/i.test(origine);
+  }
   function invitation(titre,hash) {
     var role=hash.charAt(0), lien=urlDe(hash);
     var action=role==="c"?"décrire vos préférences pour préparer notre entretien":"décrire le quotidien de l’équipe pour préparer un recrutement";
@@ -1074,6 +1079,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
   }
   function blocLien(titre, hash) {
     var lien=urlDe(hash), role=hash[0];
+    if(!lien)return '<div class="stack uxlinks"><h3>'+esc(titre)+'</h3><p class="small">En local, vous pouvez tester le questionnaire. Ouvrez le site en ligne pour envoyer une invitation.</p><a class="btn ghost" rel="noopener" target="_blank" href="#'+esc(hash)+'">Aperçu local ↗</a></div>';
     var message=hash[1]==="-" && (!S.lienLang||S.lienLang==="fr")?invitation(titre,hash):lien;
     var note=role==="d"?"Une personne de la direction.":role==="e"?"Au moins trois membres distincts de la future équipe.":"Une réponse par candidature.";
     return '<div class="stack uxlinks"><h3>'+esc(titre)+'</h3><p class="small">'+note+'</p>'+
@@ -2318,7 +2324,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     var ok=!!data.equipe, labels={d:"Direction",e:"Équipe",c:"Candidats"};
     var c=data.cands.find(function(x){return x.i===S.candidat;});
     if(c&&ok)return vueCandidat({nom:data.titre,direct:true},comparerRH(data),c);
-    var h='<div class="stack"><p class="label">Espace RH · Collecte directe</p><h1>'+esc(data.titre)+'</h1><p class="small">Lien privé du dossier. Conservez-le pour revenir ici. Envoyez uniquement les invitations individuelles ci-dessous.</p></div>';
+    var h='<div class="stack"><p class="label">Espace RH · Collecte directe</p><h1>'+esc(data.titre)+'</h1><p class="small">Lien privé du dossier. Conservez-le pour revenir ici.'+(liensDistants()?' Envoyez uniquement les invitations individuelles ci-dessous.':'')+'</p></div>';
     h+='<div class="uxsteps">'+["d","e","c"].map(function(k){
       var groupe=data.liens.filter(function(l){return l.role===k;}),nb=groupe.filter(function(l){return l.recue;}).length;
       return '<div class="'+(nb===groupe.length?'done':'')+'">'+labels[k]+'<b>'+nb+' / '+groupe.length+'</b></div>';
@@ -2327,6 +2333,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     h+='<div class="uxhint stack"><p>'+texte+'</p><button id="actualiser-rh" class="ghost">Actualiser les réponses</button></div>';
     data.cands.forEach(function(x){h+=ok?'<button class="mission-item" data-cand="'+esc(x.i)+'"><span class="name">'+esc(x.n)+'</span><span>Entretien →</span></button>':'<p>'+esc(x.n)+' · Réponse reçue</p>';});
     var attente=data.liens.filter(function(l){return !l.recue;});
+    if(attente.length&&!liensDistants())return h+'<p class="uxhint">En local, les invitations sont désactivées. Ouvrez le dossier en ligne pour les envoyer.</p>';
     if(attente.length)h+='<section class="panel stack"><h2>Invitations en attente</h2><p class="small">Attribuez un lien différent à chaque personne. Pour une relance, réutilisez son lien initial.</p>'+attente.map(function(l){
       var nom={d:"Direction",e:"Membre de l’équipe",c:"Candidature"}[l.role]+" · "+l.no;
       var lien=location.origin+location.pathname+"#invite-"+l.token;
@@ -2378,6 +2385,7 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     return champ ? champ.value.trim().slice(0,24) : "";
   }
   function lienProfil(prenom, prof) {
+    if(!liensDistants())return "";
     var p = b64e(JSON.stringify({ n: prenom, p: prof.map(function (v) { return Math.round(v * 10); }) }));
     return location.origin + location.pathname + (LANG !== "fr" ? "?lang=" + LANG : "") + "#profil-" + p;
   }
@@ -2421,7 +2429,9 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     var h = '<div class="stack"><p class="label">Test candidat libre</p><h1>Votre profil de travail</h1>' +
       '<p class="lead">Voici l\'environnement dans lequel vous travaillez le mieux. Partagez-le sur vos réseaux, et rejoignez notre vivier si vous souhaitez être proposé·e à des entreprises qui fonctionnent comme vous.</p></div>';
     h += fichePersonnelle(r.nom,r.a);
-    h += '<details class="panel no-print"><summary>Autres formats · Image et lien du profil</summary>' +
+    if(!liensDistants()){
+      h+='<div class="panel stack no-print"><p>En local, partagez votre profil sous forme d’image. Le lien de profil sera disponible sur le site en ligne.</p><button type="button" id="btn-image">Télécharger l’image</button><span id="partage-etat" role="status"></span></div>';
+    }else h += '<details class="panel no-print"><summary>Autres formats · Image et lien du profil</summary>' +
       '<div class="row"><button type="button" class="grow" id="btn-image">Télécharger l\'image</button>' +
       '<button type="button" class="ghost grow" id="btn-lien" aria-describedby="etat-lien">Copier le lien</button>' +
       (navigator.share ? '<button type="button" class="ghost grow" id="btn-partager-profil">Partager…</button>' : "") + '</div>' +
@@ -2500,6 +2510,10 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
   async function telechargerImage(r, partager) {
     var etat=document.getElementById("partage-etat");
     if(!etat || !etat.isConnected)return;
+    if(partager && !liensDistants()){
+      etat.textContent="En local, téléchargez l’image pour la partager.";
+      return;
+    }
     var prenom=signaturePublique(), prof=profilDe(r.a), blob, url, a;
     var essai=etat.essai=(etat.essai||0)+1;
     function actif(){return etat.isConnected && etat.essai===essai;}
