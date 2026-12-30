@@ -7,7 +7,7 @@ header a.brand{display:inline-flex;align-items:center;min-height:44px;color:inhe
 header a.brand:focus-visible{outline:3px solid currentColor;outline-offset:3px}
 </style></head><body>
 <header><a class="brand" href="accueil.html">← Accueil · Cairn Affinités</a><div class="row"><button id="demo">Voir un exemple</button><button id="open">Reprendre un plan</button><input hidden type="file" id="file" accept=".json"><button class="primary" id="save">Enregistrer</button></div></header>
-<main><div class="hero"><p class="tag">Cairn 90 &nbsp; / &nbsp; Après le recrutement</p><h1>Une arrivée bien préparée.</h1><p>Du premier message au bilan des trois mois, chacun sait quoi faire et quand se retrouver.</p></div>
+<main><div class="no" role="status" id="saveStatus"></div><div class="hero"><p class="tag">Cairn 90 &nbsp; / &nbsp; Après le recrutement</p><h1>Une arrivée bien préparée.</h1><p>Du premier message au bilan des trois mois, chacun sait quoi faire et quand se retrouver.</p></div>
 <section class="card" id="setup"><h2>Qui accueillez-vous ?</h2><p class="sub">Les prénoms suffisent. Votre plan reste sur cet appareil. Enregistrez-le avant de fermer.</p>
 <div class="row left"><button type="button" id="correct" hidden>Corriger le prénom</button><button type="button" id="clear">Autre personne · nouveau plan</button></div>
 <p class="sub" id="identityHelp">Pour la même personne, corrigez le prénom ou reportez l’arrivée en conservant les notes, les actions et les rendez-vous. Pour une autre personne, enregistrez ce plan puis créez un nouveau plan vierge.</p>
@@ -83,6 +83,7 @@ $('correct').onclick=()=>{
 };
 $('person').onblur=()=>{correcting=false;identity()};
 function progress(){
+$('saveStatus').textContent='';
 identity();
 let tasks=steps.flatMap(s=>s.tasks),n=tasks.filter(([k])=>done[k]).length;
 $('progress').max=tasks.length;$('progress').value=n;$('count').textContent=n+' / '+tasks.length+' actions réalisées';
@@ -134,16 +135,36 @@ else if((dirty||sample||agendaId||keys.some(k=>$(k).value)||selected.length||Obj
 let vals=demo?['Camille','Comptable','Alex','Sam','2027-01-11','9 h · accueil du site','Préparer un rapprochement bancaire sur un dossier clôturé et expliquer les écarts à Alex.','Communiquer les horaires de clôture le vendredi précédent et prévoir un relais pour les urgences.']:[];
 restore({version:'c90',fields:Object.fromEntries(keys.map((k,i)=>[k,vals[i]||''])),sample:demo,done:{},notes:{},selected:demo?[6,0]:[]});if(demo)$('go').onclick();return true}
 $('demo').onclick=()=>start(true);$('clear').onclick=()=>{if(start(false))$('person').focus?.()};
-function download(name,content,type){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
+function download(name,content,type){
+ const url=URL.createObjectURL(new Blob([content],{type}));
+ let a;
+ try{
+  a=document.createElement('a');
+  a.href=url;
+  a.download=name;
+  document.body.appendChild(a);
+  a.click()
+ }finally{
+  setTimeout(()=>URL.revokeObjectURL(url),3000);
+  a?.remove()
+ }
+}
 $('save').onclick=()=>{
  const field=$('start');
  if(field.validity?.badInput||(field.value&&!dateAt(0))){
-  $('status').textContent='Corrigez la date d’arrivée (2000 à 2099) ou effacez-la pour enregistrer un brouillon sans date.';
+  $('saveStatus').textContent=$('status').textContent='Corrigez la date d’arrivée (2000 à 2099) ou effacez-la pour enregistrer un brouillon sans date.';
   field.focus?.();
   field.reportValidity?.();
   return
  }
- download((sample?'Cairn90-exemple-':'Cairn90-')+(dateAt(0)||'sans-date')+'.json',JSON.stringify(state()),'application/json');dirty=false;progress();$('status').textContent='Export demandé. Le fichier JSON contient les notes du manager en clair. Gardez-le en lieu sûr.'};
+ try{ download((sample?'Cairn90-exemple-':'Cairn90-')+(dateAt(0)||'sans-date')+'.json',JSON.stringify(state()),'application/json')}catch{
+  $('saveStatus').textContent='Enregistrement JSON impossible. Gardez cet onglet ouvert et réessayez.';
+  return
+ }
+ dirty=false;
+ progress();
+ $('saveStatus').textContent='Vérifiez le fichier JSON dans vos téléchargements. Les notes du manager sont en clair. Gardez ce fichier en lieu sûr.'
+};
 $('open').onclick=()=>$('file').click();
 $('file').onchange=async e=>{
  const file=e.target.files[0];
@@ -188,7 +209,16 @@ function calendar(){
 let lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Cairn//Cairn90//FR'],stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z',id=planId();
 for(let s of steps)lines.push('BEGIN:VEVENT','UID:'+id+'-'+s.n+'@cairn90','SEQUENCE:'+sequence,'DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+s.date.replaceAll('-',''),'SUMMARY:'+(sample?'[Exemple fictif] ':'')+'Cairn '+s.label+' - '+s.title,'DESCRIPTION:Prévoir '+s.min+' minutes. Voir le plan Cairn 90.','TRANSP:TRANSPARENT','END:VEVENT');
 return [...lines,'END:VCALENDAR',''].join('\r\n')}
-$('cal').onclick=()=>{if(dateAt(0)){download(sample?'Cairn90-exemple.ics':'Cairn90.ics',calendar(),'text/calendar;charset=utf-8');identity()}};
+$('cal').onclick=()=>{
+ if(!dateAt(0))return;
+ try{
+  download(sample?'Cairn90-exemple.ics':'Cairn90.ics',calendar(),'text/calendar;charset=utf-8');
+  identity();
+  $('status').textContent='Vérifiez le fichier agenda dans vos téléchargements.'+(dirty?' Pensez à enregistrer le plan.':'')
+ }catch{
+  $('status').textContent='Export agenda impossible. Gardez cet onglet ouvert et réessayez.'
+ }
+};
 function paper(share){render();document.body.classList.toggle('welcome',share);window.print()}
 $('print').onclick=()=>paper(false);$('welcome').onclick=()=>paper(true);window.onafterprint=()=>document.body.classList.remove('welcome');
 const match=location.hash.match(/^#axes=([0-6](?:,[0-6])?)$/);

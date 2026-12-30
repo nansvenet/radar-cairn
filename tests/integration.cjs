@@ -283,3 +283,46 @@ async function datesPlan(){
  assert.equal(JSON.parse(exports[0][1]).fields.start,'')
  console.log('Dates Cairn 90 · six refus sans remplacement, bornes, année bissextile et brouillon sans date OK')
 }
+
+// Tester le téléchargement lui-même avec un navigateur simulé et de vrais Blob.
+async function exportsPlan(){
+ const fields={},el=id=>fields[id]??={value:'',scrollIntoView(){}}
+ let failure,blob,created=0,removed=0,revoked=0
+ const document={getElementById:el,body:{appendChild(){}},createElement:()=>({
+  click(){if(failure==='clic')throw Error('refus')},remove(){removed++}
+ })}
+ const env=vm.createContext({document,location:{hash:''},window:{},crypto:ctx.crypto,Blob,
+  URL:{createObjectURL(data){if(failure==='url')throw Error('URL');blob=data;return 'blob:'+ ++created},
+   revokeObjectURL(){revoked++}},setTimeout:fn=>fn()})
+ const execute=s=>vm.runInContext(s,env)
+ execute(html.split('<script>')[1].split('</script>')[0])
+ el('demo').onclick()
+ el('timeline').oninput({target:{dataset:{note:'7'},value:'NOTE_INTERNE'}})
+ const initial=execute('JSON.stringify(state())')
+ for(const [button,status] of [['cal','status'],['save','saveStatus']]){
+  for(failure of ['url','clic']){
+   assert.doesNotThrow(el(button).onclick)
+   assert.match(el(status).textContent,/impossible/i)
+   assert.equal(execute('JSON.stringify(state())'),initial)
+   assert.equal(created,revoked)
+   let warned=false
+   env.window.onbeforeunload({preventDefault(){warned=true}})
+   assert(warned)
+  }
+  failure=''
+  el(button).onclick()
+  assert.match(el(status).textContent,/téléchargements/i)
+  assert.equal(created,revoked)
+  if(button==='cal'){
+   assert(execute('dirty'))
+   assert.doesNotMatch(await blob.text(),/NOTE_INTERNE/)
+   assert.equal((await blob.text()).match(/^UID:/gm).length,9)
+  }else{
+   assert(!execute('dirty'))
+   assert.equal(await blob.text(),initial)
+  }
+ }
+ assert.equal(removed,created)
+ console.log('Cairn 90 · quatre erreurs JSON/ICS, nettoyage, alerte de fermeture et reprise OK')
+}
+exportsPlan().catch(error=>{console.error(error);process.exitCode=1})

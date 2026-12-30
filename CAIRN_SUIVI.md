@@ -401,3 +401,10 @@ Pour le bilan, démontrer le parcours complet sur une PME fictive : contrôler l
 - tests/integration.cjs — défaut reproduit avant correction. Six dates invalides refusées sans confirmation ni modification du plan. Bornes 2000 et 2099, 29 février 2028, date vide, sauvegarde hors plage et saisie incomplète contrôlées. Les huit scripts Node tests/*.cjs passent.
 - Limites — fichiers et champ de date simulés. Chromium local sans exécutable. Comportement du sélecteur natif à vérifier.
 - Prochaine priorité — tester les échecs de téléchargement JSON et ICS de Cairn 90, avec reprise, message visible et conservation des modifications.
+
+## Session 51 · 30 décembre 2026 à 04 h 22 (Paris)
+- Départ vérifié à 29927be1c01239200d72f379d526f22a98d50899 sur cairn-v2-pilote. Un échec de création du lien de téléchargement interrompait Cairn 90 sans explication visible.
+- integration.html — messages près des commandes JSON et agenda, nettoyage du lien après tentative, maintien de l’alerte de fermeture en cas d’erreur et rappel de vérifier les téléchargements.
+- tests/integration.cjs et tests/accueil.cjs — défaut reproduit avant correction, simulation du lien adaptée. Quatre refus simulés (création du lien et clic pour chaque format), plan intact, alerte conservée, reprise JSON identique et neuf événements sans note interne. Les huit scripts Node tests/*.cjs passent.
+- Limites — interface simulée avec de vrais Blob. Chromium local sans exécutable. Un refus silencieux du navigateur ou une annulation après le clic reste indétectable.
+- Prochaine priorité — vérifier le contenu imprimé de la fiche d’accueil et du plan manager après alternance des deux exports, notamment la confidentialité des notes.

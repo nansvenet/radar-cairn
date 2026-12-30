@@ -31,7 +31,7 @@ async function retour(page){
  const get=id=>controls[id]??={value:'',checked:false,focus(){},dataset:{},querySelectorAll:()=>[]}
  let file
  const app=vm.createContext({
-  document:{getElementById:get,querySelectorAll:()=>[],addEventListener:(k,fn)=>events[k]=fn,createElement:()=>({click(){}})},
+  document:{getElementById:get,querySelectorAll:()=>[],addEventListener:(k,fn)=>events[k]=fn,body:{appendChild(){}},createElement:()=>({click(){},remove(){}})},
   window:{scrollTo(){}},location:{hash:''},structuredClone,crypto:require('node:crypto').webcrypto,
   Blob,URL:{createObjectURL:blob=>{file=blob;return 'blob:test'}},setTimeout(){},confirm:()=>true
  })
