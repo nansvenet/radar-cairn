@@ -1093,9 +1093,10 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     var champ=profil && document.getElementById("lien-manuel");
     var essai;
     if(profil){
-      if(!etat || !champ || !/#profil-[A-Za-z0-9_-]+$/.test(txt))return;
+      if(btn.disabled || !etat || !champ || !/#profil-[A-Za-z0-9_-]+$/.test(txt))return;
       effacerLienManuel(false);
       essai=champ.essai;
+      btn.disabled=true;
       etat.textContent="Copie en cours…";
     }
     try {
@@ -1103,7 +1104,10 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
     } catch(e) {
       if(!btn.isConnected)return;
       if(!profil){btn.textContent=T("Copie impossible");return;}
-      if(champ.essai!==essai)return;
+      if(champ.essai!==essai){
+        etat.textContent="Copie annulée après modification. Copiez à nouveau le lien.";
+        return;
+      }
       champ.value=txt;
       champ.hidden=false;
       etat.textContent="Copie automatique impossible. Sélectionnez le lien et copiez-le manuellement.";
@@ -1113,9 +1117,12 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
         etat.textContent="Copie automatique impossible. Copiez le lien manuellement avec la commande Copier de votre appareil.";
       } catch(erreur) {}
       return;
+    } finally {
+      if(profil)btn.disabled=false;
     }
     if(profil){
-      if(btn.isConnected && champ.essai===essai)etat.textContent="Lien copié.";
+      if(btn.isConnected)etat.textContent=champ.essai===essai ? "Lien copié." :
+        "Le lien copié utilise l’ancienne signature. Copiez à nouveau le lien avant de le partager.";
     }else{
       var libelle=btn.textContent;
       btn.textContent=T("Copié");
@@ -1124,11 +1131,18 @@ body.cabinet .panel,body.cabinet form{min-width:0}body.cabinet details>summary{l
   }
   function effacerLienManuel(modification){
     var champ=document.getElementById("lien-manuel"),etat=document.getElementById("etat-lien");
+    if(modification){
+      var partage=document.getElementById("partage-etat");
+      if(partage && partage.textContent){
+        partage.essai=(partage.essai||0)+1;
+        partage.textContent="Les fichiers et liens déjà créés conservent l’ancienne signature. Recréez-les avant partage.";
+      }
+    }
     if(!champ || !etat)return;
     champ.essai=(champ.essai||0)+1;
     champ.value="";
     champ.hidden=true;
-    etat.textContent=modification && etat.textContent ? "Signature modifiée. Copiez à nouveau le lien avant de le partager." : "";
+    etat.textContent=modification && etat.textContent ? "Signature modifiée. Les liens existants restent inchangés. Copiez à nouveau le lien avant de le partager." : "";
   }
 
   /* ---------- Rendu : espace cabinet ---------- */

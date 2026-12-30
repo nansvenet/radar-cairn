@@ -663,9 +663,10 @@ partageMobile().catch(e=>{console.error(e);process.exitCode=1})
 // Le lien public reste distinct du code confidentiel, même en cas de refus.
 async function copieProfil(){
  const lien=profilTest.url,etat={},bouton={id:'btn-lien',isConnected:true}
+ const partage={essai:1,textContent:'Partage du lien seul…'}
  const champ={hidden:true,value:'',focus(){this.focused=true},select(){this.selected=true}}
  const ctx={navigator:{},T:String,document:{getElementById:id=>({
-  'lien-manuel':champ,'etat-lien':etat,'out-code':{value:'CAIRN-PRIVE'}
+  'lien-manuel':champ,'etat-lien':etat,'partage-etat':partage,'out-code':{value:'CAIRN-PRIVE'}
  })[id]}}
  vm.runInNewContext(cut('async function copierTexte(', '/* ---------- Rendu : espace cabinet'),ctx)
  await ctx.copierTexte('CAIRN-PRIVE',bouton)
@@ -700,6 +701,34 @@ async function copieProfil(){
  assert.equal(copie,lien)
  assert.match(etat.textContent,/Lien copié/)
  assert(champ.hidden&&!champ.value)
+ // Une ancienne écriture ne doit pas suivre une nouvelle copie anonyme.
+ let finir,ecritures=0
+ ctx.navigator.clipboard.writeText=url=>{
+  ecritures++
+  return new Promise(resolve=>{finir=()=>{copie=url;resolve()}})
+ }
+ const signe=profilTest.lienProfil('Lune',Array(7).fill(3))
+ const pending=ctx.copierTexte(signe,bouton)
+ const version=partage.essai
+ input({target:{matches:q=>q.includes('.signature'),closest:()=>({})}})
+ const doublon=ctx.copierTexte(lien,bouton)
+ assert.equal(ecritures,1)
+ assert(bouton.disabled)
+ assert(partage.essai>version)
+ assert.match(partage.textContent,/ancienne signature/)
+ finir()
+ await Promise.all([pending,doublon])
+ assert.equal(copie,signe)
+ assert(!bouton.disabled)
+ assert.match(etat.textContent,/ancienne signature/)
+ assert(champ.hidden&&!champ.value)
+ const reprise=ctx.copierTexte(lien,bouton)
+ finir()
+ await reprise
+ assert.equal(profilTest.lireProfil(copie.split('#profil-')[1]).n,'')
+ assert.equal(etat.textContent,'Lien copié.')
+ assert(!bouton.disabled)
+ console.log('Copie concurrente bloquée, avertissement et reprise sans pseudo OK')
  console.log('Lien candidat OK · copie, refus, sélection impossible et signature modifiée')
 }
 copieProfil().catch(e=>{console.error(e);process.exitCode=1})

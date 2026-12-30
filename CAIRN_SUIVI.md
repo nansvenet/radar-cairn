@@ -429,3 +429,10 @@ Pour le bilan, démontrer le parcours complet sur une PME fictive : contrôler l
 - tests/recrutement.cjs — nouveau test en échec avant ajout. Document Blob réel avec pseudo fictif et sans lien privé, cadre et impression simulés. Refus, retrait du pseudo, expiration et libération des quatre URL vérifiés. Huit scripts Node tests/*.cjs réussis et syntaxe des deux scripts intégrés vérifiée.
 - Limites — Chromium local sans exécutable. Vérifier les marges et la prise en charge des cadres imprimés sur mobile. Ctrl+P utilise encore la page courante.
 - Prochaine priorité — contrôler la cohérence entre la carte et les autres formats du profil après suppression du pseudo, notamment le lien à copier.
+
+## Session 55 · 30 décembre 2026 à 12 h 15 (Paris)
+- Départ vérifié à b495df24cfea5e710c4a36e37768a2c393b1220d sur cairn-v2-pilote. Après retrait du pseudo, deux écritures du lien candidat pouvaient se chevaucher et laisser un doute sur le lien à partager.
+- index.html — une seule copie du lien à la fois. Si la signature change en cours de copie, le résultat de la première tentative est explicité et le candidat est invité à recopier le lien. Les confirmations de partage obsolètes sont remplacées par un rappel sur les fichiers et liens déjà créés.
+- tests/recrutement.cjs — avant correction, deux écritures simulées au lieu d’une. Après correction, seconde tentative bloquée, avertissement après succès tardif et reprise vérifiée en décodant le nouveau lien sans pseudo. Huit scripts Node tests/*.cjs réussis. Syntaxe des deux scripts intégrés vérifiée.
+- Limites — presse-papiers et partage mobile simulés, Chromium local sans exécutable. Aucun effacement rétroactif des copies ou liens déjà transmis.
+- Prochaine priorité — vérifier le parcours de lancement depuis les liens du pilote, notamment le comportement hors ligne et les dépendances externes des démonstrations fictives pour le bilan.
